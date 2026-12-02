@@ -1,0 +1,6 @@
+{
+  "name": "daily-use-app-sd-tests",
+  "private": true,
+  "scripts": { "test": "node run.js", "excel": "node excel.mjs" },
+  "devDependencies": { "jsdom": "24.1.3", "exceljs": "4.4.0" }
+}

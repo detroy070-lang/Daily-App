@@ -154,6 +154,15 @@
     if (name === 'dictation') { const d = makeDict(); if (!d) throw err('unsupported'); return d; }
     if (name === 'mcp') { if (!MCP) throw err('unsupported'); return MCP; }
     throw err('unsupported'); } };
+  /* ---------- Registro automático de errores (para corregirlos rápido) ---------- */
+  const seenErr = new Set(); let errCount = 0;
+  function reportError(msg, stack) {
+    try { if (!session || !SB) return; msg = String(msg || 'Error').slice(0, 500); const k = msg + '|' + String(stack || '').slice(0, 120);
+      if (seenErr.has(k) || errCount >= 15) return; seenErr.add(k); errCount++;
+      SB.from('client_errors').insert({ user_id: session.user.id, version: window.APP_VERSION || '', route: location.hash.slice(0, 60), msg, stack: String(stack || '').slice(0, 2000), ua: navigator.userAgent.slice(0, 200) }).then(() => {}, () => {}); } catch (e) {}
+  }
+  addEventListener('error', e => { if (e && (e.error || e.message)) reportError(e.message || (e.error && e.error.message), e.error && e.error.stack); });
+  addEventListener('unhandledrejection', e => { const r = e && e.reason; if (r && /AbortError|NotAllowedError/.test(r.name || '')) return; reportError((r && r.message) || String(r), r && r.stack); });
   const rpcErr = e => { const m = String(e && e.message || e); return /codigo_invalido/.test(m) ? 'Ese código no existe. Revísalo.' : /pareja_completa/.test(m) ? 'Ese código ya lo usan dos personas.' : /fetch|network/i.test(m) ? 'Sin conexión. Intenta de nuevo.' : 'No se pudo. Intenta de nuevo.'; };
   window.SD_CLOUD = { signOut: () => USER.signOut(), status: () => ({ online: navigator.onLine, pending: pending.size, loaded }),
     couple: () => couple,
@@ -165,7 +174,7 @@
     async changePassword(p) { const r = await SB.auth.updateUser({ password: p }); if (r.error) throw new Error(/should be different/i.test(r.error.message) ? 'Usa una contraseña distinta a la actual.' : /at least|weak/i.test(r.error.message) ? 'Debe tener al menos 8 caracteres.' : 'No se pudo cambiar. Intenta de nuevo.'); },
     async join(code) { const r = await SB.rpc('join_couple', { p_code: String(code || '') }); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
     async leave() { const r = await SB.rpc('leave_couple'); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
-    async feedback(texto, ctx) { const r = await SB.from('feedback').insert({ user_id: session.user.id, texto: String(texto).slice(0, 2000), ctx: ctx || null }); if (r.error) throw new Error(rpcErr(r.error)); },
+    async feedback(texto, ctx) { const r = await SB.from('feedback').insert({ user_id: session.user.id, texto: String(texto).slice(0, 2000), ctx: ctx || null, version: window.APP_VERSION || '' }); if (r.error) throw new Error(rpcErr(r.error)); },
     async setName(name) { if (!session) return; const n = String(name || '').trim().slice(0, 40); if (!n) return; await SB.from('profiles').upsert({ id: session.user.id, name: n }); if (me) me.name = n; } };
 
   /* ---------- Pantalla de entrada ---------- */

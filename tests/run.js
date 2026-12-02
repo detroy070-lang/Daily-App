@@ -1,0 +1,21 @@
+// Corre todas las pruebas: `npm test` (dentro de la carpeta tests).
+// Sale con error si algo falla, para no publicar cambios rotos.
+const { execFileSync } = require('child_process');
+const path = require('path');
+const run = (f, parse) => { const t = Date.now(); let out = '';
+  try { out = execFileSync(process.execPath, [path.join(__dirname, f)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 600000 }); }
+  catch (e) { return { f, ok: false, msg: 'se cayó: ' + String(e.message).slice(0, 200) }; }
+  const r = parse(out); r.f = f; r.secs = Math.round((Date.now() - t) / 1000); return r; };
+const results = [
+  run('phrases.js', o => { const m = o.match(/(\d+) de (\d+)/); return { ok: m && m[1] === m[2], msg: o.trim().split('\n').slice(0, 6).join('\n') }; }),
+  run('pareja.js', o => { const d = JSON.parse(o); const bad = d.errors.flat().length; const checks = ['gateGone', 'danielSeesLauraPlan', 'lauraSeesEmpanadas', 'danielSeesFrenos', 'linkRotated', 'passChanged', 'recLoggedIn'].filter(k => d[k] !== true);
+    return { ok: !bad && !checks.length && !d.lauraSeesDanielMovs && !d.amigoSeesCine, msg: bad ? 'errores JS: ' + bad : checks.length ? 'fallan: ' + checks.join(', ') : 'parejas, compartir, cuentas y Excel bien' }; }),
+  run('data.js', o => { const d = JSON.parse(o); const keys = ['otroTelefonoVe', 'sinSenalSeVeLocal', 'alVolverSube', 'recargaConserva', 'otroVeEdicion', 'borraEnServidor', 'deshacerRestaura']; const bad = keys.filter(k => d[k] !== true);
+    return { ok: !bad.length && !d.sinSenalEnServidor && d.errors.flat().length === 0, msg: bad.length ? 'fallan: ' + bad.join(', ') : 'sincronización, sin señal, recarga, editar/borrar/deshacer bien' }; }),
+  (() => { const t = Date.now(); try { const o = execFileSync(process.execPath, [path.join(__dirname, 'excel.mjs')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); return { f: 'excel.mjs', ok: /^ok \d+/.test(o.trim()), msg: 'Excel generado (' + o.trim() + ' bytes)', secs: Math.round((Date.now() - t) / 1000) }; } catch (e) { return { f: 'excel.mjs', ok: false, msg: 'se cayó' }; } })(),
+  run('crawl.js', o => { const d = JSON.parse(o); return { ok: !d.issues.length, msg: d.clicks + ' botones, ' + d.fields + ' campos, ' + d.forms + ' formularios en ' + d.routes + ' pantallas' + (d.issues.length ? '\n' + d.issues.map(x => '  - ' + x.where + ': ' + x.what).join('\n') : '') }; }),
+];
+let failed = 0;
+for (const r of results) { console.log((r.ok ? '✓ ' : '✗ ') + r.f + (r.secs !== undefined ? ' (' + r.secs + ' s)' : '') + '\n  ' + String(r.msg).replace(/\n/g, '\n  ')); if (!r.ok) failed++; }
+console.log(failed ? '\n' + failed + ' prueba(s) fallaron' : '\nTodo bien');
+process.exit(failed ? 1 : 0);

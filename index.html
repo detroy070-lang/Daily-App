@@ -116,6 +116,9 @@ details[open]>summary::after{transform:rotate(90deg)}
 .hoy .mini{width:30px;height:30px}
 button.hoy{border:1px solid var(--line)}
 #gate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
+.btn{white-space:nowrap}
+.grid2 > .card .num{font-size:clamp(18px,5.4vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.top{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
@@ -132,6 +135,7 @@ button.hoy{border:1px solid var(--line)}
 <div class="shade" id="shade"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
 <div class="toast g" id="toast" role="status" aria-live="polite"><span id="toastTx"></span><button class="btn tx sm" id="toastBtn" type="button"></button></div>
 
+<script>window.APP_VERSION = "2026.12.02-b";</script>
 <script src="/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="/sd-cloud.js"></script>
@@ -171,7 +175,12 @@ const L = (() => {
     /\b(\d{1,3}(?:\.\d{3})+|\d+)\s*(?:pesos|cop)\b/,
     /\b(\d{1,3}(?:\.\d{3})+|\d{3,})\b(?!\s*(?:pasos|vasos|km|kilometros|min|minutos|horas|metros|am|pm|calorias))/
   ];
+  const escRx = s => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const RX_MILL = new RegExp('\\b(' + NWK + '|\\d+)\\s+millon(?:es)?\\s+(?:y\\s+)?(medio|(?:\\d+)|(?:(?:' + NWK + ')(?:\\s+y)?\\s+)*(?:' + NWK + '))(?:\\s+mil)?\\b');
   function amountOf(n) {
+    const mm = n.match(RX_MILL);
+    if (mm) { const a = NW[mm[1]] !== undefined ? NW[mm[1]] : +mm[1]; const b = mm[2] === 'medio' ? 500 : /^\d+$/.test(mm[2]) ? +mm[2] : mm[2].split(/\s+/).filter(w => w !== 'y').reduce((s, w) => s + (NW[w] || 0), 0);
+      if (a && b && b < 1000) return { v: a * 1e6 + b * 1e3, rx: escRx(mm[0]) }; }
     for (let i = 0; i < RX_AMT.length; i++) {
       const m = n.match(RX_AMT[i]); if (!m) continue;
       if (i === 0) return { v: 500000, rx: RX_AMT[0] };
@@ -221,7 +230,7 @@ const L = (() => {
     if (/p|tarde|noche/.test(ap) && h < 12) h += 12;
     if (/a/.test(ap) && !/tarde/.test(ap) && h === 12) h = 0;
     if (h > 23 || mi > 59) return null;
-    return { h: pad(h) + ':' + pad(mi), rx: /\b(?:a las|a la|alas|tipo)\s*\d{1,2}(?:[:.]\d{2}|\s+y\s+(?:media|cuarto))?\s*(?:am|pm|a\.\s?m\.?|p\.\s?m\.?|de la (?:tarde|noche|manana))?|\b\d{1,2}:\d{2}\s*(?:am|pm)?|\b\d{1,2}\s*(?:am|pm)\b|\bde la manana\b/ };
+    return { h: pad(h) + ':' + pad(mi), ap: !!ap, rx: /\b(?:a las|a la|alas|tipo)\s*\d{1,2}(?:[:.]\d{2}|\s+y\s+(?:media|cuarto))?\s*(?:am|pm|a\.\s?m\.?|p\.\s?m\.?|de la (?:tarde|noche|manana))?|\b\d{1,2}:\d{2}\s*(?:am|pm)?|\b\d{1,2}\s*(?:am|pm)\b|\bde la manana\b/ };
   }
   const RX = {
     tarea: /\b(recuerdame|recordarme|recordar|recordatorio|tengo que|debo|pendiente|agendame|agendar|agenda|cita|reunion|me levanto|levantarme|despertarme|alarma|no olvidar|no olvides|vence|vencimiento|renovar)\b/,
@@ -236,6 +245,9 @@ const L = (() => {
   function parseOne(raw, today) {
     const p0 = P(raw.trim()); const n = p0.n; if (!n.trim()) return null;
     const dt = dateOf(n, today); const tm = timeOf(n);
+    if (tm && !tm.ap) { const hh = +tm.h.slice(0, 2), mi = tm.h.slice(3);
+      const pm = (hh >= 1 && hh <= 6 && !/\b(levant|despert|alarma|madrug|gym|gimnasio|correr|trotar|entrenar)/.test(n)) || (hh >= 7 && hh <= 11 && /\b(cena|cenar|noche|rumba|fiesta|cine|bailar|concierto|pelicula)\b/.test(n));
+      if (pm) tm.h = pad(hh + 12) + ':' + mi; }
     const fecha = dt ? ymd(dt.d) : ymd(today);
     const clean = (p, rxs, lead) => { let q = p; for (const r of rxs) if (r) q = cut(q, r); return cap1(tidy(q, lead)); };
     if (RX.plan.test(n)) {
@@ -246,6 +258,7 @@ const L = (() => {
       let texto = clean(p0, [/\b(?:recuerdame|recordarme|recordar|recordatorio(?:\s+(?:de|para))?|tengo que|debo|pendiente(?:\s+de)?|agendame|agendar|agenda|no olvidar|no olvides|ponme una alarma(?: para)?|pon una alarma(?: para)?|alarma(?: para)?|vence|se vence|vencimiento(?: de(?:l)?)?)\b/, tm && tm.rx, /\bde la (?:manana|tarde|noche)\b/, dt && dt.rx], 'que|de|a|el|la|para|y|lo|tengo|una|un');
       texto = texto.replace(/^(?:me levanto|levantarme|despertarme|me despierto)\b/i, 'Levantarme');
       if (!texto && /levant|despert/.test(n)) texto = 'Levantarme';
+      if (!texto && /alarma/.test(n)) texto = 'Alarma';
       return { kind: 'task', texto: texto || cap1(raw.trim()), fecha: dt ? ymd(dt.d) : (tm ? ymd(today) : ''), hora: tm ? tm.h : '' };
     }
     const am = amountOf(n);
@@ -261,6 +274,10 @@ const L = (() => {
       if (!concepto || /^\d+$/.test(concepto)) concepto = tipo === 'Gasto' ? cat : tipo === 'Ahorro' ? 'Ahorro' : 'Ingreso';
       return { kind: 'mov', tipo, valor: am.v, concepto: concepto.slice(0, 60), cat, bolsillo: tipo === 'Ahorro' ? 'Ahorro' : tipo === 'Ingreso' ? '' : BOLSILLO[cat] || 'Libre', medio, fecha, compartido };
     }
+    const PAST = /\b(entrene|fui|hice|corri|trote|nade|camine|tome|me tome|jugue|monte|termine|sali)\b/;
+    const ACT = /^(?:(?:hoy|manana|pasado manana|el \w+|este \w+)\s+)?(?:a las \d{1,2}\s+)?(llamar|comprar|llevar|pagar|recoger|enviar|mandar|hacer|ir|sacar|lavar|limpiar|revisar|terminar|cocinar|organizar|cancelar|devolver|entregar|imprimir|buscar|arreglar|estudiar|leer|escribir|visitar|preparar|reservar|cambiar|pedir|tramitar|sacar)\b/;
+    const taskOf = () => { let texto = clean(p0, [dt && dt.rx, tm && tm.rx, /\bde la (?:manana|tarde|noche)\b/, /\b(?:hoy|manana|pasado manana)\b/], 'a|el|la|de|para'); return { kind: 'task', texto: texto || cap1(raw.trim()), fecha: dt ? ymd(dt.d) : (tm ? ymd(today) : ''), hora: tm ? tm.h : '' }; };
+    if ((tm || (dt && !/\b(ayer|antier|anteayer)\b/.test(n))) && !PAST.test(n) && /\b(gym|gimnasio|entrenar|correr|trotar|nadar|rutina|pierna|pecho)\b/.test(n)) return taskOf();
     const h = {};
     let m = n.match(/(\d+)\s*vasos?/); if (m && /agua|vaso/.test(n)) h.agua = +m[1]; else if (/\b(tome|me tome)\b.*\bagua\b/.test(n)) h.agua = 1;
     m = n.match(/(\d[\d.]*)\s*pasos\b/); if (m) h.pasos = parseInt(m[1].replace(/\./g, ''), 10);
@@ -268,15 +285,28 @@ const L = (() => {
     if (/\b(entrene|entreno|fui al gym|fui al gimnasio|hice ejercicio|gimnasio|gym|corri|trote|nade|monte bici|jugue futbol|hice pierna|hice pecho|hice brazo|rutina)\b/.test(n)) h.entreno = true;
     m = n.match(/(\d+)\s*(?:min|minutos)\b/); if (m && (h.entreno || /camin|corr|trot|nad|bici/.test(n))) h.min = +m[1];
     if (Object.keys(h).length) { h.kind = 'habit'; h.fecha = fecha; return h; }
+    if (ACT.test(n) || tm || (dt && !/\b(ayer|antier|anteayer)\b/.test(n) && !/^\s*(hoy)\b/.test(n))) return taskOf();
     return { kind: 'unknown', texto: cap1(raw.trim()), fecha };
   }
   const SPLIT = /\.(?=\s|$)|[;\n]+|\s+y\s+(?=(?:manana|hoy|ayer|recuerdame|gaste|pague|compre|me llego|me llegaron|recibi|tome|camine|entrene|ahorre|separe|tengo que|debo)\b)|,\s*(?=(?:manana|hoy|ayer|recuerdame|gaste|pague|compre|me llego|recibi|tome|camine|entrene|ahorre|separe|tengo que)\b)/g;
+  const RX_YAMT = new RegExp('\\s+y\\s+(?=(?:\\$\\s*)?\\d[\\d.,]*\\s*(?:mil|lucas?|k|millones|millon|pesos)?\\b|(?:' + NWK + ')(?:\\s+\\w+)?\\s+(?:mil|lucas?|millones|millon)\\b)');
+  function splitAmounts(part) {
+    const n0 = P(part).n; if (!amountOf(n0) || RX.tarea.test(n0) || RX.plan.test(n0)) return [part];
+    const mm = n0.match(RX_MILL); if (mm && /\sy\s/.test(mm[0])) return [part];
+    const out = []; let rest = part, guard = 0;
+    while (guard++ < 6) { const nn = P(rest).n; const m = nn.match(RX_YAMT); if (!m) break;
+      const right = rest.slice(m.index + m[0].length); if (!amountOf(P(right).n)) break;
+      out.push(rest.slice(0, m.index)); rest = right; }
+    out.push(rest); if (out.length === 1) return out;
+    const verb = (P(out[0]).n.match(VERBS) || [''])[0]; VERBS.lastIndex = 0;
+    return out.map((x, i) => i && verb && !P(x).n.match(VERBS) ? (VERBS.lastIndex = 0, verb + ' ' + x) : (VERBS.lastIndex = 0, x));
+  }
   function parse(raw, today = new Date()) {
     raw = String(raw).replace(/\b([ap])\.\s?m\.?/gi, '$1m');
     const p = P(raw); const parts = []; let last = 0, m; const r = new RegExp(SPLIT.source, 'g');
     while ((m = r.exec(p.n))) { parts.push(p.o.slice(last, m.index)); last = m.index + m[0].length; }
     parts.push(p.o.slice(last));
-    return parts.map(s => s.trim()).filter(s => s.length > 1).map(s => parseOne(s, today)).filter(Boolean);
+    return parts.map(s => s.trim()).filter(s => s.length > 1).flatMap(splitAmounts).map(s => s.trim()).filter(s => s.length > 1).map(s => parseOne(s, today)).filter(Boolean);
   }
 
   // ---------- Statistics ----------
@@ -497,7 +527,7 @@ async function init() {
 async function maybeOwner() { try { if (USER && await USER.isOwner() && !S.app.sheet.id) { S.app.sheet.id = OWNER_SHEET; S.app.sheet.on = true; saveApp(); render(); } } catch (e) {} }
 async function resolveNames() { if (!USER || !USER.profiles) return; const ids = [...new Set(S.shared.map(x => x.by).filter(Boolean))].filter(i => !(i in S.names)); if (!ids.length) return;
   try { const ps = await USER.profiles(ids); for (const i of ids) S.names[i] = (ps[i] && ps[i].name) || ''; render(); } catch (e) {} }
-function ready() { if (S.loaded) return; S.loaded = true; setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Dime qué hiciste o qué necesitas…'; applyTheme();
+function ready() { if (S.loaded) return; S.loaded = true; setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o dicta aquí…'; applyTheme();
   if (!S.app.spaces) { const used = S.movs.length + S.app.tasks.length; if (used) { S.app.spaces = ['plata', 'agenda', 'movimiento', 'nosotros'].map(t => ({ id: t, tpl: t, on: true })); saveApp(); } }
   render(); if (!S.app.spaces) onboardSheet(); }
 
@@ -533,7 +563,7 @@ function spaceSummary(sp) {
       if (it.length) return { num: 'Fechas', sub: 'pon las fechas de ' + it.length + (it.length === 1 ? ' pendiente' : ' pendientes') }; }
   }
   const b = d.blocks[0];
-  if (b.type === 'check') { const it = recsOf(sp.id, b.id, 'item'); const p = it.filter(x => !x.h).length; return { num: String(p), sub: p === 1 ? 'pendiente · ' + b.title.toLowerCase() : 'pendientes · ' + b.title.toLowerCase() }; }
+  if (b.type === 'check') { const it = recsOf(sp.id, b.id, 'item'); const p = it.filter(x => !x.h).length; return p ? { num: String(p), sub: (p === 1 ? 'pendiente · ' : 'pendientes · ') + b.title.toLowerCase() } : { num: 'Al día', sub: b.title.toLowerCase() }; }
   if (b.type === 'daily') { const v = dailyVal(sp.id, b.id, t); return { num: v === null ? '—' : String(v) + (b.unit ? ' ' + b.unit : ''), sub: b.title.toLowerCase() + ' hoy', pct: b.meta && v !== null ? v / b.meta : null }; }
   if (b.type === 'yesno') { const hs = recsOf(sp.id, b.id, 'habit'); const ok = hs.filter(h => S.recs.some(r => r.id === sp.id + '_' + b.id + '_' + h.id + '_' + t)).length; return { num: ok + ' de ' + hs.length, sub: 'hábitos hoy', pct: hs.length ? ok / hs.length : 0 }; }
   if (b.type === 'note') { const n = recsOf(sp.id, b.id, 'note'); return { num: String(n.length), sub: 'notas' }; }
@@ -713,7 +743,8 @@ function vNos() {
 }
 
 function vSpace(sp) {
-  const d = spDef(sp), t = T(); if (!sp || !TPL[sp.tpl]) return '<p class="empty">Este espacio ya no existe. <a href="#">Volver</a></p>';
+  if (!sp || !TPL[sp.tpl]) return header('Espacio', 'No disponible', 'cielo') + '<p class="empty" style="margin-top:14px">Este espacio ya no está en tu inicio. Puedes volver a agregarlo desde Ajustes › Mis espacios.</p>';
+  const d = spDef(sp), t = T();
   const days = []; for (let i = 6; i >= 0; i--) days.push(L.ymd(L.addDays(today(), -i)));
   const blk = b => {
     const base = 'data-sp="' + esc(sp.id) + '" data-b="' + esc(b.id) + '"';
@@ -761,7 +792,7 @@ function vDatos() {
   const ago = S.lastSaved ? Math.max(0, Math.round((Date.now() - S.lastSaved) / 60000)) : null;
   return header('Mis datos', 'Todo lo que has registrado', 'cielo') +
   '<div class="g card" style="margin-top:14px"><div class="grid3">' + [['Movimientos', cnt.plata], ['Tareas', cnt.agenda], ['Días activos', cnt.movimiento], ['Compartido', cnt.nosotros], ['En espacios', cnt.esp], ['Tamaño', (size / 1024).toFixed(0) + ' KB']].map(([n, v]) => '<div><div class="num" style="font-size:20px">' + esc(v) + '</div><div class="sub">' + n + '</div></div>').join('') + '</div>' +
-  '<p class="sub" style="margin:12px 0 0">' + esc(saveLabel()) + (ago !== null ? ' · último guardado ' + (ago < 1 ? 'hace un momento' : 'hace ' + ago + ' min') : '') + (S.app.sheet.on && S.app.sheet.id ? ' · Google Sheets vinculada' : '') + (window.SD_CLOUD && window.SD_CLOUD.status().pending ? ' · ' + window.SD_CLOUD.status().pending + ' cambios esperando conexión' : '') + '</p></div>' +
+  '<p class="sub" style="margin:12px 0 0">' + esc(saveLabel()) + (ago !== null ? ' · último guardado ' + (ago < 1 ? 'hace un momento' : 'hace ' + ago + ' min') : '') + (S.app.sheet.on && S.app.sheet.id ? ' · Google Sheets vinculada' : '') + (window.SD_CLOUD && window.SD_CLOUD.status().pending ? ' · ' + window.SD_CLOUD.status().pending + (window.SD_CLOUD.status().pending === 1 ? ' cambio esperando' : ' cambios esperando') + ' conexión' : '') + '</p></div>' +
   '<div class="g card" style="margin-top:12px"><label class="sr" for="qIn">Buscar</label><input id="qIn" data-f="q" type="search" placeholder="Buscar: empanadas, SOAT, internet…" value="' + esc(S.q) + '"><div class="pills" style="margin-top:10px" role="group" aria-label="Filtrar">' + fl.map(([k, n]) => '<button class="pill" data-a="qf" data-v="' + k + '" aria-pressed="' + (S.qf === k) + '">' + n + '</button>').join('') + '</div></div>' +
   '<div class="g card" style="margin-top:12px">' + (shown.length ? shown.slice(0, 150).map(r => '<div class="row"><button class="rowb" data-a="edit" data-v="' + r.kind + '" data-id="' + esc(r.id) + '"><span style="font-weight:700;display:block">' + esc(r.t) + '</span><span class="sub">' + esc((r.d ? L.shortDate(r.d) + ' · ' : '') + r.s) + '</span></button>' + (r.v ? '<span class="amt">' + esc(r.v) + '</span>' : '') + '</div>').join('') + (shown.length > 150 ? '<p class="sub">Mostrando 150 de ' + shown.length + '. Afina la búsqueda.</p>' : '') : '<p class="sub" style="margin:4px 0">No hay registros' + (S.q ? ' con «' + esc(S.q) + '»' : '') + '.</p>') + '</div>' +
   '<h2>Respaldo</h2><div class="g card stack">' + (DL ? '<button class="btn gl" data-a="exportJson">Descargar respaldo completo (.json)</button><button class="btn gl" data-a="exportCsv">Exportar movimientos (CSV)</button>' : '<p class="sub" style="margin:0">Las descargas no están disponibles en esta vista.</p>') + '<label class="btn gl" for="impIn" style="cursor:pointer">Importar un respaldo</label><input id="impIn" type="file" accept=".json,application/json" class="sr" data-f="import"><p class="sub" style="margin:0">Importar suma lo que no tengas. No borra nada.</p></div>' +
@@ -778,8 +809,8 @@ function render() {
 addEventListener('hashchange', () => { if ($('#shade').classList.contains('open')) closeSheet(); render(); });
 
 /* ================= Sheets ================= */
-function openSheet(html) { $('#sheet').innerHTML = html; $('#shade').classList.add('open'); const f = $('#sheet').querySelector('button,input,select,textarea'); if (f) f.focus(); }
-function closeSheet() { $('#shade').classList.remove('open'); $('#sheet').innerHTML = ''; S.pend = []; }
+function openSheet(html) { $('#sheet').innerHTML = html; $('#shade').classList.add('open'); $('#toast').classList.add('top'); const f = $('#sheet').querySelector('button,input,select,textarea'); if (f) f.focus(); }
+function closeSheet() { $('#shade').classList.remove('open'); $('#toast').classList.remove('top'); $('#sheet').innerHTML = ''; S.pend = []; }
 $('#shade').addEventListener('click', e => { if (e.target.id === 'shade') closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('#shade').classList.contains('open')) closeSheet(); });
 const sheetHead = (t, sub) => '<div class="top"><div><h3 id="sheetTitle">' + esc(t) + '</h3>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div><button class="ib g" data-a="closeSheet" aria-label="Cerrar">' + ic('x') + '</button></div>';
@@ -801,12 +832,12 @@ function confirmSheet() {
     if (x.kind === 'mov') return '<div class="g card ' + (x.tipo === 'Gasto' ? 'coral' : x.tipo === 'Ingreso' ? 'menta' : 'cielo') + ' tint" style="margin-top:12px"><div class="top"><div class="lbl">' + esc(x.tipo) + '</div>' + rm + '</div><div class="fr" style="margin-top:8px">' +
       fld('Tipo', sel('tipo', ['Gasto', 'Ingreso', 'Ahorro'], x.tipo)) + fld('Valor', inp('valor', x.valor, 'text', 'numeric')) + fld('Concepto', inp('concepto', x.concepto), 1) +
       fld('Categoría', sel('cat', x.tipo === 'Ingreso' ? CATS_ING : x.tipo === 'Ahorro' ? ['Ahorro'] : CATS, x.cat)) + fld('Medio', sel('medio', MEDIOS, x.medio)) + fld('Fecha', inp('fecha', x.fecha, 'date')) +
-      (x.tipo === 'Gasto' ? '<label class="chk"><input type="checkbox" data-f="cf" data-i="' + i + '" data-k="compartido"' + (x.compartido ? ' checked' : '') + '>De los dos (mitad y mitad)</label>' : '<span></span>') + '</div>' +
+      '<span></span>' + (x.tipo === 'Gasto' ? '<label class="chk" style="grid-column:span 2"><input type="checkbox" data-f="cf" data-i="' + i + '" data-k="compartido"' + (x.compartido ? ' checked' : '') + '>De los dos (mitad y mitad)</label>' : '') + '</div>' +
       (x.tipo === 'Ahorro' && S.app.metas.length ? fld('Sumar a la meta', sel('metaId', [['', 'Ninguna']].concat(S.app.metas.map(m => [m.id, m.nombre])), x.metaId || '')) : '') + '</div>';
     if (x.kind === 'habit') return '<div class="g card coral tint" style="margin-top:12px"><div class="top"><div class="lbl">Movimiento</div>' + rm + '</div><div class="fr" style="margin-top:8px">' + fld('Vasos de agua', inp('agua', x.agua || '', 'text', 'numeric')) + fld('Pasos', inp('pasos', x.pasos || '', 'text', 'numeric')) + fld('Minutos', inp('min', x.min || '', 'text', 'numeric')) + fld('Km', inp('km', x.km || '', 'text', 'decimal')) + '<label class="chk"><input type="checkbox" data-f="cf" data-i="' + i + '" data-k="entreno"' + (x.entreno ? ' checked' : '') + '>Entrené</label></div></div>';
     // task / plan / unknown / rec → a destination picker
     const tg = matchTargets(x.texto || ''); const dests = [['agenda', 'Agenda · tarea'], ['plan', 'Nosotros · plan juntos'], ['mov', 'Plata · gasto o ingreso']].concat(tg.map(z => [z.v, z.label]));
-    if (!x.dest) x.dest = x.kind === 'plan' ? 'plan' : tg[0] && tg[0].hit === 2 && (x.kind !== 'task' || tg[0].type === 'due') ? tg[0].v : x.kind === 'unknown' && tg[0] && tg[0].hit ? tg[0].v : 'agenda';
+    if (!x.dest) x.dest = x.kind === 'plan' ? 'plan' : tg[0] && tg[0].hit === 2 && (x.kind !== 'task' || tg[0].type === 'due' || (tg[0].type === 'check' && !x.fecha && !x.hora)) ? tg[0].v : x.kind === 'unknown' && tg[0] && tg[0].hit ? tg[0].v : 'agenda';
     const dt = tg.find(z => z.v === x.dest); const dtype = dt ? dt.type : x.dest;
     if (dtype === 'daily' && (x.valor === undefined || x.valor === '')) x.valor = dt.b.input === 'time' ? (x.hora || '') : (L.firstNum(x.texto) ?? '');
     return '<div class="g card ' + (x.dest === 'plan' ? 'lila' : dt ? spDef(dt.sp).c : 'cielo') + ' tint" style="margin-top:12px"><div class="top"><div class="lbl">' + (x.kind === 'unknown' ? 'Guardar en' : 'Destino') + '</div>' + rm + '</div><div class="fr" style="margin-top:8px">' + fld('Guardar en', sel('dest', dests, x.dest), 1) + fld(dtype === 'daily' ? 'Valor' : 'Qué', dtype === 'daily' ? inp('valor', x.valor ?? L.firstNum(x.texto) ?? '', 'text', 'decimal') : inp('texto', x.texto), 1) +
@@ -848,7 +879,7 @@ function passSheet() { openSheet(sheetHead('Cambiar contraseña') + '<form data-
 function settingsSheet() {
   const a = S.app; const th = [['auto', 'Automático'], ['noche', 'Noche'], ['grafito', 'Grafito'], ['niebla', 'Niebla'], ['arena', 'Arena']];
   openSheet(sheetHead('Ajustes', saveLabel()) +
-  '<h2 style="margin-top:16px">Mis espacios</h2><div class="g card">' + ownSpaces().map((sp, i) => '<div class="row"><span class="mini ' + spDef(sp).c + '">' + ic(spDef(sp).icon) + '</span><span style="flex:1;font-weight:700">' + esc(sp.nombre || spDef(sp).nombre) + (i >= HOME_SP ? ' <span class="sub">· fuera del inicio</span>' : '') + '</span><button class="ib" data-a="spUp" data-id="' + esc(sp.id) + '" aria-label="Subir ' + esc(spDef(sp).nombre) + '">↑</button><button class="ib" data-a="spSettings" data-id="' + esc(sp.id) + '" aria-label="Ajustes de ' + esc(spDef(sp).nombre) + '">' + ic('edit') + '</button></div>').join('') + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">Agregar espacio</button>' : '') + '<button class="btn gl sm" data-a="onboard">Rehacer según mis necesidades</button></div></div>' +
+  '<h2 style="margin-top:16px">Mis espacios</h2><div class="g card">' + ownSpaces().map((sp, i) => '<div class="row"><span class="mini ' + spDef(sp).c + '">' + ic(spDef(sp).icon) + '</span><span style="flex:1;font-weight:700">' + esc(sp.nombre || spDef(sp).nombre) + (i >= HOME_SP ? ' <span class="sub">· fuera del inicio</span>' : '') + '</span>' + (i ? '<button class="ib" data-a="spUp" data-id="' + esc(sp.id) + '" aria-label="Subir ' + esc(spDef(sp).nombre) + '">↑</button>' : '') + '<button class="ib" data-a="spSettings" data-id="' + esc(sp.id) + '" aria-label="Ajustes de ' + esc(spDef(sp).nombre) + '">' + ic('edit') + '</button></div>').join('') + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">Agregar espacio</button>' : '') + '<button class="btn gl sm" data-a="onboard">Rehacer según mis necesidades</button></div></div>' +
   '<h2>Tema</h2><div class="pills" role="group" aria-label="Tema">' + th.map(([k, n]) => '<button class="pill" data-a="setTheme" data-v="' + k + '" aria-pressed="' + (a.theme === k) + '">' + n + '</button>').join('') + '</div>' +
   '<h2>Tú</h2><div class="g card stack"><label class="f">Nombre<input data-f="set" data-k="name" value="' + esc(a.name || S.myName) + '" placeholder="Daniel"></label><label class="f">Ingreso mensual esperado<input data-f="setNum" data-k="ingresoMensual" inputmode="numeric" value="' + esc(a.ingresoMensual || '') + '" placeholder="2100000"></label></div>' +
   '<h2>Plan del mes</h2><div class="g card"><div class="fr" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + [['fijos', 'Fijos %'], ['libre', 'Libre %'], ['ahorro', 'Ahorro %']].map(([k, n]) => '<label class="f">' + n + '<input data-f="setPlan" data-k="' + k + '" inputmode="numeric" value="' + esc(a.plan[k]) + '"></label>').join('') + '</div><p class="sub" id="planMsg" style="margin:8px 0 0">' + planMsg() + '</p><p class="sub" style="margin:6px 0 0">Es una guía para ordenar la plata, no una asesoría financiera.</p></div>' +
@@ -859,7 +890,7 @@ function settingsSheet() {
   (S.mode === 'db' ? '<h2>Tu opinión</h2><div class="g card"><p style="margin:0 0 10px;font-size:14px">Cuéntanos qué mejorar. Cada comentario se revisa.</p><button class="btn gl" data-a="feedbackSheet">Enviar un comentario</button></div>' : '') +
   '<h2>Avisos</h2><div class="g card"><p style="margin:0;font-size:14px">Los avisos en la pantalla bloqueada llegarán con la app de iPhone. Por ahora, la línea «Hoy» del inicio te muestra lo importante cada vez que abres.</p></div>' +
   '<h2>Tus datos</h2><div class="g card stack"><button class="btn gl" data-a="goDatos">Abrir Mis datos</button><button class="btn gl" data-a="review">Revisión semanal</button><button class="btn gl" data-a="signOut">Cerrar sesión</button><button class="btn tx" style="color:var(--coral-t)" data-a="wipeAsk">Borrar todos mis datos</button><div id="wipeBox"></div></div>' +
-  '<button class="btn pri" style="width:100%;margin-top:18px" data-a="closeSheet">Listo</button>');
+  '<button class="btn pri" style="width:100%;margin-top:18px" data-a="closeSheet">Listo</button><p class="sub" style="text-align:center;margin:12px 0 0">Versión ' + esc(window.APP_VERSION || '') + '</p>');
 }
 const planMsg = () => { const p = S.app.plan, s = p.fijos + p.libre + p.ahorro; return s === 100 ? 'Suma 100 %.' : 'Ojo: suma ' + s + ' %, debería ser 100 %.'; };
 
@@ -883,7 +914,7 @@ function reviewSheet() { const r = L.review(S, today());
   '<h2>Ajustes sugeridos</h2>' + (r.tips.length ? r.tips.map(x => '<div class="g card" style="margin-top:10px"><p style="margin:0' + (x.act ? ' 0 10px' : '') + '">' + esc(x.tx) + '</p>' + (x.act ? '<button class="btn gl sm" data-a="' + x.act + '" data-v="' + x.v + '">Aplicar</button>' : '') + '</div>').join('') : '<p class="empty">Vas parejo. Sigue igual esta semana.</p>') + '<button class="btn pri" style="width:100%;margin-top:16px" data-a="closeSheet">Listo</button>'); }
 
 /* ================= Actions ================= */
-function toast(tx, btn, fn) { $('#toastTx').textContent = tx; const b = $('#toastBtn'); b.textContent = btn || ''; b.hidden = !btn; b.onclick = () => { fn && fn(); $('#toast').classList.remove('on'); }; $('#toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('#toast').classList.remove('on'), 6000); }
+function toast(tx, btn, fn) { $('#toast').classList.toggle('top', $('#shade').classList.contains('open')); $('#toastTx').textContent = tx; const b = $('#toastBtn'); b.textContent = btn || ''; b.hidden = !btn; b.onclick = () => { fn && fn(); $('#toast').classList.remove('on'); }; $('#toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('#toast').classList.remove('on'), 6000); }
 const setApp = fn => { fn(S.app); saveApp(); render(); };
 function habSet(d, fn) { setApp(a => { const h = Object.assign({}, a.habits[d] || {}); fn(h); a.habits[d] = h; const keys = Object.keys(a.habits).sort(); while (keys.length > 400) delete a.habits[keys.shift()]; }); }
 
