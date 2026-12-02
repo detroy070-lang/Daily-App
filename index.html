@@ -497,7 +497,7 @@ async function init() {
 async function maybeOwner() { try { if (USER && await USER.isOwner() && !S.app.sheet.id) { S.app.sheet.id = OWNER_SHEET; S.app.sheet.on = true; saveApp(); render(); } } catch (e) {} }
 async function resolveNames() { if (!USER || !USER.profiles) return; const ids = [...new Set(S.shared.map(x => x.by).filter(Boolean))].filter(i => !(i in S.names)); if (!ids.length) return;
   try { const ps = await USER.profiles(ids); for (const i of ids) S.names[i] = (ps[i] && ps[i].name) || ''; render(); } catch (e) {} }
-function ready() { if (S.loaded) return; S.loaded = true; const i = $('#capIn'); i.disabled = false; i.placeholder = 'Dime qué hiciste o qué necesitas…'; applyTheme();
+function ready() { if (S.loaded) return; S.loaded = true; setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Dime qué hiciste o qué necesitas…'; applyTheme();
   if (!S.app.spaces) { const used = S.movs.length + S.app.tasks.length; if (used) { S.app.spaces = ['plata', 'agenda', 'movimiento', 'nosotros'].map(t => ({ id: t, tpl: t, on: true })); saveApp(); } }
   render(); if (!S.app.spaces) onboardSheet(); }
 
@@ -584,7 +584,7 @@ function vHome() {
   (S.app.msg.on ? '<button class="hoy g" data-a="openMsg" style="margin-top:14px" aria-label="Abrir la palabra del día"><span class="mini ambar">' + ic('sun') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Palabra del día' + (pasoOk ? ' · paso hecho' : '') + '</span><span style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(v[1]) + ' · ' + esc(v[0]) + '</span></span>' + (seen ? '' : '<span class="dot"></span>') + '</button>' : '') +
   (sug.length ? '<button class="hoy g" data-a="openSug" style="margin-top:10px"><span class="mini ' + sug[0].c + '">' + ic('chev') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Hoy' + (sug.length > 1 ? ' · ' + sug.length + ' cosas' : '') + '</span><span style="display:block;font-weight:600">' + esc(sug[0].tx) + '</span></span></button>' : '') +
   (sps.length ? '<div class="grid2" style="margin-top:14px">' + sps.map(tileOf).join('') + '</div>' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
-  '<div style="display:flex;justify-content:center;gap:8px;margin-top:12px">' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">' + ic('plus') + 'Espacio</button>' : '') + '<button class="btn gl sm" data-a="goDatos">' + ic('db') + 'Mis datos</button>' + (S.mode === 'db' ? '<button class="btn gl sm" data-a="feedbackSheet">' + ic('edit') + 'Opinar</button>' : '') + '</div>' +
+  '<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap">' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">' + ic('plus') + 'Espacio</button>' : '') + (S.mode === 'db' && window.SD_CLOUD ? sheetBtn('user', 'Mi hoja') : '') + '<button class="btn gl sm" data-a="goDatos">' + ic('db') + 'Mis datos</button>' + (S.mode === 'db' ? '<button class="btn gl sm" data-a="feedbackSheet">' + ic('edit') + 'Opinar</button>' : '') + '</div>' +
   (S.movs.length + S.app.tasks.length + S.recs.length === 0 ? '<p class="note" style="text-align:center;margin-top:16px">Escribe o dicta abajo. Ej.: «gasté 12 mil en empanadas», «recuérdame pagar internet el 10», «comprar leche».</p>' : '');
 }
 function tileOf(sp) {
@@ -606,7 +606,9 @@ function vPlata() {
   const delta = b.prevGas > 0 ? Math.round((b.s.gas / b.prevGas - 1) * 100) : null;
   const sheetOn = S.app.sheet.on && S.app.sheet.id; const pend = S.movs.filter(x => x.sheet === 'pend');
   const recent = S.movs.filter(x => L.monthOf(x.fecha) === mk).sort((a, z) => z.fecha.localeCompare(a.fecha) || (z.at || 0) - (a.at || 0)).slice(0, 8);
+  const hs = sheetOf('user');
   return header('Plata', 'Plata · ' + mes, 'menta') +
+  (S.mode === 'db' && window.SD_CLOUD ? '<div class="g card" style="margin-top:14px;display:flex;align-items:center;gap:10px"><span class="mini menta">' + ic('doc') + '</span><span style="flex:1;min-width:0"><strong style="display:block">Mi hoja de economía</strong><span class="sub">' + (hs && hs.url ? 'Se actualiza sola con lo que registras' : 'Se está preparando') + '</span></span>' + sheetBtn('user', 'Abrir') + '</div>' : '') +
   '<div class="g card menta tint" style="margin-top:14px"><div class="lbl">Disponible esta semana</div><div class="big">' + esc(L.money(b.dispSemana)) + '</div>' +
   (b.semanal ? '<div class="bar' + (b.dispSemana < 0 ? ' over' : '') + '" style="margin:10px 0 8px"><i style="width:' + barPct(b.libreSemana, b.semanal) + '%"></i></div><div class="top sub"><span>Gastado libre: ' + esc(L.money(b.libreSemana)) + '</span><span>de ' + esc(L.money(b.semanal)) + '</span></div>'
     : '<p class="sub" style="margin:8px 0 0">Registra un ingreso o pon tu ingreso mensual en Ajustes para calcular tu semana.</p><button class="btn gl sm" data-a="openSettings" style="margin-top:10px">Abrir ajustes</button>') + '</div>' +
@@ -680,7 +682,7 @@ async function syncSharedGasto(m) {
 function pairCard() {
   const C = window.SD_CLOUD && window.SD_CLOUD.couple && window.SD_CLOUD.couple();
   if (S.mode !== 'db' || !C) return '<p class="g card" style="margin-top:14px;font-size:14px">Entra con tu cuenta para compartir este espacio con tu pareja.</p>';
-  if (C.partner_id) return '<div class="g card lila" style="margin-top:14px;display:flex;align-items:center;gap:10px"><span class="mini">' + ic('nos') + '</span><span style="flex:1;font-size:14px">Compartido con <strong>' + esc(C.partner_name || S.names[C.partner_id] || 'tu pareja') + '</strong></span><button class="btn tx sm" data-a="pairSheet">Qué compartimos</button></div>';
+  if (C.partner_id) return '<div class="g card lila" style="margin-top:14px;display:flex;align-items:center;gap:10px"><span class="mini">' + ic('nos') + '</span><span style="flex:1;font-size:14px">Compartido con <strong>' + esc(C.partner_name || S.names[C.partner_id] || 'tu pareja') + '</strong></span><button class="btn tx sm" data-a="pairSheet">Qué compartimos</button></div>' + (sheetOf('couple') ? '<div class="g card" style="margin-top:10px;display:flex;align-items:center;gap:10px"><span class="mini menta">' + ic('doc') + '</span><span style="flex:1;font-size:14px"><strong>Hoja de pareja</strong><span class="sub" style="display:block">Gastos «de los dos»</span></span>' + sheetBtn('couple', 'Abrir') + '</div>' : '');
   return '<div class="g card lila tint" style="margin-top:14px"><div class="lbl">Invita a tu pareja</div><p style="margin:6px 0 10px;font-size:15px">Comparte este código. Cuando lo use, verán juntos los planes, cuentas y la meta.</p>' +
     '<div class="top"><span class="num" style="letter-spacing:4px">' + esc(C.code) + '</span><button class="btn gl sm" data-a="shareCode">Enviar código</button></div>' +
     '<form data-form="joinCode" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px"><input name="code" required maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="¿Te dieron un código?" aria-label="Código de tu pareja"><button class="btn gl sm">Unirme</button></form><p class="sub" id="joinMsg" role="alert" style="margin:6px 0 0"></p></div>';
@@ -841,8 +843,13 @@ function sheetLine(x) { const name = x.type === 'couple' ? 'Hoja de pareja' : 'T
   const st = nc ? 'Se activa cuando terminemos la conexión con Google' : x.errors ? '<span style="color:var(--coral-t)">Con problemas; se reintenta sola</span>'
     : !x.url ? 'Creándose… te llegará a tu correo' : x.pending ? 'Actualizando (' + x.pending + ')…' : 'Al día' + (x.last_sync_at ? ' · ' + new Date(x.last_sync_at).toTimeString().slice(0, 5) : '');
   return '<div class="row" style="min-height:44px"><span><strong>' + name + '</strong><span class="sub" style="display:block">' + st + '</span></span>' + (x.url ? '<a class="btn gl sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">Abrir</a>' : '') + '</div>'; }
+async function refreshSheets() { if (!window.SD_CLOUD || S.mode !== 'db') return; try { S.sheets = await window.SD_CLOUD.sheets(); S.sheetsAt = Date.now(); render(); } catch (e) {} }
+const sheetOf = t => (S.sheets || []).find(x => x.type === t);
+function sheetBtn(t, label) { const x = sheetOf(t);
+  if (x && x.url) return '<a class="btn gl sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + ic('doc') + label + '</a>';
+  return '<button class="btn gl sm" data-a="sheetInfo" data-v="' + t + '">' + ic('doc') + label + '</button>'; }
 async function fillSheets(sel, only) { if (!$(sel) || !window.SD_CLOUD) return;
-  try { let xs = await window.SD_CLOUD.sheets(); if (only) xs = xs.filter(x => x.type === only); const el = $(sel); if (!el) return;
+  try { let xs = await window.SD_CLOUD.sheets(); S.sheets = xs; if (only) xs = xs.filter(x => x.type === only); const el = $(sel); if (!el) return;
     el.innerHTML = xs.length ? xs.map(sheetLine).join('') : (only === 'couple' ? 'La hoja de pareja se crea cuando los dos están unidos.' : '<span class="sub">Tu hoja se está creando.</span>');
   } catch (e) { const el = $(sel); if (el) el.innerHTML = '<span class="sub">No se pudo revisar ahora. Sin conexión.</span>'; } }
 function passSheet() { openSheet(sheetHead('Cambiar contraseña') + '<form data-form="newPass" class="stack" style="margin-top:14px"><label class="f">Contraseña nueva<input name="p1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Repítela<input name="p2" type="password" autocomplete="new-password" minlength="8" required></label><p class="sub" id="passMsg" role="alert" style="margin:0"></p><button class="btn pri">Guardar</button></form>'); }
@@ -967,6 +974,7 @@ async function doImport() { const x = S.imp; if (!x) return; closeSheet(); toast
 const A = {
   openSettings: settingsSheet, closeSheet, openSug: sugSheet, review: reviewSheet, openMsg: msgSheet, onboard: () => { S.need = null; onboardSheet(); }, addSpaceSheet,
   pairSheet, feedbackSheet, passSheet,
+  sheetInfo: (id, v) => { const x = sheetOf(v); toast(x && /not_configured/.test(x.last_error || '') ? 'La hoja se activa cuando terminemos la conexión con Google.' : 'Tu hoja se está preparando. Vuelve a intentar en un minuto.'); refreshSheets(); },
   rebuildSheets: async () => { try { await window.SD_CLOUD.rebuildSheets(); toast('Listo: tus hojas se están reconstruyendo'); logEv('Pediste reparar las hojas'); setTimeout(() => { fillSheets('#setSheets'); fillSheets('#plataSheets'); }, 4000); } catch (e) { toast(e.message); } },
   hideShared: id => { setApp(a => { a.hiddenShared = (a.hiddenShared || []).concat([id]); }); closeSheet(); if (route() === 'sp-' + id) location.hash = ''; toast('Quitado de tu inicio'); },
   showShared: id => { setApp(a => { a.hiddenShared = (a.hiddenShared || []).filter(x => x !== id); }); pairSheet(); },
