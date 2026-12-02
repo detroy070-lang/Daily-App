@@ -8,7 +8,7 @@
   const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
   const err = (code, message) => Object.assign(new Error(message || code), { code });
   const mapErr = e => { const m = String(e && (e.message || e.code) || e); if (/JWT|auth|401/i.test(m)) return err('revoked', m); if (/row-level|permission|42501|403/i.test(m)) return err('invalid_argument', m); if (/fetch|network|Failed/i.test(m)) return err('unavailable', m); return err('internal', m); };
-  let session = null, me = null;
+  let session = null, me = null, couple = null;
   let resolveReady; const readyP = new Promise(r => { resolveReady = r; });
 
   /* ---------- Caché local (arranque rápido y sin conexión) ---------- */
@@ -42,8 +42,9 @@
       let r;
       if (op.t === 'items') r = op.del ? await SB.from('items').delete().eq('user_id', session.user.id).eq('col', op.col).eq('id', op.id)
         : await SB.from('items').upsert({ user_id: session.user.id, col: op.col, id: op.id, data: op.data, updated_at: new Date().toISOString() });
-      else r = op.del ? await SB.from('shared').delete().eq('id', op.id)
-        : await SB.from('shared').upsert({ id: op.id, data: op.data, by: session.user.id, updated_at: new Date().toISOString() });
+      else { const cid = op.cid || (couple && couple.couple_id); if (!cid) throw err('unavailable');
+        r = op.del ? await SB.from('shared').delete().eq('couple_id', cid).eq('id', op.id)
+        : await SB.from('shared').upsert({ couple_id: cid, id: op.id, data: op.data, by: session.user.id, updated_at: new Date().toISOString() }); }
       if (r.error) throw r.error;
       if (pending.get(op.k) === op) { pending.delete(op.k); saveQueue(); }
     } catch (e) { const m = mapErr(e); if (m.code === 'unavailable') { scheduleRetry(); return; } pending.delete(op.k); saveQueue(); throw m; }
@@ -62,8 +63,8 @@
     const get = () => loc.t === 'shared' ? cache.shared[loc.id] : cache.items[key(loc.col, loc.id)];
     return {
       id: loc.id, path,
-      async set(data) { const d = clone(data); setLocal(loc, d); await write({ k: loc.t + ':' + (loc.col || '') + ':' + loc.id, t: loc.t, col: loc.col, id: loc.id, data: d }); },
-      async delete() { setLocal(loc, null); await write({ k: loc.t + ':' + (loc.col || '') + ':' + loc.id, t: loc.t, col: loc.col, id: loc.id, del: true }); },
+      async set(data) { const d = clone(data); setLocal(loc, d); await write({ k: loc.t + ':' + (loc.col || '') + ':' + loc.id, t: loc.t, col: loc.col, id: loc.id, data: d, cid: couple && couple.couple_id }); },
+      async delete() { setLocal(loc, null); await write({ k: loc.t + ':' + (loc.col || '') + ':' + loc.id, t: loc.t, col: loc.col, id: loc.id, del: true, cid: couple && couple.couple_id }); },
       async get() { const v = get(); return { id: loc.id, exists: v !== undefined, data: () => clone(v), metadata: { fromCache: !loaded } }; },
       onSnapshot(next, onErr) { const f = () => { const v = get(); next({ id: loc.id, exists: v !== undefined, data: () => clone(v), metadata: { fromCache: !loaded, hasPendingWrites: false } }); };
         listeners.add(f); setTimeout(f, 0); return () => listeners.delete(f); },
@@ -91,11 +92,11 @@
   /* ---------- Carga inicial + tiempo real ---------- */
   async function loadAll() {
     const uid = session.user.id;
-    const [a, b] = await Promise.all([SB.from('items').select('col,id,data').eq('user_id', uid).limit(20000), SB.from('shared').select('id,data').limit(5000)]);
+    const [a, b] = await Promise.all([SB.from('items').select('col,id,data').eq('user_id', uid).limit(20000), SB.from('shared').select('id,data').eq('couple_id', couple ? couple.couple_id : '00000000-0000-0000-0000-000000000000').limit(5000)]);
     if (a.error) throw mapErr(a.error); if (b.error) throw mapErr(b.error);
     const items = {}; for (const r of a.data) items[key(r.col, r.id)] = r.data;
     const shared = {}; for (const r of b.data) shared[r.id] = r.data;
-    for (const op of pending.values()) { if (op.t === 'items') { const k = key(op.col, op.id); if (op.del) delete items[k]; else items[k] = op.data; } else { if (op.del) delete shared[op.id]; else shared[op.id] = op.data; } }
+    for (const op of pending.values()) { if (op.t === 'shared' && couple && op.cid && op.cid !== couple.couple_id) continue; if (op.t === 'items') { const k = key(op.col, op.id); if (op.del) delete items[k]; else items[k] = op.data; } else { if (op.del) delete shared[op.id]; else shared[op.id] = op.data; } }
     cache = { items, shared }; loaded = true; saveCache(); emit();
   }
   function subscribe() {
@@ -105,8 +106,8 @@
         const r = ch.new && ch.new.id ? ch.new : ch.old; if (!r || !r.col || (r.user_id && r.user_id !== uid)) return; const k = key(r.col, r.id);
         if (pending.has('items:' + r.col + ':' + r.id)) return;
         if (ch.eventType === 'DELETE') delete cache.items[k]; else cache.items[k] = ch.new.data; saveCache(); emit(); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'shared' }, ch => {
-        const r = ch.new && ch.new.id ? ch.new : ch.old; if (!r || !r.id) return;
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'shared', filter: 'couple_id=eq.' + (couple ? couple.couple_id : 'none') }, ch => {
+        const r = ch.new && ch.new.id ? ch.new : ch.old; if (!r || !r.id || (r.couple_id && couple && r.couple_id !== couple.couple_id)) return;
         if (pending.has('shared::' + r.id)) return;
         if (ch.eventType === 'DELETE') delete cache.shared[r.id]; else cache.shared[r.id] = ch.new.data; saveCache(); emit(); })
       .subscribe();
@@ -153,14 +154,20 @@
     if (name === 'dictation') { const d = makeDict(); if (!d) throw err('unsupported'); return d; }
     if (name === 'mcp') { if (!MCP) throw err('unsupported'); return MCP; }
     throw err('unsupported'); } };
-  window.SD_CLOUD = { signOut: () => USER.signOut(), status: () => ({ online: navigator.onLine, pending: pending.size, loaded }) };
+  const rpcErr = e => { const m = String(e && e.message || e); return /codigo_invalido/.test(m) ? 'Ese código no existe. Revísalo.' : /pareja_completa/.test(m) ? 'Ese código ya lo usan dos personas.' : /fetch|network/i.test(m) ? 'Sin conexión. Intenta de nuevo.' : 'No se pudo. Intenta de nuevo.'; };
+  window.SD_CLOUD = { signOut: () => USER.signOut(), status: () => ({ online: navigator.onLine, pending: pending.size, loaded }),
+    couple: () => couple,
+    async join(code) { const r = await SB.rpc('join_couple', { p_code: String(code || '') }); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
+    async leave() { const r = await SB.rpc('leave_couple'); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
+    async feedback(texto, ctx) { const r = await SB.from('feedback').insert({ user_id: session.user.id, texto: String(texto).slice(0, 2000), ctx: ctx || null }); if (r.error) throw new Error(rpcErr(r.error)); },
+    async setName(name) { if (!session) return; const n = String(name || '').trim().slice(0, 40); if (!n) return; await SB.from('profiles').upsert({ id: session.user.id, name: n }); if (me) me.name = n; } };
 
   /* ---------- Pantalla de entrada ---------- */
   function gate(msg) {
     let el = document.getElementById('gate');
     if (!el) { el = document.createElement('div'); el.id = 'gate'; document.body.appendChild(el); }
     el.innerHTML = '<div class="g card" style="max-width:380px;width:100%;padding:22px">' +
-      '<div class="eb">Daily use app SD</div><h1 style="font-size:28px;margin-bottom:6px">Entrar</h1><p class="sub" style="margin:0 0 16px">Solo para ustedes dos.</p>' +
+      '<div class="eb">Daily use app SD</div><h1 style="font-size:28px;margin-bottom:6px">Entrar</h1><p class="sub" style="margin:0 0 16px">Tu día, tu plata y tus planes en un solo lugar.</p>' +
       '<form id="gateForm" class="stack"><label class="f">Correo<input name="email" type="email" autocomplete="username" required></label>' +
       '<label class="f">Contraseña<input name="pass" type="password" autocomplete="current-password" minlength="8" required></label>' +
       '<p id="gateMsg" role="alert" style="margin:0;font-size:14px;color:var(--coral-t)">' + (msg || '') + '</p>' +
@@ -171,9 +178,9 @@
       m.style.color = 'var(--mu)'; m.textContent = mode === 'up' ? 'Creando tu cuenta…' : 'Entrando…';
       const r = mode === 'up' ? await SB.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } }) : await SB.auth.signInWithPassword({ email, password });
       if (r.error) { m.style.color = 'var(--coral-t)'; m.textContent = /Invalid login/i.test(r.error.message) ? 'Correo o contraseña incorrectos.' : /registered/i.test(r.error.message) ? 'Ese correo ya tiene cuenta. Toca Entrar.' : /confirm/i.test(r.error.message) ? 'Confirma tu correo con el enlace que te llegó y luego entra.' : r.error.message; return; }
-      if (mode === 'up' && !r.data.session) { m.style.color = 'var(--menta-t)'; m.textContent = 'Te llegó un correo para confirmar. Ábrelo y luego entra aquí.'; } });
+      if (mode === 'up' && !r.data.session) { m.style.color = 'var(--menta-t)'; m.textContent = 'Cuenta creada. Si te llega un correo de confirmación, ábrelo y luego entra aquí.'; } });
     el.querySelector('#gateReset').addEventListener('click', async () => { const email = f.querySelector('[name=email]').value.trim(); if (!email) { m.textContent = 'Escribe tu correo primero.'; return; }
-      const r = await SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/?reset=1' }); m.style.color = 'var(--mu)'; m.textContent = r.error ? r.error.message : 'Te enviamos un correo para cambiar la contraseña.'; });
+      const r = await SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/?reset=1' }); m.style.color = 'var(--mu)'; m.textContent = r.error ? 'No se pudo enviar el correo. Pídele a quien te invitó que te ayude a restablecerla.' : 'Te enviamos un correo para cambiar la contraseña.'; });
   }
   function newPassGate() {
     let el = document.getElementById('gate'); if (!el) { el = document.createElement('div'); el.id = 'gate'; document.body.appendChild(el); }
@@ -187,10 +194,10 @@
     if (started || !session) return; started = true; ungate();
     try { const q = JSON.parse(localStorage.getItem(QK()) || '[]'); for (const op of q) pending.set(op.k, op); } catch (e) {}
     loadCache(session.user.id); emit();
-    const ok = await SB.rpc('is_allowed');
-    if (!ok.error && ok.data === false) { started = false; await SB.auth.signOut(); gate('Este correo no tiene acceso a la app.'); return; }
     try { const p = await SB.from('profiles').select('id,name').eq('id', session.user.id).maybeSingle(); me = p && p.data;
-      if (!me && !ok.error) { const ins = await SB.from('profiles').insert({ id: session.user.id, name: ((session.user.email || '').split('@')[0].replace(/[._\d]+/g, ' ').trim().split(' ')[0] || '').replace(/^./, c => c.toUpperCase()) }).select('id,name').maybeSingle(); me = ins && ins.data; } } catch (e) {}
+      if (!me && !p.error) { const ins = await SB.from('profiles').insert({ id: session.user.id, name: ((session.user.email || '').split('@')[0].replace(/[._\d]+/g, ' ').trim().split(' ')[0] || '').replace(/^./, c => c.toUpperCase()) }).select('id,name').maybeSingle(); me = ins && ins.data; } } catch (e) {}
+    try { const c = await SB.rpc('ensure_couple'); if (!c.error) couple = c.data; } catch (e) {}
+    try { if (couple) localStorage.setItem('sd-couple-' + session.user.id, JSON.stringify(couple)); else couple = JSON.parse(localStorage.getItem('sd-couple-' + session.user.id) || 'null'); } catch (e) {}
     resolveReady();
     try { await loadAll(); } catch (e) { console.error(e); }
     subscribe(); flushQueue();

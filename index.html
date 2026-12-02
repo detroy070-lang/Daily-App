@@ -579,7 +579,7 @@ function vHome() {
   (S.app.msg.on ? '<button class="hoy g" data-a="openMsg" style="margin-top:14px" aria-label="Abrir la palabra del día"><span class="mini ambar">' + ic('sun') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Palabra del día' + (pasoOk ? ' · paso hecho' : '') + '</span><span style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(v[1]) + ' · ' + esc(v[0]) + '</span></span>' + (seen ? '' : '<span class="dot"></span>') + '</button>' : '') +
   (sug.length ? '<button class="hoy g" data-a="openSug" style="margin-top:10px"><span class="mini ' + sug[0].c + '">' + ic('chev') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Hoy' + (sug.length > 1 ? ' · ' + sug.length + ' cosas' : '') + '</span><span style="display:block;font-weight:600">' + esc(sug[0].tx) + '</span></span></button>' : '') +
   (sps.length ? '<div class="grid2" style="margin-top:14px">' + sps.map(tileOf).join('') + '</div>' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
-  '<div style="display:flex;justify-content:center;gap:8px;margin-top:12px">' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">' + ic('plus') + 'Espacio</button>' : '') + '<button class="btn gl sm" data-a="goDatos">' + ic('db') + 'Mis datos</button></div>' +
+  '<div style="display:flex;justify-content:center;gap:8px;margin-top:12px">' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">' + ic('plus') + 'Espacio</button>' : '') + '<button class="btn gl sm" data-a="goDatos">' + ic('db') + 'Mis datos</button>' + (S.mode === 'db' ? '<button class="btn gl sm" data-a="feedbackSheet">' + ic('edit') + 'Opinar</button>' : '') + '</div>' +
   (S.movs.length + S.app.tasks.length + S.recs.length === 0 ? '<p class="note" style="text-align:center;margin-top:16px">Escribe o dicta abajo. Ej.: «gasté 12 mil en empanadas», «recuérdame pagar internet el 10», «comprar leche».</p>' : '');
 }
 function tileOf(sp) {
@@ -653,17 +653,30 @@ function vAgenda() {
   '<div class="g card cielo" style="margin-top:14px"><div class="top"><strong>Cumplimiento de la semana</strong><button class="btn tx sm" data-a="review">Revisión</button></div><div class="bars" style="margin-top:12px;height:60px" role="img" aria-label="Porcentaje de tareas cumplidas por día">' + pct.map(p => '<span class="' + (p ? '' : 'z') + '" style="height:' + Math.max(4, p * 100) + '%"></span>').join('') + '</div><div class="xl">' + days.map(k => '<span>' + 'DLMMJVS'[L.fromYmd(k).getDay()] + '</span>').join('') + '</div></div>';
 }
 
+function pairCard() {
+  const C = window.SD_CLOUD && window.SD_CLOUD.couple && window.SD_CLOUD.couple();
+  if (S.mode !== 'db' || !C) return '<p class="g card" style="margin-top:14px;font-size:14px">Entra con tu cuenta para compartir este espacio con tu pareja.</p>';
+  if (C.partner_id) return '<div class="g card lila" style="margin-top:14px;display:flex;align-items:center;gap:10px"><span class="mini">' + ic('nos') + '</span><span style="flex:1;font-size:14px">Compartido con <strong>' + esc(C.partner_name || S.names[C.partner_id] || 'tu pareja') + '</strong></span><button class="btn tx sm" data-a="pairSheet">Opciones</button></div>';
+  return '<div class="g card lila tint" style="margin-top:14px"><div class="lbl">Invita a tu pareja</div><p style="margin:6px 0 10px;font-size:15px">Comparte este código. Cuando lo use, verán juntos los planes, cuentas y la meta.</p>' +
+    '<div class="top"><span class="num" style="letter-spacing:4px">' + esc(C.code) + '</span><button class="btn gl sm" data-a="shareCode">Enviar código</button></div>' +
+    '<form data-form="joinCode" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px"><input name="code" required maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="¿Te dieron un código?" aria-label="Código de tu pareja"><button class="btn gl sm">Unirme</button></form><p class="sub" id="joinMsg" role="alert" style="margin:6px 0 0"></p></div>';
+}
+function pairSheet() { const C = window.SD_CLOUD.couple();
+  openSheet(sheetHead('Compartir con tu pareja') + '<div class="g card" style="margin-top:14px"><p style="margin:0">Compartes Nosotros con <strong>' + esc(C.partner_name || 'tu pareja') + '</strong>. Tus gastos, tareas y espacios siguen siendo solo tuyos.</p></div>' +
+  '<div class="g card stack" style="margin-top:12px"><button class="btn tx" style="color:var(--coral-t)" data-a="leaveAsk">Dejar de compartir</button><div id="leaveBox"></div></div>'); }
+function feedbackSheet() {
+  openSheet(sheetHead('Tu opinión', 'La lee Daniel para mejorar la app') + '<form data-form="feedback" class="stack" style="margin-top:14px"><label class="f">¿Qué te gustó, qué te molestó o qué le falta?<textarea name="t" required maxlength="2000" style="min-height:140px" placeholder="Ej.: me gustaría poder…"></textarea></label><p class="sub" id="fbMsg" role="alert" style="margin:0"></p><button class="btn pri">Enviar</button></form>'); }
 function vNos() {
   const sal = saldoTxt(); const who = id => id === (S.uid || 'yo') ? 'Tú' : (S.names[id] || 'Tu pareja');
   const plans = S.shared.filter(x => x.kind === 'plan').sort((a, z) => (a.hecho - z.hecho) || (a.fecha || '9').localeCompare(z.fecha || '9'));
   const gastos = S.shared.filter(x => x.kind === 'gasto').sort((a, z) => (z.fecha || '').localeCompare(a.fecha || '')); const meta = S.shared.find(x => x.kind === 'meta');
   return header('Nosotros', 'Lo que compartimos', 'lila') +
-  (S.mode !== 'db' ? '<p class="g card" style="margin-top:14px;font-size:14px">Entra con tu cuenta para compartir este espacio con tu pareja.</p>' : '') +
+  pairCard() +
   '<div class="grid2" style="margin-top:14px"><div class="g card lila tint"><div class="lbl">Cuentas</div><div class="num">' + esc(sal.short) + '</div><div class="sub">' + esc(sal.sub) + '</div>' + (sal.net ? '<button class="btn tx sm" data-a="saldar" style="padding:0">Saldar</button>' : '') + '</div>' +
   '<div class="g card lila">' + (meta ? '<div class="lbl ell">' + esc(meta.nombre) + '</div><div class="num">' + Math.round(barPct(meta.ahorrado, meta.objetivo)) + ' %</div><div class="sub">' + esc(L.money(meta.ahorrado)) + '</div><button class="btn tx sm" data-a="aportarPareja" style="padding:0">Aportar</button>' : '<div class="lbl">Meta juntos</div><button class="btn tx sm" data-a="metaParejaSheet" style="padding:0">Crear meta</button>') + '</div></div>' +
   '<h2>Planes</h2><div class="g card">' + (plans.length ? plans.map(x => '<div class="row"><label class="chk" style="flex:1"><input type="checkbox" data-f="planDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + '><span><span class="' + (x.hecho ? 'done' : '') + '" style="font-weight:700;display:block">' + esc(x.texto) + '</span><span class="sub">' + esc([x.fecha ? L.shortDate(x.fecha) : 'Sin fecha', x.hora, who(x.by)].filter(Boolean).join(' · ')) + '</span></span></label><button class="ib" data-a="edit" data-v="plan" data-id="' + esc(x.id) + '" aria-label="Editar plan">' + ic('edit') + '</button></div>').join('') : '<p class="sub" style="margin:4px 0">Dicta «cine con ella el sábado».</p>') +
   '<form data-form="plan" class="fr" style="margin-top:12px"><label class="f" style="grid-column:span 2">Nuevo plan<input name="texto" required placeholder="Cena el viernes"></label><label class="f">Fecha<input name="fecha" type="date"></label><div style="display:flex;align-items:flex-end"><button class="btn gl sm" style="width:100%">Agregar</button></div></form></div>' +
-  '<h2>Gastos compartidos</h2><div class="g card">' + (gastos.length ? gastos.slice(0, 20).map(x => '<div class="row"><div><div style="font-weight:700' + (x.saldado ? ';opacity:.6' : '') + '">' + esc(x.concepto) + '</div><div class="sub">' + esc(L.shortDate(x.fecha) + ' · pagó ' + who(x.by) + (x.saldado ? ' · saldado' : '')) + '</div></div><span class="amt">' + esc(L.money(x.valor)) + '</span></div>').join('') : '<p class="sub" style="margin:4px 0">Dicta «pagué 60 mil del mercado, mitad y mitad».</p>') + '</div>' +
+  '<h2>Gastos compartidos</h2><div class="g card">' + (gastos.length ? gastos.slice(0, 20).map(x => '<div class="row"><div><div style="font-weight:700' + (x.saldado ? ';opacity:.6' : '') + '">' + esc(x.concepto) + '</div><div class="sub">' + esc(L.shortDate(x.fecha) + (x.by === (S.uid || 'yo') ? ' · pagaste tú' : ' · pagó ' + who(x.by)) + (x.saldado ? ' · saldado' : '')) + '</div></div><span class="amt">' + esc(L.money(x.valor)) + '</span></div>').join('') : '<p class="sub" style="margin:4px 0">Dicta «pagué 60 mil del mercado, mitad y mitad».</p>') + '</div>' +
   '<h2>Nota para los dos</h2><div class="g card"><label class="sr" for="notaP">Nota compartida</label><textarea id="notaP" data-f="notaPareja" placeholder="Algo que no se nos puede olvidar…">' + esc((S.shared.find(x => x.kind === 'nota') || {}).texto || '') + '</textarea></div>';
 }
 
@@ -796,6 +809,7 @@ function settingsSheet() {
   '<details class="g card" style="margin-top:12px"><summary><strong>Metas de movimiento</strong></summary><div class="fr" style="margin-top:10px"><label class="f">Agua (vasos)<input data-f="setNum" data-k="aguaMeta" inputmode="numeric" value="' + esc(a.aguaMeta) + '"></label><label class="f">Pasos<input data-f="setNum" data-k="pasosMeta" inputmode="numeric" value="' + esc(a.pasosMeta) + '"></label></div></details>' +
   '<h2>Mensaje de la mañana</h2><div class="g card"><label class="chk"><input type="checkbox" data-f="msgOn"' + (a.msg.on ? ' checked' : '') + '>Mostrar la palabra del día en el inicio</label><p class="sub" style="margin:4px 0 0">Reina-Valera 1909, de dominio público.</p></div>' +
   '<h2>Google Sheets</h2><div class="g card stack"><label class="chk"><input type="checkbox" data-f="sheetOn"' + (a.sheet.on ? ' checked' : '') + '>Copiar cada movimiento nuevo a mi hoja</label><label class="f">ID o enlace de la hoja<input data-f="sheetId" value="' + esc(a.sheet.id) + '" placeholder="Pega el enlace de la hoja"></label><p class="sub" style="margin:0">La hoja necesita una pestaña llamada Movimientos.' + (MCP ? '' : ' La conexión con la hoja aún no está activada en esta versión.') + '</p></div>' +
+  (S.mode === 'db' ? '<h2>Tu opinión</h2><div class="g card"><p style="margin:0 0 10px;font-size:14px">Cuéntanos qué mejorar. Cada comentario se revisa.</p><button class="btn gl" data-a="feedbackSheet">Enviar un comentario</button></div>' : '') +
   '<h2>Avisos</h2><div class="g card"><p style="margin:0;font-size:14px">Los avisos en la pantalla bloqueada llegarán con la app de iPhone. Por ahora, la línea «Hoy» del inicio te muestra lo importante cada vez que abres.</p></div>' +
   '<h2>Tus datos</h2><div class="g card stack"><button class="btn gl" data-a="goDatos">Abrir Mis datos</button><button class="btn gl" data-a="review">Revisión semanal</button><button class="btn gl" data-a="signOut">Cerrar sesión</button><button class="btn tx" style="color:var(--coral-t)" data-a="wipeAsk">Borrar todos mis datos</button><div id="wipeBox"></div></div>' +
   '<button class="btn pri" style="width:100%;margin-top:18px" data-a="closeSheet">Listo</button>');
@@ -901,6 +915,12 @@ async function doImport() { const x = S.imp; if (!x) return; closeSheet(); toast
 
 const A = {
   openSettings: settingsSheet, closeSheet, openSug: sugSheet, review: reviewSheet, openMsg: msgSheet, onboard: () => { S.need = null; onboardSheet(); }, addSpaceSheet,
+  pairSheet, feedbackSheet,
+  shareCode: async () => { const C = window.SD_CLOUD.couple(); const tx = 'Únete a mi espacio Nosotros en Daily use app SD: ' + location.origin + ' · Código: ' + C.code;
+    try { if (navigator.share) { await navigator.share({ title: 'Daily use app SD', text: tx }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(tx); toast('Código copiado'); } catch (e) { toast('Tu código es ' + C.code); } },
+  leaveAsk: () => { const b = $('#leaveBox'); if (b) b.innerHTML = '<p style="margin:0;font-size:14px">Dejarán de ver juntos los planes y cuentas. Lo compartido se queda en el espacio de tu pareja.</p><button class="btn gl" style="color:var(--coral-t)" data-a="leave">Sí, dejar de compartir</button>'; },
+  leave: async () => { try { await window.SD_CLOUD.leave(); } catch (e) { toast(e.message); } },
   signOut: () => { if (window.SD_CLOUD) window.SD_CLOUD.signOut(); },
   goPlata: () => { closeSheet(); location.hash = 'plata'; }, goAgenda: () => { closeSheet(); location.hash = 'agenda'; },
   goDatos: (id, v) => { closeSheet(); if (v) S.qf = v; location.hash = 'datos'; },
@@ -967,7 +987,7 @@ const F = {
   yes: el => { const id = el.dataset.sp + '_' + el.dataset.b + '_' + el.dataset.id + '_' + T(); if (el.checked) { const r = { id, sp: el.dataset.sp, b: el.dataset.b, k: 'yes', d: T(), at: Date.now() }; S.recs.push(r); put('recs', r); } else { S.recs = S.recs.filter(z => z.id !== id); del('recs', id); } render(); },
   daily: el => { const sp = findSp(el.dataset.sp); const b = sp && TPL[sp.tpl].blocks.find(z => z.id === el.dataset.b); const v = b && b.input === 'time' ? el.value : (el.value.trim() === '' ? null : parseFloat(el.value.replace(',', '.'))); setDaily(el.dataset.sp, el.dataset.b, T(), v); render(); },
   notaPareja: el => { let x = S.shared.find(z => z.kind === 'nota'); if (!x) { x = { id: 'nota', kind: 'nota', texto: '' }; S.shared.push(x); } x.texto = el.value.slice(0, 2000); x.by = S.uid || 'yo'; x.at = Date.now(); put('shared', x); },
-  set: el => { S.app[el.dataset.k] = el.value.slice(0, 40); saveApp(); render(); },
+  set: el => { S.app[el.dataset.k] = el.value.slice(0, 40); saveApp(); render(); if (el.dataset.k === 'name' && window.SD_CLOUD) window.SD_CLOUD.setName(el.value).catch(() => {}); },
   setNum: el => { const v = num(el.value); if (el.dataset.k !== 'ingresoMensual' && !v) return; S.app[el.dataset.k] = v; saveApp(); render(); },
   setPlan: el => { S.app.plan[el.dataset.k] = Math.min(100, num(el.value)); saveApp(); render(); const m = $('#planMsg'); if (m) m.textContent = planMsg(); },
   setTope: el => { S.app.topes[el.dataset.k] = num(el.value); saveApp(); render(); },
@@ -994,6 +1014,8 @@ const FORMS = {
   recItem: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'item', { t: String(fd.get('t')).trim().slice(0, 200), d: '', h: false }); logEv('Agregaste ' + fd.get('t')); render(); setTimeout(() => { const n = document.querySelector('form[data-form=recItem][data-b="' + f.dataset.b + '"] input'); if (n) n.focus(); }, 0); },
   recDue: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'item', { t: String(fd.get('t')).trim().slice(0, 120), d: fd.get('d') || '', v: num(fd.get('v') || 0), h: false }); logEv('Agregaste ' + fd.get('t')); render(); },
   recHabit: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'habit', { t: String(fd.get('t')).trim().slice(0, 60) }); logEv('Nuevo hábito: ' + fd.get('t')); render(); },
+  joinCode: async fd => { const m = $('#joinMsg'); if (m) m.textContent = 'Uniendo…'; try { await window.SD_CLOUD.join(fd.get('code')); } catch (e) { if (m) m.textContent = e.message; } },
+  feedback: async fd => { const m = $('#fbMsg'); if (m) m.textContent = 'Enviando…'; try { await window.SD_CLOUD.feedback(fd.get('t'), { vista: route() || 'inicio', espacios: spaces().map(x => x.tpl), ua: navigator.userAgent.slice(0, 120) }); closeSheet(); toast('¡Gracias! Comentario enviado'); logEv('Enviaste un comentario'); } catch (e) { if (m) m.textContent = e.message; } },
   recNote: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'note', { t: String(fd.get('t')).trim().slice(0, 1000), d: T() }); logEv('Nota guardada'); render(); }
 };
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } FORMS[f.dataset.form](new FormData(f), f); });

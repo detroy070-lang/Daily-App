@@ -3,7 +3,8 @@
 Organizador personal para dos: plata, agenda, movimiento, Nosotros y espacios que se crean según lo que cada uno necesita.
 
 - **Web:** HTML + JavaScript sin compilar (se publica tal cual en Vercel).
-- **Datos y cuentas:** Supabase (correo y contraseña). Solo los correos de la tabla `allowed` pueden entrar.
+- **Datos y cuentas:** Supabase (correo y contraseña). Cualquiera crea su cuenta; cada persona ve solo lo suyo y el espacio Nosotros se comparte con su pareja usando un código.
+- **Comentarios:** el botón «Opinar» guarda en la tabla `feedback`.
 - **Instalar en iPhone:** abrir la web en Safari › Compartir › «Añadir a pantalla de inicio».
 
 ## Archivos
