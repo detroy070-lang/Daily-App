@@ -133,11 +133,13 @@
 
   /* ---------- Dictado (Safari y Chrome, si el navegador lo permite) ---------- */
   function makeDict() { const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return null;
+    // En iPhone, desde el ícono de la pantalla de inicio, Apple no deja usar el reconocimiento de voz web.
+    if (navigator.standalone === true) return null;
     let rec = null, cb = { p: () => {}, f: () => {}, s: () => {} };
     return { onPartial(f) { cb.p = f; }, onFinal(f) { cb.f = f; }, onState(f) { cb.s = f; },
-      async start() { rec = new R(); rec.lang = 'es-CO'; rec.interimResults = true; rec.continuous = true;
+      async start() { rec = new R(); rec.lang = 'es-CO'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
         rec.onresult = e => { let part = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) cb.f({ text: t.trim() }); else part += t; } if (part) cb.p({ text: part.trim() }); };
-        rec.onerror = e => { cb.s({ state: 'idle' }); };
+        rec.onerror = e => { cb.s({ state: 'idle', error: e && e.error || 'error' }); };
         rec.onend = () => cb.s({ state: 'idle' });
         try { rec.start(); cb.s({ state: 'listening' }); } catch (e) { throw err('not_granted'); } },
       async stop() { if (rec) rec.stop(); } }; }

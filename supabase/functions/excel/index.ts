@@ -35,7 +35,10 @@ Deno.serve(async (req) => {
     const members = pareja ? own.couple : [own.me];
     const rows: any[] = [];
     for (const m of members) for (const d of await movsOf(m.user_id, pareja)) rows.push({ ...d, quien: m.name });
-    const wb = buildBook(ExcelJS, { kind: pareja ? "couple" : "user", names: members.map((m: any) => m.name), rows });
+    let plan = null;
+    if (!pareja) { const { data: doc } = await SB.from("items").select("data").eq("user_id", own.me.user_id).eq("col", "doc").eq("id", "app").maybeSingle();
+      const a = (doc && doc.data) || {}; plan = { pagos: a.pagos || [], fijos: a.fijos || [], deudas: a.deudas || [] }; }
+    const wb = buildBook(ExcelJS, { kind: pareja ? "couple" : "user", names: members.map((m: any) => m.name), rows, plan });
     const buf = await wb.xlsx.writeBuffer();
     const name = pareja ? "Economia-de-pareja" : "Mi-economia-" + safe(own.me.name);
     return new Response(buf, { status: 200, headers: {

@@ -35,15 +35,14 @@ const C = [
   ['ahorré 200 mil', { kind: 'mov', tipo: 'Ahorro', valor: 200000 }],
   ['guardé 100 mil para el viaje', { kind: 'mov', tipo: 'Ahorro', valor: 100000 }],
   // tareas y recordatorios
-  ['recuérdame pagar internet el 10', { kind: 'task', fecha: '2026-12-10', texto: /pagar internet/i }],
-  ['recuérdame pagar internet el 10 a las 6 pm', { kind: 'task', fecha: '2026-12-10', hora: '18:00' }],
+  ['recuérdame pagar internet el 10 a las 6 pm', { kind: 'pago', fecha: '2026-12-10', hora: '18:00' }],
   ['mañana a las 7 llevar la moto al taller', { kind: 'task', fecha: '2026-12-03', texto: /moto/i }],
   ['el viernes cita con el odontólogo a las 3 de la tarde', { kind: 'task', fecha: '2026-12-04', hora: '15:00' }],
   ['tengo cita médica el 15 de diciembre', { kind: 'task', fecha: '2026-12-15' }],
   ['llamar a mi mamá', { kind: 'task', texto: /llamar a mi mam/i }],
   ['comprar leche', { kind: 'task', texto: /comprar leche/i }],
   ['me levanto a las 5', { kind: 'task', hora: '05:00', texto: /levantarme/i }],
-  ['pasado mañana pagar la tarjeta', { kind: 'task', fecha: '2026-12-04' }],
+  ['pasado mañana pagar la tarjeta', { kind: 'pago', fecha: '2026-12-04' }],
   ['el SOAT vence el 20 de enero', { kind: 'task', fecha: '2027-01-20', texto: /soat/i }],
   ['renovar la licencia el 5 de marzo', { kind: 'task', fecha: '2027-03-05' }],
   ['hoy a las 8 de la noche gimnasio', { kind: 'task', fecha: '2026-12-02', hora: '20:00' }],
@@ -65,6 +64,24 @@ const C = [
   ['gasté 12 mil en empanadas y 5 mil en gaseosa', { count: 2 }],
   ['me pagaron 2 millones. ahorré 300 mil', { count: 2 }],
   ['gasté 20 mil en almuerzo y recuérdame pagar el agua el 15', { count: 2 }],
+  // jerga colombiana
+  ['gasté 10K en almuerzo', { kind: 'mov', tipo: 'Gasto', valor: 10000, cat: 'Comida' }],
+  ['10 fox en tinto', { kind: 'mov', tipo: 'Gasto', valor: 10000 }],
+  ['15 lucas de uber', { kind: 'mov', tipo: 'Gasto', valor: 15000, cat: 'Transporte' }],
+  ['gasté 5 barras en pan', { kind: 'mov', tipo: 'Gasto', valor: 5000 }],
+  ['gasté 10 pesos en mecato', { kind: 'mov', tipo: 'Gasto', valor: 10000 }],
+  ['media luca de chicle', { kind: 'mov', tipo: 'Gasto', valor: 500 }],
+  ['me entraron 2 palos', { kind: 'mov', tipo: 'Ingreso', valor: 2000000 }],
+  // pagos agendados
+  ['tengo que pagar el arriendo 900 mil el 5 cada mes', { kind: 'pago', valor: 900000, fecha: '2026-12-05', repetir: true }],
+  ['recuérdame pagar internet el 10', { kind: 'pago', fecha: '2026-12-10' }],
+  ['pagar la tarjeta 300 mil el 15', { kind: 'pago', valor: 300000, fecha: '2026-12-15' }],
+  // deudas
+  ['le debo 200 mil a mi mamá, se lo pago el 30', { kind: 'deuda', dir: 'debo', valor: 200000, quien: 'Mamá', fecha: '2026-12-30' }],
+  ['Juan me debe 30 lucas', { kind: 'deuda', dir: 'meDeben', valor: 30000, quien: 'Juan' }],
+  ['me prestaron 2 palos en el banco, cuota de 200 mil', { kind: 'deuda', dir: 'debo', valor: 2000000, cuota: 200000 }],
+  ['le presté 50 mil a Pedro', { kind: 'deuda', dir: 'meDeben', valor: 50000, quien: 'Pedro' }],
+  ['le aboné 50 mil a Juan', { kind: 'mov', tipo: 'Gasto', valor: 50000, abono: true }],
   // que NO debe confundir
   ['estudié 30 minutos', { kind: 'unknown' }],
   ['leí 20 páginas', { notKind: 'mov' }],
@@ -78,7 +95,7 @@ for (const [t, e] of C) {
   else {
     if (e.kind && x.kind !== e.kind) errs.push('tipo=' + x.kind);
     if (e.notKind && x.kind === e.notKind) errs.push('no debía ser ' + e.notKind);
-    for (const k of ['tipo', 'valor', 'cat', 'fecha', 'hora', 'medio', 'agua', 'pasos', 'min', 'km']) if (e[k] !== undefined && x[k] != e[k]) errs.push(k + '=' + JSON.stringify(x[k]) + ' (esperaba ' + JSON.stringify(e[k]) + ')');
+    for (const k of ['tipo', 'valor', 'cat', 'fecha', 'hora', 'medio', 'agua', 'pasos', 'min', 'km', 'dir', 'quien', 'cuota', 'repetir', 'abono']) if (e[k] !== undefined && x[k] != e[k]) errs.push(k + '=' + JSON.stringify(x[k]) + ' (esperaba ' + JSON.stringify(e[k]) + ')');
     if (e.compartido !== undefined && !!x.compartido !== e.compartido) errs.push('compartido=' + !!x.compartido);
     if (e.entreno !== undefined && !!x.entreno !== e.entreno) errs.push('entreno=' + !!x.entreno);
     if (e.texto && !e.texto.test(x.texto || x.concepto || '')) errs.push('texto=' + JSON.stringify(x.texto || x.concepto));
