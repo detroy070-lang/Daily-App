@@ -608,7 +608,7 @@ function vPlata() {
   const recent = S.movs.filter(x => L.monthOf(x.fecha) === mk).sort((a, z) => z.fecha.localeCompare(a.fecha) || (z.at || 0) - (a.at || 0)).slice(0, 8);
   const hs = sheetOf('user');
   return header('Plata', 'Plata · ' + mes, 'menta') +
-  (S.mode === 'db' && window.SD_CLOUD ? '<div class="g card" style="margin-top:14px;display:flex;align-items:center;gap:10px"><span class="mini menta">' + ic('doc') + '</span><span style="flex:1;min-width:0"><strong style="display:block">Mi hoja de economía</strong><span class="sub">' + (hs && hs.url ? 'Se actualiza sola con lo que registras' : 'Se está preparando') + '</span></span>' + sheetBtn('user', 'Abrir') + '</div>' : '') +
+  (S.mode === 'db' && window.SD_CLOUD ? '<div class="g card" style="margin-top:14px;display:flex;align-items:center;gap:10px"><span class="mini menta">' + ic('doc') + '</span><span style="flex:1;min-width:0"><strong style="display:block">Mi hoja de economía</strong><span class="sub">' + (hs && hs.url ? 'Privada · se actualiza sola con lo que registras' : 'Se está preparando') + '</span></span>' + sheetBtn('user', 'Abrir') + '</div>' : '') +
   '<div class="g card menta tint" style="margin-top:14px"><div class="lbl">Disponible esta semana</div><div class="big">' + esc(L.money(b.dispSemana)) + '</div>' +
   (b.semanal ? '<div class="bar' + (b.dispSemana < 0 ? ' over' : '') + '" style="margin:10px 0 8px"><i style="width:' + barPct(b.libreSemana, b.semanal) + '%"></i></div><div class="top sub"><span>Gastado libre: ' + esc(L.money(b.libreSemana)) + '</span><span>de ' + esc(L.money(b.semanal)) + '</span></div>'
     : '<p class="sub" style="margin:8px 0 0">Registra un ingreso o pon tu ingreso mensual en Ajustes para calcular tu semana.</p><button class="btn gl sm" data-a="openSettings" style="margin-top:10px">Abrir ajustes</button>') + '</div>' +
@@ -834,14 +834,14 @@ function editSheet(kind, id) {
 
 function accountSection() { const P = window.SD_CLOUD.profile() || {};
   return '<h2>Tus hojas de Google</h2><div class="g card stack"><div id="setSheets" class="stack"><span class="sub">Revisando…</span></div>' +
-    '<label class="f">Correo de Google donde recibes tus hojas<input data-f="gEmail" type="email" value="' + esc(P.google_email || window.SD_CLOUD.email()) + '" placeholder="tucorreo@gmail.com"></label>' +
-    '<p class="sub" style="margin:0">Tiene que ser un correo con cuenta de Google (Gmail o similar). Las hojas son de solo lectura y se actualizan solas.</p>' +
+    '<label class="f">Cuenta de Google que abre tus hojas<input data-f="gEmail" type="email" value="' + esc(P.google_email || window.SD_CLOUD.email()) + '" placeholder="tucorreo@gmail.com"></label>' +
+    '<p class="sub" style="margin:0">Tus hojas son privadas: solo se abren con la cuenta de Google de este correo (Gmail). Son de solo lectura y se actualizan solas.</p>' +
     '<button class="btn gl" data-a="rebuildSheets">Reparar mis hojas</button><p class="sub" style="margin:-4px 0 0">Vuelve a escribir tus hojas completas desde la app. Úsalo si ves algo raro.</p></div>' +
     '<h2>Tu cuenta</h2><div class="g card stack"><p style="margin:0;font-size:14px">Entras con <strong>' + esc(window.SD_CLOUD.email()) + '</strong>. Todo lo que registras queda guardado en esta cuenta.</p><button class="btn gl" data-a="passSheet">Cambiar contraseña</button></div>';
 }
 function sheetLine(x) { const name = x.type === 'couple' ? 'Hoja de pareja' : 'Tu hoja'; const nc = /not_configured/.test(x.last_error || '');
   const st = nc ? 'Se activa cuando terminemos la conexión con Google' : x.errors ? '<span style="color:var(--coral-t)">Con problemas; se reintenta sola</span>'
-    : !x.url ? 'Creándose… te llegará a tu correo' : x.pending ? 'Actualizando (' + x.pending + ')…' : 'Al día' + (x.last_sync_at ? ' · ' + new Date(x.last_sync_at).toTimeString().slice(0, 5) : '');
+    : !x.url ? 'Se está preparando; en un momento podrás abrirla' : x.pending ? 'Actualizando (' + x.pending + ')…' : 'Al día' + (x.last_sync_at ? ' · ' + new Date(x.last_sync_at).toTimeString().slice(0, 5) : '');
   return '<div class="row" style="min-height:44px"><span><strong>' + name + '</strong><span class="sub" style="display:block">' + st + '</span></span>' + (x.url ? '<a class="btn gl sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">Abrir</a>' : '') + '</div>'; }
 async function refreshSheets() { if (!window.SD_CLOUD || S.mode !== 'db') return; try { S.sheets = await window.SD_CLOUD.sheets(); S.sheetsAt = Date.now(); render(); } catch (e) {} }
 const sheetOf = t => (S.sheets || []).find(x => x.type === t);

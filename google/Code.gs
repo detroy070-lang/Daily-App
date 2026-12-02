@@ -1,8 +1,9 @@
 /**
  * Daily use app SD · Hojas de economía
  * Se pega en script.google.com con la cuenta de Google de la app y se publica como "App web".
- * Crea una hoja por persona (y una por pareja), la comparte en solo lectura con su correo
- * y la mantiene al día con lo que se registra en la app.
+ * Crea una hoja por persona (y una por pareja), privada: solo la abre su dueño con su cuenta
+ * de Google, en solo lectura. El enlace aparece dentro de la app (botón «Mi hoja»); no se
+ * envían correos con enlaces. La mantiene al día con lo que se registra en la app.
  */
 const TOKEN = '__APPS_TOKEN__';
 const FOLDER = 'Daily use app SD';
@@ -128,7 +129,18 @@ function build(ss, couple, names) {
   ss.setActiveSheet(r);
 }
 
-/* ---------- Compartir en solo lectura y avisar por correo una sola vez ---------- */
+/* ---------- Compartir en solo lectura, en privado y sin enviar correos ---------- */
+// Si el servicio avanzado "Drive API" está activado en el editor, se comparte sin que Google
+// envíe su aviso. Si no, se usa DriveApp (Google puede mandar su propio aviso una vez).
+function addReader(fileId, email) {
+  try {
+    if (typeof Drive !== 'undefined' && Drive.Permissions) {
+      if (Drive.Permissions.create) { Drive.Permissions.create({ role: 'reader', type: 'user', emailAddress: email }, fileId, { sendNotificationEmail: false }); return; }
+      if (Drive.Permissions.insert) { Drive.Permissions.insert({ role: 'reader', type: 'user', value: email }, fileId, { sendNotificationEmails: false }); return; }
+    }
+  } catch (x) { /* se intenta con DriveApp */ }
+  DriveApp.getFileById(fileId).addViewer(email);
+}
 function share(req) {
   const file = DriveApp.getFileById(req.id);
   const want = (req.emails || []).map(e => String(e || '').trim().toLowerCase()).filter(e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
@@ -137,31 +149,12 @@ function share(req) {
   const shared = [];
   for (const e of want) {
     if (e === owner) continue;
-    if (have.indexOf(e) < 0) { try { file.addViewer(e); } catch (x) { /* correo sin cuenta de Google: igual se envía el aviso */ } }
-    shared.push(e);
-    const mk = 'mailed:' + req.id + ':' + e;
-    if (!props().getProperty(mk)) {
-      try { mail(e, file.getUrl(), req.kind === 'couple'); props().setProperty(mk, String(Date.now())); } catch (x) {}
-    }
+    if (have.indexOf(e) < 0) { try { addReader(req.id, e); shared.push(e); } catch (x) { /* correo sin cuenta de Google */ } }
+    else shared.push(e);
   }
   for (const e of have) if (want.indexOf(e) < 0) { try { file.removeViewer(e); } catch (x) {} }
   try { file.setShareableByEditors(false); } catch (x) {}
   return { ok: true, shared };
-}
-
-function mail(to, url, couple) {
-  const t = couple ? 'Su hoja de economía de pareja' : 'Tu hoja de economía';
-  MailApp.sendEmail({
-    to, name: 'Daily use app SD',
-    subject: t + ' · Daily use app SD',
-    htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1F2430;max-width:520px">' +
-      '<h2 style="margin:0 0 8px">' + t + ' ya está lista</h2>' +
-      '<p>' + (couple ? 'Aquí verán los gastos que marquen como «de los dos» en la app.' : 'Aquí verás tus ingresos, gastos y ahorro.') +
-      ' Se actualiza sola cada vez que registras algo en la app; no tienes que escribir nada en ella.</p>' +
-      '<p><a href="' + url + '" style="display:inline-block;background:#5EE6B0;color:#0B0C10;padding:12px 18px;border-radius:22px;text-decoration:none;font-weight:bold">Abrir la hoja</a></p>' +
-      '<p style="color:#666">Guarda este correo: el enlace siempre es el mismo. Es de solo lectura para cuidar las fórmulas; si quieres hacer cuentas propias, usa Archivo › Hacer una copia.</p>' +
-      '<p style="color:#666">La app: <a href="' + APP_URL + '">' + APP_URL + '</a></p></div>'
-  });
 }
 
 /* ---------- Escribir movimientos ---------- */
