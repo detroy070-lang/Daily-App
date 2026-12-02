@@ -82,6 +82,16 @@ const C = [
   ['me prestaron 2 palos en el banco, cuota de 200 mil', { kind: 'deuda', dir: 'debo', valor: 2000000, cuota: 200000 }],
   ['le presté 50 mil a Pedro', { kind: 'deuda', dir: 'meDeben', valor: 50000, quien: 'Pedro' }],
   ['le aboné 50 mil a Juan', { kind: 'mov', tipo: 'Gasto', valor: 50000, abono: true }],
+  // recordatorios rápidos
+  ['recuérdame en 20 minutos sacar la ropa', { kind: 'rem', texto: /^Sacar la ropa$/, enMin: 20 }],
+  ['avísame en media hora que llame a Juan', { kind: 'rem', texto: /Juan/, enMin: 30 }],
+  ['recuérdame que ahorita tengo que salir', { kind: 'rem', texto: /^Salir$/, enMin: 15 }],
+  ['recuérdame llamar a Juan a las 5', { kind: 'rem', texto: /^Llamar a Juan$/, a: '2026-12-02 17:00' }],
+  ['recuérdame mañana a las 7 llevar la moto', { kind: 'rem', texto: /moto/, a: '2026-12-03 07:00' }],
+  ['en una hora revisar el horno', { kind: 'rem', texto: /horno/, enMin: 60 }],
+  ['ponme una alarma a las 5 am', { kind: 'rem', texto: /Alarma/, a: '2026-12-03 05:00' }],
+  ['recuérdame en 2 horas y media recoger el paquete', { kind: 'rem', enMin: 150 }],
+  ['recuérdame comprar pan', { kind: 'task' }],
   // que NO debe confundir
   ['estudié 30 minutos', { kind: 'unknown' }],
   ['leí 20 páginas', { notKind: 'mov' }],
@@ -99,6 +109,8 @@ for (const [t, e] of C) {
     if (e.compartido !== undefined && !!x.compartido !== e.compartido) errs.push('compartido=' + !!x.compartido);
     if (e.entreno !== undefined && !!x.entreno !== e.entreno) errs.push('entreno=' + !!x.entreno);
     if (e.texto && !e.texto.test(x.texto || x.concepto || '')) errs.push('texto=' + JSON.stringify(x.texto || x.concepto));
+    if (e.enMin !== undefined && Math.round((x.at - today.getTime()) / 60000) !== e.enMin) errs.push('en=' + Math.round((x.at - today.getTime()) / 60000) + ' min');
+    if (e.a) { const d = new Date(x.at), p = n => String(n).padStart(2, '0'); const got = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); if (got !== e.a) errs.push('a=' + got); }
   }
   if (errs.length) fails.push('✗ «' + t + '» → ' + errs.join(', ') + '   [' + JSON.stringify(r.map(z => ({ k: z.kind, t: z.tipo, v: z.valor, c: z.cat, f: z.fecha, h: z.hora, tx: z.texto || z.concepto }))) + ']');
   else ok++;

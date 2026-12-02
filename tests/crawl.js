@@ -22,14 +22,14 @@ async function main() {
   await B.go('nosotros'); const jf = B.d.querySelector('form[data-form=joinCode]'); jf.querySelector('[name=code]').value = code; jf.dispatchEvent(new B.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(40);
   // Datos de ejemplo por captura
   const P = await open('daniel', { user: { id: 'uid_daniel', email: 'daniel@x.co' } }); await sleep(1300);
-  for (const t of ['gasté 12 mil en empanadas con nequi', 'me pagaron 2.100.000 de sueldo', 'ahorré 200 mil', 'recuérdame pagar internet el 10 a las 6 pm', 'cine con ella el sábado', 'tomé 3 vasos de agua', 'caminé 8500 pasos', 'el SOAT vence el 20 de diciembre', 'comprar leche', 'estudié 30 minutos', 'pagué 60 mil del mercado, mitad y mitad']) {
+  for (const t of ['gasté 12 mil en empanadas con nequi', 'me pagaron 2.100.000 de sueldo', 'ahorré 200 mil', 'recuérdame pagar internet el 10 a las 6 pm', 'cine con ella el sábado', 'tomé 3 vasos de agua', 'caminé 8500 pasos', 'el SOAT vence el 20 de diciembre', 'comprar leche', 'estudié 30 minutos', 'pagué 60 mil del mercado, mitad y mitad', 'recuérdame en 20 minutos sacar la ropa', 'le debo 50 mil a Juan']) {
     await P.say(t); const sv = P.d.querySelector('[data-a=savePend]'); if (sv) { P.click(sv); await sleep(40); } else issues.push({ where: 'captura', what: 'no abrió confirmación: ' + t });
   }
   P.click(P.d.querySelector('[data-a=closeSheet]') || P.d.body); await sleep(20);
   P.click(P.d.querySelector('[data-a=openSettings]')); await sleep(20);
   const spaceIds = [...new Set([...P.d.querySelectorAll('#sheet [data-a=spSettings]')].map(b => b.dataset.id))].filter(id => !['plata', 'movimiento', 'agenda', 'nosotros'].includes(id)).map(id => 'sp-' + id);
   P.click(P.d.querySelector('[data-a=closeSheet]')); await sleep(10);
-  const routes = ['', 'plata', 'movimiento', 'agenda', 'nosotros', 'datos', ...spaceIds];
+  const routes = ['', 'plata', 'movimiento', 'agenda', 'nosotros', 'datos', 'recordatorios', ...spaceIds];
   const h = P; const d = h.d;
   const errMark = () => h.errors.length;
   const check = (where, before) => {

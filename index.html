@@ -135,7 +135,7 @@ button.hoy{border:1px solid var(--line)}
 <div class="shade" id="shade"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
 <div class="toast g" id="toast" role="status" aria-live="polite"><span id="toastTx"></span><button class="btn tx sm" id="toastBtn" type="button"></button></div>
 
-<script>window.APP_VERSION = "2026.12.02-c";</script>
+<script>window.APP_VERSION = "2026.12.02-d";</script>
 <script src="/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="/sd-cloud.js"></script>
@@ -235,6 +235,28 @@ const L = (() => {
     if (h > 23 || mi > 59) return null;
     return { h: pad(h) + ':' + pad(mi), ap: !!ap, rx: /\b(?:a las|a la|alas|tipo)\s*\d{1,2}(?:[:.]\d{2}|\s+y\s+(?:media|cuarto))?\s*(?:am|pm|a\.\s?m\.?|p\.\s?m\.?|de la (?:tarde|noche|manana))?|\b\d{1,2}:\d{2}\s*(?:am|pm)?|\b\d{1,2}\s*(?:am|pm)\b|\bde la manana\b/ };
   }
+  const NUMW = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, veinticinco: 25, treinta: 30, cuarenta: 40, cuarentaicinco: 45, cincuenta: 50 };
+  function relOf(n) {
+    const W = Object.keys(NUMW).join('|');
+    let m = n.match(/\b(?:en|dentro de)\s+(?:una\s+)?hora y media\b/); if (m) return { min: 90, rx: /\b(?:en|dentro de)\s+(?:una\s+)?hora y media\b/ };
+    m = n.match(/\b(?:en|dentro de)\s+media hora\b/); if (m) return { min: 30, rx: /\b(?:en|dentro de)\s+media hora\b/ };
+    m = n.match(/\b(?:en|dentro de)\s+un (rato|ratico|ratito|momento|momentico|momentito)\b/); if (m) return { min: /rat/.test(m[1]) ? 30 : 10, rx: /\b(?:en|dentro de)\s+un (?:rato|ratico|ratito|momento|momentico|momentito)\b/ };
+    const rx = new RegExp('\\b(?:en|dentro de)\\s+(\\d+|' + W + ')\\s*(minutos?|mins?|horas?|hrs?|h)\\b(\\s+y media)?');
+    m = n.match(rx); if (!m) return null;
+    const v = /^\d+$/.test(m[1]) ? +m[1] : NUMW[m[1]]; const h = /^h/.test(m[2]);
+    const min = h ? v * 60 + (m[3] ? 30 : 0) : v; if (!min || min > 60 * 24 * 7) return null;
+    return { min, rx: new RegExp(rx.source) };
+  }
+  const RX_REM = /\b(recuerdame|recordarme|recordame|acuerdame|avisame|me avisas|me recuerdas|no me dejes olvidar|ponme una alarma|pon una alarma|ponme un recordatorio|alarma|recordatorio)\b/;
+  function remAt(today, dt, tm, rel) {
+    const now = today.getTime();
+    if (rel) return now + rel.min * 60000;
+    if (!tm) return now + 15 * 60000;
+    const [hh, mi] = tm.h.split(':').map(Number); const base = dt ? dt.d : today;
+    let d = new Date(base.getFullYear(), base.getMonth(), base.getDate(), hh, mi);
+    if (!dt && d.getTime() <= now) { if (!tm.ap && hh < 12 && hh + 12 > today.getHours()) d = new Date(d.getTime() + 12 * 3600000); else d = new Date(d.getTime() + 864e5); }
+    return d.getTime();
+  }
   const RX = {
     tarea: /\b(recuerdame|recordarme|recordar|recordatorio|tengo que|debo|pendiente|agendame|agendar|agenda|cita|reunion|me levanto|levantarme|despertarme|alarma|no olvidar|no olvides|vence|vencimiento|renovar)\b/,
     plan: /\b(plan|salida|salir|cine|cena|cita|paseo|viaje|almuerzo|almorzar|desayuno|desayunar|comer|bailar|concierto|playa|pelicula|caminata)\b[\s\S]*\b(con ella|con el(?=\s+(?:el|este|esta|hoy|manana|pasado|a las|en la|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\s*$)|con mi novia|con mi novio|con mi amor|juntos|los dos|nosotros)|\b(con ella|con el(?=\s+(?:el|este|esta|hoy|manana|pasado|a las|en la|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\s*$)|con mi novia|con mi novio|con mi amor)[\s\S]*\b(plan|salida|salir|cine|cena|cita|paseo|viaje|almuerzo|almorzar|desayuno|desayunar|comer|bailar|concierto|playa|pelicula|caminata)\b/,
@@ -275,8 +297,15 @@ const L = (() => {
       let cat = 'Otros'; for (const k in CATS) if (CATS[k].test(n)) { cat = k; break; }
       return { kind: 'pago', nombre: (nombre || 'Pago').slice(0, 50), valor: am0 ? am0.v : '', fecha: dt ? ymd(dt.d) : '', hora: tm ? tm.h : '', repetir, cat };
     }
+    const rel = relOf(n);
+    if ((RX_REM.test(n) && (rel || tm || /\b(ahorita|ahoritica|ya mismo|ahora|ahorita mismo|en un rato)\b/.test(n))) || (rel && !/\b(entrene|camine|corri|trote|gaste|pague|compre|estudie|lei|dormi)\b/.test(n) && !amountOf(n))) {
+      let texto = clean(p0, [RX_REM, rel && rel.rx, tm && tm.rx, dt && dt.rx, /\bde la (?:manana|tarde|noche)\b/, /\b(?:ahorita mismo|ahoritica|ahorita|ya mismo|ahora)\b/, /\b(?:hoy|manana|pasado manana)\b/, /\b(?:tengo que|debo|hay que|toca)\b/], 'que|de|a|el|la|para|y|lo|me|una|un|por favor|porfa');
+      texto = texto.replace(/\b(?:por favor|porfa|porfis)\b/gi, '').replace(/\s+([,.;:])/g, '$1').replace(/[,.;:\s]+$/, '').replace(/\s{2,}/g, ' ').trim();
+      if (!texto && /alarma/.test(n)) texto = 'Alarma';
+      return { kind: 'rem', texto: cap1(texto) || 'Recordatorio', at: remAt(today, dt, tm, rel), auto: !rel && !tm };
+    }
     if (RX.tarea.test(n) && !(RX.gasto.test(n) && amountOf(n))) {
-      let texto = clean(p0, [/\b(?:recuerdame|recordarme|recordar|recordatorio(?:\s+(?:de|para))?|tengo que|debo|pendiente(?:\s+de)?|agendame|agendar|agenda|no olvidar|no olvides|ponme una alarma(?: para)?|pon una alarma(?: para)?|alarma(?: para)?|vence|se vence|vencimiento(?: de(?:l)?)?)\b/, tm && tm.rx, /\bde la (?:manana|tarde|noche)\b/, dt && dt.rx], 'que|de|a|el|la|para|y|lo|tengo|una|un');
+      let texto = clean(p0, [/\b(?:recuerdame|recordarme|recordar|recordatorio(?:\s+(?:de|para))?|tengo que|debo|pendiente(?:\s+de)?|agendame|agendar|agenda|no olvidar|no olvides|ponme una alarma(?: para)?|pon una alarma(?: para)?|alarma(?: para)?|vence|se vence|vencimiento(?: de(?:l)?)?)\b/, tm && tm.rx, /\bde la (?:manana|tarde|noche)\b/, dt && dt.rx, /\b(?:ahorita mismo|ahoritica|ahorita|ya mismo)\b/], 'que|de|a|el|la|para|y|lo|tengo|una|un');
       texto = texto.replace(/^(?:me levanto|levantarme|despertarme|me despierto)\b/i, 'Levantarme');
       if (!texto && /levant|despert/.test(n)) texto = 'Levantarme';
       if (!texto && /alarma/.test(n)) texto = 'Alarma';
@@ -309,7 +338,7 @@ const L = (() => {
     if (ACT.test(n) || tm || (dt && !/\b(ayer|antier|anteayer)\b/.test(n) && !/^\s*(hoy)\b/.test(n))) return taskOf();
     return { kind: 'unknown', texto: cap1(raw.trim()), fecha };
   }
-  const SPLIT = /\.(?=\s|$)|[;\n]+|\s+y\s+(?=(?:manana|hoy|ayer|recuerdame|gaste|pague|compre|me llego|me llegaron|recibi|tome|camine|entrene|ahorre|separe|tengo que|debo)\b)|,\s*(?=(?:manana|hoy|ayer|recuerdame|gaste|pague|compre|me llego|recibi|tome|camine|entrene|ahorre|separe|tengo que)\b)/g;
+  const SPLIT = /\.(?=\s|$)|[;\n]+|\s+y\s+(?=(?:manana|hoy|ayer|recuerdame|avisame|recordarme|gaste|pague|compre|me llego|me llegaron|recibi|tome|camine|entrene|ahorre|separe|tengo que|debo)\b)|,\s*(?=(?:manana|hoy|ayer|recuerdame|avisame|recordarme|gaste|pague|compre|me llego|recibi|tome|camine|entrene|ahorre|separe|tengo que)\b)/g;
   const RX_YAMT = new RegExp('\\s+y\\s+(?=(?:\\$\\s*)?\\d[\\d.,]*\\s*(?:mil|lucas?|k|millones|millon|pesos)?\\b|(?:' + NWK + ')(?:\\s+\\w+)?\\s+(?:mil|lucas?|millones|millon)\\b)');
   function splitAmounts(part) {
     const n0 = P(part).n; if (!amountOf(n0) || RX.tarea.test(n0) || RX.plan.test(n0)) return [part];
@@ -469,7 +498,7 @@ const isCore = sp => !!CORE[sp.tpl];
 const DEF = () => ({ v: 2, theme: 'auto', name: '', ingresoMensual: 0, plan: { fijos: 50, libre: 30, ahorro: 20 }, topes: { Hogar: 900000, Servicios: 250000, Transporte: 200000, Comida: 400000, Gustos: 200000, Salud: 100000, Deudas: 300000, Otros: 100000 },
   tasks: [], habits: {}, metas: [], fijos: [], pagos: [], deudas: [], msg: { on: true, visto: '' }, sheet: { id: '', on: false }, movMeta: 'fuerza', aguaMeta: 8, pasosMeta: 8000,
   spaces: null, dismissedSp: [], onboarded: false });
-const S = { app: DEF(), movs: [], recs: [], shared: [], log: [], uid: null, myName: '', names: {}, mode: 'memory', pend: [], sheetErr: '', loaded: false, notice: '', lastSaved: 0, q: '', qf: 'todo' };
+const S = { rems: [], pushSub: false, app: DEF(), movs: [], recs: [], shared: [], log: [], uid: null, myName: '', names: {}, mode: 'memory', pend: [], sheetErr: '', loaded: false, notice: '', lastSaved: 0, q: '', qf: 'todo' };
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Date();
@@ -477,6 +506,7 @@ const T = () => L.ymd(today());
 const uidGen = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const merge = x => { const o = Object.assign(DEF(), x || {}); const d = DEF(); for (const k of ['plan', 'topes', 'msg', 'sheet']) o[k] = Object.assign(d[k], o[k]); return o; };
 const ICON = {
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   mov: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>', plata: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14h2"/>',
   agenda: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', nos: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', moon: '<path d="M20 15A8 8 0 1 1 9 4a7 7 0 0 0 11 11z"/>', food: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>',
@@ -505,7 +535,7 @@ const findSp = id => spaces().find(x => x.id === id);
 let DB = null, USER = null, DICT = null, DL = null, MCP = null;
 const LS = { get() { try { return JSON.parse(localStorage.getItem('dua-v1') || 'null'); } catch (e) { return null; } }, set(v) { try { localStorage.setItem('dua-v1', JSON.stringify(v)); S.lastSaved = Date.now(); } catch (e) { S.notice = 'Este navegador no deja guardar más datos. Exporta un respaldo.'; } } };
 const local = () => S.mode !== 'db';
-function saveLocal() { if (local()) LS.set({ app: S.app, movs: S.movs, recs: S.recs, shared: S.shared, log: S.log }); }
+function saveLocal() { if (local()) LS.set({ app: S.app, movs: S.movs, recs: S.recs, shared: S.shared, log: S.log, rems: S.rems }); }
 function saver(path, body) { let t = null, busy = false, again = false;
   const flush = async () => { t = null; if (busy) { again = true; return; } busy = true;
     try { const j = JSON.stringify(body()); if (path().endsWith('/app')) S.appSeen = j; await DB.doc(path()).set(JSON.parse(j)); S.lastSaved = Date.now(); } catch (e) { dbErr(e); }
@@ -522,7 +552,7 @@ function dbErr(e) { const c = e && e.code; S.notice = c === 'quota_exceeded' ? '
 
 async function init() {
   const lc = LS.get();
-  const useLocal = () => { if (lc) { S.app = merge(lc.app); S.movs = lc.movs || []; S.recs = lc.recs || []; S.shared = lc.shared || []; S.log = lc.log || []; } S.mode = 'local'; ready(); };
+  const useLocal = () => { if (lc) { S.app = merge(lc.app); S.movs = lc.movs || []; S.recs = lc.recs || []; S.shared = lc.shared || []; S.log = lc.log || []; S.rems = lc.rems || []; } S.mode = 'local'; ready(); };
   const C = window.claude && window.claude.use ? window.claude : null;
   if (!C) { useLocal(); return; }
   try {
@@ -544,12 +574,13 @@ async function init() {
   DB.doc('data/users/' + S.uid + '/log').onSnapshot(snap => { if (snap.exists && !logSaver.pending()) S.log = (snap.data().items || []).slice(); if (!snap.metadata.fromCache) mark('log'); }, () => mark('log'));
   col('movs').orderBy('fecha', 'desc').limit(1000).onSnapshot(q => { S.movs = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (!q.metadata.fromCache) mark('movs'); render(); }, e => { dbErr(e); mark('movs'); });
   col('recs').limit(2000).onSnapshot(q => { S._recsPriv = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); recomputeRecs(); if (!q.metadata.fromCache) mark('recs'); render(); }, e => { dbErr(e); mark('recs'); });
+  col('rem').limit(1000).onSnapshot(q => { S.rems = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); render(); }, () => {});
   DB.collection('pareja').onSnapshot(q => { S.shared = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); recomputeRecs(); resolveNames(); if (!q.metadata.fromCache) mark('pareja'); render(); }, () => mark('pareja'));
 }
 async function maybeOwner() { try { if (USER && await USER.isOwner() && !S.app.sheet.id) { S.app.sheet.id = OWNER_SHEET; S.app.sheet.on = true; saveApp(); render(); } } catch (e) {} }
 async function resolveNames() { if (!USER || !USER.profiles) return; const ids = [...new Set(S.shared.map(x => x.by).filter(Boolean))].filter(i => !(i in S.names)); if (!ids.length) return;
   try { const ps = await USER.profiles(ids); for (const i of ids) S.names[i] = (ps[i] && ps[i].name) || ''; render(); } catch (e) {} }
-function ready() { if (S.loaded) return; S.loaded = true; setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o dicta aquí…'; applyTheme();
+function ready() { if (S.loaded) return; S.loaded = true; setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o dicta aquí…'; applyTheme();
   if (!S.app.spaces) { const used = S.movs.length + S.app.tasks.length; if (used) { S.app.spaces = ['plata', 'agenda', 'movimiento', 'nosotros'].map(t => ({ id: t, tpl: t, on: true })); saveApp(); } }
   render(); if (!S.app.spaces) onboardSheet(); }
 
@@ -665,6 +696,7 @@ function vHome() {
   '<div style="margin:16px 4px 0"><div class="eb">' + esc(L.longDate(d)) + '</div><h1 style="font-size:28px">' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1></div>' + noticeBar() +
   (S.app.msg.on ? '<button class="hoy g" data-a="openMsg" style="margin-top:14px" aria-label="Abrir la palabra del día"><span class="mini ambar">' + ic('sun') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Palabra del día' + (pasoOk ? ' · paso hecho' : '') + '</span><span style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(v[1]) + ' · ' + esc(v[0]) + '</span></span>' + (seen ? '' : '<span class="dot"></span>') + '</button>' : '') +
   (sug.length ? '<button class="hoy g" data-a="openSug" style="margin-top:10px"><span class="mini ' + sug[0].c + '">' + ic('chev') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Hoy' + (sug.length > 1 ? ' · ' + sug.length + ' cosas' : '') + '</span><span style="display:block;font-weight:600">' + esc(sug[0].tx) + '</span></span></button>' : '') +
+  remRow() +
   (sps.length ? '<div class="grid2" style="margin-top:14px">' + sps.map(tileOf).join('') + '</div>' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
   '<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap">' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">' + ic('plus') + 'Espacio</button>' : '') + (S.mode === 'db' && window.SD_CLOUD ? sheetBtn('user', 'Mi hoja') : '') + '<button class="btn gl sm" data-a="goDatos">' + ic('db') + 'Mis datos</button>' + (S.mode === 'db' ? '<button class="btn gl sm" data-a="feedbackSheet">' + ic('edit') + 'Opinar</button>' : '') + '</div>' +
   (S.movs.length + S.app.tasks.length + S.recs.length === 0 ? '<p class="note" style="text-align:center;margin-top:16px">Escribe o dicta abajo. Ej.: «gasté 12 mil en empanadas», «recuérdame pagar internet el 10», «comprar leche».</p>' : '');
@@ -741,6 +773,87 @@ function vMov() {
   '<p class="note">Los pasos se escriben a mano en este prototipo; en la app de iPhone llegarán solos desde Salud.</p>';
 }
 
+/* ================= Recordatorios ================= */
+const pad2 = n => String(n).padStart(2, '0');
+const hm = d => { let h = d.getHours(); const ap = h < 12 ? 'a. m.' : 'p. m.'; h = h % 12 || 12; return h + ':' + pad2(d.getMinutes()) + ' ' + ap; };
+function fmtAt(at) { const d = new Date(at), t = today(); const k = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
+  return (k === 0 ? 'hoy' : k === 1 ? 'mañana' : k === -1 ? 'ayer' : L.shortDate(L.ymd(d))) + ' a las ' + hm(d); }
+function relTxt(at) { const m = Math.round((at - Date.now()) / 60000), a = Math.abs(m); if (a < 1) return 'ahora';
+  const s = a < 60 ? a + ' min' : a < 1440 ? Math.floor(a / 60) + ' h' + (a % 60 ? ' ' + (a % 60) + ' min' : '') : Math.round(a / 1440) + (Math.round(a / 1440) === 1 ? ' día' : ' días'); return (m > 0 ? 'en ' : 'hace ') + s; }
+const localDT = at => { const d = new Date(at); return L.ymd(d) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+const fromLocalDT = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() : NaN; };
+const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const pushCapable = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function pushState() { if (S.mode !== 'db' || !window.SD_CLOUD) return 'local'; if (isIOS() && !isStandalone()) return 'ios-install'; if (!pushCapable()) return 'unsupported';
+  if (Notification.permission === 'denied') return 'denied'; return Notification.permission === 'granted' && S.pushSub ? 'on' : 'off'; }
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('sw')), 8000))]);
+async function checkPush() { if (pushState() === 'local' || !pushCapable() || Notification.permission !== 'granted') return;
+  try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) { S.pushSub = true; render(); window.SD_CLOUD.savePush(sub).catch(() => {}); } } catch (e) {} }
+async function enablePush() {
+  if (!pushCapable()) { toast(isIOS() ? 'Primero agrega la app a tu pantalla de inicio.' : 'Este navegador no permite avisos.'); return; }
+  let perm = Notification.permission; if (perm !== 'granted') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
+  if (perm !== 'granted') { render(); toast('Sin permiso no te puedo avisar. Puedes darlo en los ajustes del teléfono.'); return; }
+  try { const reg = await swReady(); let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(window.SD_CLOUD.vapid()) });
+    await window.SD_CLOUD.savePush(sub); S.pushSub = true; render(); toast('Avisos activados en este teléfono', 'Probar', pushTest);
+  } catch (e) { toast('No se pudieron activar los avisos. Intenta de nuevo.'); } }
+async function pushTest() { toast('Enviando un aviso de prueba…'); try { const r = await window.SD_CLOUD.testPush(); toast(r.sent ? 'Listo: te debe llegar en unos segundos.' : r.reason === 'nosub' ? 'Este teléfono no tiene los avisos activados.' : 'No llegó. Toca «Activar avisos» otra vez.'); if (r.reason === 'nosub' || (!r.sent && r.gone)) { S.pushSub = false; render(); } } catch (e) { toast('Sin conexión. Intenta de nuevo.'); } }
+async function dropMyPush() { try { if (!pushCapable()) return; const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) { await window.SD_CLOUD.dropPush(sub.endpoint); await sub.unsubscribe(); } } catch (e) {} }
+function pushCard() { const st = pushState();
+  if (st === 'on') return '<div class="g card menta tint" style="margin-top:14px"><div class="top" style="align-items:center;gap:10px"><span><strong>Avisos activados</strong><span class="sub" style="display:block">Te llegan a la hora, aunque la app esté cerrada.</span></span><button class="btn gl sm" data-a="pushTest">Probar</button></div></div>';
+  if (st === 'local') return '';
+  const box = (c, title, body) => '<div class="g card ' + c + ' tint" style="margin-top:14px"><strong>' + title + '</strong>' + body + '</div>';
+  if (st === 'ios-install') return box('ambar', 'Para que el iPhone te avise', '<ol class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>En Safari toca Compartir (el cuadro con la flecha).</li><li>Elige «Agregar a pantalla de inicio».</li><li>Abre la app desde ese ícono y vuelve aquí a «Activar avisos».</li></ol><p class="sub" style="margin:8px 0 0">Mientras tanto te aviso dentro de la app cuando la tengas abierta.</p>');
+  if (st === 'denied') return box('coral', 'Los avisos están bloqueados', '<p class="sub" style="margin:6px 0 0">iPhone: Ajustes › Notificaciones › Daily use app SD › Permitir notificaciones. Android: mantén presionado el ícono › Información › Notificaciones. Luego vuelve aquí.</p>');
+  if (st === 'unsupported') return box('ambar', 'Este navegador no deja enviar avisos', '<p class="sub" style="margin:6px 0 0">Te aviso dentro de la app mientras esté abierta. En iPhone usa Safari y agrega la app a la pantalla de inicio.</p>');
+  return box('ambar', 'Activa los avisos', '<p class="sub" style="margin:6px 0 10px">Así el teléfono te avisa a la hora, aunque la app esté cerrada.</p><button class="btn pri" style="width:100%" data-a="pushOn">Activar avisos</button>'); }
+function remRow() { const now = Date.now(), open = (S.rems || []).filter(r => !r.hecho), due = open.filter(r => r.at <= now), nx = open.filter(r => r.at > now).sort((a, z) => a.at - z.at)[0], st = pushState();
+  const line = due.length ? (due.length === 1 ? due[0].texto + ' · ya es hora' : due.length + ' recordatorios ya son hora') : nx ? nx.texto + ' · ' + relTxt(nx.at) : 'Dicta «recuérdame en 20 min sacar la ropa»';
+  const sub = 'Recordatorios' + (open.length ? ' · ' + open.length + (open.length === 1 ? ' pendiente' : ' pendientes') : '') + (st === 'off' || st === 'ios-install' ? ' · activa los avisos' : '');
+  return '<a class="hoy g" href="#recordatorios" style="margin-top:10px;text-decoration:none"><span class="mini ' + (due.length ? 'coral' : 'ambar') + '">' + ic('bell') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">' + esc(sub) + '</span><span style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(line) + '</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></a>'; }
+function vRem() {
+  const now = Date.now(), all = S.rems || [];
+  const due = all.filter(r => !r.hecho && r.at <= now).sort((a, z) => z.at - a.at), next = all.filter(r => !r.hecho && r.at > now).sort((a, z) => a.at - z.at);
+  const done = all.filter(r => r.hecho).sort((a, z) => (z.hechoAt || z.at) - (a.hechoAt || a.at)).slice(0, 20);
+  const id = r => ' data-id="' + esc(r.id) + '"';
+  const row = (r, k) => '<div class="row"><button class="rowb" data-a="edit" data-v="rem"' + id(r) + '><span style="font-weight:700;display:block' + (r.hecho ? ';text-decoration:line-through;opacity:.6' : '') + '">' + esc(r.texto) + '</span><span class="sub"' + (k === 'due' ? ' style="color:var(--coral-t);font-weight:700"' : '') + '>' + esc(cap(fmtAt(r.at)) + (r.hecho ? '' : ' · ' + relTxt(r.at))) + '</span></button><span style="display:flex;gap:6px;flex:none">' +
+    (k === 'done' ? '<button class="btn tx sm" data-a="remUndo"' + id(r) + '>Reabrir</button>' : (k === 'due' ? '<button class="btn gl sm" data-a="remSnooze" data-v="10"' + id(r) + '>+10 min</button>' : '') + '<button class="btn gl sm" data-a="remDone"' + id(r) + ' aria-label="Marcar hecho: ' + esc(r.texto) + '">Hecho</button>') + '</span></div>';
+  return header('Recordatorios', 'Te aviso a la hora', 'ambar') + pushCard() +
+  '<div class="g card" style="margin-top:12px"><label class="f">¿Qué te recuerdo?<input id="remTxt" maxlength="160" placeholder="Llamar a mamá, sacar la ropa…" enterkeyhint="done"></label>' +
+  '<div class="pills" style="margin-top:10px" role="group" aria-label="Avísame en">' + [[10, '10 min'], [30, '30 min'], [60, '1 hora'], [120, '2 horas'], [180, '3 horas']].map(([v, n]) => '<button class="pill" data-a="remQuick" data-v="' + v + '">En ' + n + '</button>').join('') + '</div>' +
+  '<details style="margin-top:10px"><summary class="sub">A una hora exacta</summary><form data-form="remNew" class="fr" style="margin-top:10px"><label class="f" style="grid-column:span 2">Día y hora<input name="cuando" type="datetime-local" required value="' + localDT(now + 3600000) + '"></label><button class="btn gl sm" style="grid-column:span 2">Guardar recordatorio</button></form></details>' +
+  '<p class="sub" style="margin:10px 0 0">O dicta abajo: «recuérdame en 20 minutos sacar la ropa», «avísame a las 5 que llame a Juan».</p></div>' +
+  (due.length ? '<h2>Ya es hora</h2><div class="g card coral tint">' + due.map(r => row(r, 'due')).join('') + '</div>' : '') +
+  '<h2>Próximos</h2><div class="g card">' + (next.length ? next.map(r => row(r, 'next')).join('') : '<p class="sub" style="margin:4px 0">Nada pendiente.</p>') + '</div>' +
+  (done.length ? '<details class="g card" style="margin-top:12px"><summary><strong>Hechos</strong> <span class="sub">' + done.length + '</span></summary>' + done.map(r => row(r, 'done')).join('') + '<button class="btn tx sm" style="color:var(--coral-t);margin-top:8px" data-a="remClearDone">Borrar los hechos</button></details>' : '');
+}
+function addRem(texto, at) { const r = { id: uidGen('r'), texto: String(texto || '').trim().slice(0, 160) || 'Recordatorio', at, hecho: false, creado: Date.now() }; S.rems.push(r); put('rem', r); logEv('Recordatorio: ' + r.texto + ' · ' + fmtAt(at)); return r; }
+const findRem = id => (S.rems || []).find(r => r.id === id);
+function remSaved(r) { closeSheet(); render(); toast('Te aviso ' + fmtAt(r.at) + ' (' + relTxt(r.at) + ')', 'Deshacer', () => { S.rems = S.rems.filter(z => z.id !== r.id); del('rem', r.id); render(); }); }
+function remDone(id) { const r = findRem(id); if (!r) return; r.hecho = true; r.hechoAt = Date.now(); put('rem', r); if (S.ringing === id) { S.ringing = null; closeSheet(); } render();
+  toast('Hecho: ' + r.texto, 'Deshacer', () => { r.hecho = false; delete r.hechoAt; put('rem', r); render(); }); }
+function remSnooze(id, mins) { const r = findRem(id); if (!r) return; r.at = Date.now() + (+mins || 10) * 60000; r.hecho = false; delete r.hechoAt; put('rem', r); if (S.ringing === id) { S.ringing = null; closeSheet(); } render(); toast('Te aviso otra vez ' + fmtAt(r.at)); }
+let AC = null;
+function beep() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.3); } catch (e) {} }
+function ringRem(r) {
+  try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {}
+  if (document.visibilityState !== 'visible') { if (!S.pushSub && pushCapable() && Notification.permission === 'granted') navigator.serviceWorker.getRegistration().then(reg => reg && reg.showNotification('⏰ Recordatorio', { body: r.texto, tag: r.id + '-' + r.at, data: { url: '/#recordatorios' } })).catch(() => {}); return; }
+  beep();
+  if ($('#shade').classList.contains('open') && S.ringing !== r.id) { toast('⏰ ' + r.texto, 'Hecho', () => remDone(r.id)); return; }
+  S.ringing = r.id; const b = (a, v, n, c) => '<button class="btn ' + c + '" style="flex:1" data-a="' + a + '" data-id="' + esc(r.id) + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + n + '</button>';
+  openSheet(sheetHead('⏰ Recordatorio', cap(fmtAt(r.at))) + '<div class="g card ambar tint" style="margin-top:14px"><p style="margin:0;font-size:22px;font-weight:700;line-height:1.3">' + esc(r.texto) + '</p></div>' +
+    '<div style="display:flex;gap:8px;margin-top:14px">' + b('remSnooze', 10, '+10 min', 'gl') + b('remSnooze', 30, '+30 min', 'gl') + b('remSnooze', 60, '+1 hora', 'gl') + '</div><button class="btn pri" style="width:100%;margin-top:10px" data-a="remDone" data-id="' + esc(r.id) + '">Listo, ya lo hice</button>'); }
+const FIRED = new Set(); let remTicks = 0;
+function remTick() { if (!S.loaded) return; const now = Date.now();
+  for (const r of S.rems || []) { if (r.hecho || !r.at || r.at > now) continue; const k = r.id + ':' + r.at; if (FIRED.has(k)) continue; FIRED.add(k); if (now - r.at > 5 * 60000) continue; ringRem(r); break; }
+  remTicks++; const a = document.activeElement;
+  if (remTicks % 3 === 0 && document.visibilityState === 'visible' && !$('#shade').classList.contains('open') && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) && ['', 'recordatorios', 'agenda'].includes(route())) render(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(remTick, 300); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'go') { location.hash = (String(e.data.url).split('#')[1] || ''); setTimeout(remTick, 300); } });
+
 function vAgenda() {
   const d = today(), t = T(), tm = L.ymd(L.addDays(d, 1)); const tk = S.app.tasks;
   const by = f => tk.filter(f).sort((a, z) => (a.fecha || '').localeCompare(z.fecha || '') || (a.hora || '99').localeCompare(z.hora || '99'));
@@ -749,7 +862,7 @@ function vAgenda() {
   const days = []; for (let i = 6; i >= 0; i--) days.push(L.ymd(L.addDays(d, -i)));
   const pct = days.map(k => { const a = tk.filter(x => x.fecha === k); return a.length ? a.filter(x => x.hecho).length / a.length : 0; });
   const item = x => '<div class="row"><label class="chk" style="flex:1"><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + '><span><span class="' + (x.hecho ? 'done' : '') + '" style="font-weight:700;display:block">' + esc(x.texto) + '</span><span class="sub">' + esc([x.fecha && x.fecha !== t && x.fecha !== tm ? L.shortDate(x.fecha) : '', x.hora].filter(Boolean).join(' · ') || (x.fecha ? '' : 'Cuando puedas')) + '</span></span></label><button class="ib" data-a="edit" data-v="task" data-id="' + esc(x.id) + '" aria-label="Editar ' + esc(x.texto) + '">' + ic('edit') + '</button></div>';
-  return header('Agenda', L.longDate(d), 'cielo') +
+  return header('Agenda', L.longDate(d), 'cielo') + remRow() +
   '<div class="g card cielo tint" style="margin-top:14px"><div class="top"><div><div class="lbl">Hoy</div><div class="big">' + hechas + ' <span class="sub" style="font-size:18px">de ' + hoyT.length + '</span></div></div>' + ring(hoyT.length ? hechas / hoyT.length : 0, 'cielo', 64, 8) + '</div></div>' +
   '<form data-form="task" class="g card" style="margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><label class="sr" for="taskIn">Nueva tarea</label><input id="taskIn" name="texto" placeholder="Pagar internet el 10 a las 6 pm" required><button class="btn pri sm">Agregar</button></form>' +
   groups.filter(g => g[1].length).map(([n, a]) => '<h2>' + n + '</h2><div class="g card">' + a.map(item).join('') + '</div>').join('') +
@@ -845,6 +958,7 @@ function dataRows() {
   for (const p of S.app.pagos || []) rows.push({ g: 'plata', kind: 'pago', id: p.id, d: p.fecha || '', t: p.nombre, s: 'Por pagar' + (p.hecho ? ' · pagado' : ''), v: p.valor ? L.money(p.valor) : '' });
   for (const f of S.app.fijos || []) rows.push({ g: 'plata', kind: 'fijo', id: f.id, d: '', t: f.nombre, s: 'Pago cada mes · día ' + f.dia, v: f.valor ? L.money(f.valor) : '' });
   for (const d of S.app.deudas || []) rows.push({ g: 'plata', kind: 'deuda', id: d.id, d: d.fecha || '', t: d.quien, s: (d.dir === 'debo' ? 'Le debo' : 'Me debe') + (saldoDeuda(d) ? ' · faltan ' + L.money(saldoDeuda(d)) : ' · saldada'), v: L.money(d.total) });
+  for (const r of S.rems || []) rows.push({ g: 'agenda', kind: 'rem', id: r.id, d: L.ymd(new Date(r.at)), t: r.texto, s: 'Recordatorio · ' + hm(new Date(r.at)) + (r.hecho ? ' · hecho' : ''), v: '' });
   for (const k of S.app.tasks) rows.push({ g: 'agenda', kind: 'task', id: k.id, d: k.fecha || '', t: k.texto, s: 'Tarea' + (k.hora ? ' · ' + k.hora : '') + (k.hecho ? ' · hecha' : ''), v: '' });
   for (const [d, h] of Object.entries(S.app.habits)) { const parts = [h.entreno ? 'entreno' : '', h.agua ? h.agua + ' vasos' : '', h.pasos ? h.pasos + ' pasos' : '', h.min ? h.min + ' min' : '', h.km ? h.km + ' km' : '', h.paso ? 'paso del día' : ''].filter(Boolean); if (parts.length) rows.push({ g: 'movimiento', kind: 'hab', id: d, d, t: 'Movimiento del día', s: parts.join(' · '), v: '' }); }
   for (const x of S.shared) if (x.kind === 'plan' || x.kind === 'gasto') rows.push({ g: 'nosotros', kind: x.kind === 'plan' ? 'plan' : 'sgasto', id: x.id, d: x.fecha || '', t: x.texto || x.concepto, s: x.kind === 'plan' ? 'Plan' : 'Gasto compartido', v: x.valor ? L.money(x.valor) : '' });
@@ -857,7 +971,7 @@ function vDatos() {
   const rows = dataRows(); const qn = L.norm(S.q || '');
   const shown = rows.filter(r => (S.qf === 'todo' || r.g === S.qf) && (!qn || L.norm(r.t + ' ' + r.s + ' ' + r.v).includes(qn)));
   const size = JSON.stringify({ a: S.app, m: S.movs, r: S.recs, s: S.shared, l: S.log }).length;
-  const cnt = { plata: S.movs.length + (S.app.pagos || []).length + (S.app.fijos || []).length + (S.app.deudas || []).length, agenda: S.app.tasks.length, movimiento: Object.keys(S.app.habits).length, nosotros: S.shared.length, esp: S.recs.length };
+  const cnt = { plata: S.movs.length + (S.app.pagos || []).length + (S.app.fijos || []).length + (S.app.deudas || []).length, agenda: S.app.tasks.length + (S.rems || []).length, movimiento: Object.keys(S.app.habits).length, nosotros: S.shared.length, esp: S.recs.length };
   const fl = [['todo', 'Todo'], ['plata', 'Plata'], ['agenda', 'Agenda'], ['movimiento', 'Movimiento'], ['nosotros', 'Nosotros'], ['esp', 'Otros espacios']];
   const ago = S.lastSaved ? Math.max(0, Math.round((Date.now() - S.lastSaved) / 60000)) : null;
   return header('Mis datos', 'Todo lo que has registrado', 'cielo') +
@@ -872,7 +986,7 @@ function vDatos() {
 function render() {
   if (!S.loaded) return; const r = route(); const main = $('#main'); const y = window.scrollY; const prev = main.dataset.v;
   const sp = r.startsWith('sp-') ? findSp(r.slice(3)) : null;
-  main.innerHTML = r === 'plata' ? vPlata() : r === 'movimiento' ? vMov() : r === 'agenda' ? vAgenda() : r === 'nosotros' ? vNos() : r === 'datos' ? vDatos() : r.startsWith('sp-') ? vSpace(sp) : vHome();
+  main.innerHTML = r === 'plata' ? vPlata() : r === 'movimiento' ? vMov() : r === 'agenda' ? vAgenda() : r === 'nosotros' ? vNos() : r === 'datos' ? vDatos() : r === 'recordatorios' ? vRem() : r.startsWith('sp-') ? vSpace(sp) : vHome();
   main.dataset.v = r; if (prev === r) window.scrollTo(0, y); else window.scrollTo(0, 0);
   const q = $('#qIn'); if (q && document.activeElement !== q && S._qf) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); S._qf = false; }
 }
@@ -900,6 +1014,9 @@ function confirmSheet() {
     const sel = (k, arr, val) => '<select data-f="cf" data-i="' + i + '" data-k="' + k + '">' + opt(arr, val) + '</select>';
     const rm = '<button class="ib" data-a="rmPend" data-i="' + i + '" aria-label="Quitar este registro">' + ic('x') + '</button>';
     const chips = '<div class="pills" role="group" aria-label="Qué es" style="margin-top:8px">' + [['mov', x.tipo === 'Ingreso' ? 'Ya me entró' : 'Ya lo pagué'], ['pago', 'Lo pago después'], ['deuda', 'Es una deuda']].map(([k, n]) => '<button class="pill" data-a="cfKind" data-i="' + i + '" data-v="' + k + '" aria-pressed="' + (x.kind === k) + '">' + n + '</button>').join('') + '</div>';
+    if (x.kind === 'rem') return '<div class="g card ambar tint" style="margin-top:12px"><div class="top"><div class="lbl">⏰ Recordatorio</div>' + rm + '</div><div class="fr" style="margin-top:8px">' + fld('Qué', inp('texto', x.texto), 1) + fld('Cuándo', inp('atLocal', x.atLocal || localDT(x.at), 'datetime-local'), 1) + '</div>' +
+      '<p class="sub" style="margin:8px 0 0">' + (x.atLocal ? 'Te aviso a la hora que elegiste.' : 'Te aviso ' + esc(fmtAt(x.at)) + ' (' + esc(relTxt(x.at)) + ').') + (x.auto && !x.atLocal ? ' No dijiste la hora: quedó en 15 min.' : '') + '</p>' +
+      '<div class="pills" role="group" aria-label="Avísame en" style="margin-top:8px">' + [[10, '10 min'], [30, '30 min'], [60, '1 hora'], [120, '2 horas']].map(([v, n]) => '<button class="pill" data-a="remIn" data-i="' + i + '" data-v="' + v + '">En ' + n + '</button>').join('') + '</div></div>';
     if (x.kind === 'pago') return '<div class="g card ambar tint" style="margin-top:12px"><div class="top"><div class="lbl">Por pagar</div>' + rm + '</div>' + chips + '<div class="fr" style="margin-top:8px">' +
       fld('Qué hay que pagar', inp('nombre', x.nombre), 1) + fld('Valor', inp('valor', x.valor || '', 'text', 'numeric')) + fld('Fecha', inp('fecha', x.fecha, 'date')) + fld('Categoría', sel('cat', CATS, x.cat || 'Otros')) +
       '<label class="chk" style="align-self:end"><input type="checkbox" data-f="cf" data-i="' + i + '" data-k="repetir"' + (x.repetir ? ' checked' : '') + '>Cada mes</label></div>' +
@@ -933,6 +1050,7 @@ function editSheet(kind, id) {
   const s = (k, label, arr, val) => fld(label, '<select data-f="ed" data-k="' + k + '">' + opt(arr, val) + '</select>');
   let x;
   if (kind === 'mov') { x = S.movs.find(z => z.id === id); if (!x) return; title = 'Movimiento'; body = s('tipo', 'Tipo', ['Gasto', 'Ingreso', 'Ahorro'], x.tipo) + f('valor', 'Valor', x.valor, 'text', 0, 'numeric') + f('concepto', 'Concepto', x.concepto, 'text', 1) + s('cat', 'Categoría', x.tipo === 'Ingreso' ? CATS_ING : x.tipo === 'Ahorro' ? ['Ahorro'] : CATS, x.cat) + s('medio', 'Medio', MEDIOS, x.medio) + f('fecha', 'Fecha', x.fecha, 'date') + (x.tipo === 'Gasto' ? '<label class="chk" style="grid-column:span 2"><input type="checkbox" data-f="edChk" data-k="compartido"' + (x.compartido ? ' checked' : '') + '>De los dos (mitad y mitad)</label>' : ''); }
+  else if (kind === 'rem') { const r = findRem(id); if (!r) return; x = Object.assign({}, r, { atLocal: localDT(r.at) }); title = 'Recordatorio'; body = f('texto', 'Qué', x.texto, 'text', 1) + f('atLocal', 'Cuándo', x.atLocal, 'datetime-local', 1) + '<label class="chk" style="grid-column:span 2"><input type="checkbox" data-f="edChk" data-k="hecho"' + (x.hecho ? ' checked' : '') + '>Ya está hecho</label>'; }
   else if (kind === 'pago') { x = (S.app.pagos || []).find(z => z.id === id); if (!x) return; title = 'Pago agendado'; body = f('nombre', 'Qué', x.nombre, 'text', 1) + f('valor', 'Valor', x.valor || '', 'text', 0, 'numeric') + f('fecha', 'Fecha', x.fecha, 'date') + f('hora', 'Hora (opcional)', x.hora || '', 'time') + s('cat', 'Categoría', CATS, x.cat) + '<label class="chk"><input type="checkbox" data-f="edChk" data-k="hecho"' + (x.hecho ? ' checked' : '') + '>Ya está pagado</label>'; }
   else if (kind === 'fijo') { x = (S.app.fijos || []).find(z => z.id === id); if (!x) return; title = 'Pago cada mes'; body = f('nombre', 'Qué', x.nombre, 'text', 1) + f('valor', 'Valor', x.valor || '', 'text', 0, 'numeric') + f('dia', 'Día del mes', x.dia, 'text', 0, 'numeric') + s('cat', 'Categoría', CATS, x.cat || 'Servicios'); }
   else if (kind === 'deuda') { x = (S.app.deudas || []).find(z => z.id === id); if (!x) return; title = x.dir === 'debo' ? 'Le debo a ' + x.quien : x.quien + ' me debe';
@@ -1017,6 +1135,7 @@ function movFrom(x) { const v = num(x.valor); if (!v) return null; return { id: 
 async function savePend() {
   const made = { movs: [], tasks: [], shared: [], habits: [], recs: [], app: [] }; const t = T(); const notes = [];
   for (const x of S.pend) {
+    if (x.kind === 'rem') { const at = x.atLocal ? fromLocalDT(x.atLocal) : x.at; if (!at || isNaN(at)) { notes.push('falta la hora del recordatorio'); continue; } const r = addRem(x.texto, at); made.rems = (made.rems || []).concat([r]); continue; }
     if (x.kind === 'pago') { if (!x.fecha) { notes.push('falta la fecha del pago'); continue; } const nombre = String(x.nombre || 'Pago').trim().slice(0, 50);
       if (x.repetir) { const f = { id: uidGen('f'), nombre, valor: num(x.valor), dia: +x.fecha.slice(8), pagado: {}, cat: x.cat || 'Otros' }; S.app.fijos.push(f); made.app.push(['fijos', f.id]); logEv('Pago mensual: ' + nombre + ' el ' + f.dia); }
       else { const pp = { id: uidGen('pp'), nombre, valor: num(x.valor), fecha: x.fecha, hora: x.hora || '', cat: x.cat || 'Otros', hecho: false }; S.app.pagos.push(pp); made.app.push(['pagos', pp.id]); logEv('Por pagar: ' + nombre + ' ' + L.shortDate(pp.fecha)); }
@@ -1042,9 +1161,11 @@ async function savePend() {
     else { const k = { id: uidGen('t'), texto: (x.texto || '').trim() || 'Tarea', fecha: x.fecha || '', hora: x.hora || '', hecho: false }; S.app.tasks.push(k); made.tasks.push(k.id); logEv('Tarea: ' + k.texto); }
   }
   saveApp(); closeSheet(); render(); $('#capIn').value = '';
-  const n = made.movs.length + made.tasks.length + made.shared.length + made.habits.length + made.recs.length + made.app.length;
+  const n = made.movs.length + made.tasks.length + made.shared.length + made.habits.length + made.recs.length + made.app.length + (made.rems || []).length;
+  if (n === 1 && made.rems && made.rems.length) { remSaved(made.rems[0]); return; }
   if (!n) { toast(notes.length ? 'No se guardó: ' + notes[0] + '.' : 'No había nada para guardar.'); return; }
   toast(notes.includes('saldada') ? '¡Deuda saldada!' : (n === 1 ? 'Guardado' : n + ' registros guardados') + (notes.filter(z => z !== 'saldada').length ? ' (' + notes.filter(z => z !== 'saldada')[0] + ')' : ''), 'Deshacer', () => {
+    for (const r of made.rems || []) { S.rems = S.rems.filter(z => z.id !== r.id); del('rem', r.id); }
     for (const [arr, id] of made.app) S.app[arr] = S.app[arr].filter(z => z.id !== id);
     if (made.paid) markPaid(made.paid, false);
     for (const [did, aid] of made.abonos || []) { const d = S.app.deudas.find(z => z.id === did); if (d) d.abonos = d.abonos.filter(z => z.id !== aid); }
@@ -1059,6 +1180,7 @@ async function savePend() {
 function saveEdit() {
   const e = S.edit; if (!e) return; const x = e.draft;
   if (e.kind === 'mov') { const i = S.movs.findIndex(z => z.id === e.id); if (i < 0) return; x.valor = num(x.valor); if (!x.valor) { toast('Pon un valor mayor a 0.'); return; } x.bolsillo = x.tipo === 'Ahorro' ? 'Ahorro' : x.tipo === 'Ingreso' ? '' : L.BOLSILLO[x.cat] || 'Libre'; if (x.tipo !== 'Gasto') x.compartido = false; S.movs[i] = x; put('movs', x); if (S.mode === 'db') syncSharedGasto(x); logEv('Editaste ' + x.concepto); }
+  else if (e.kind === 'rem') { const i = S.rems.findIndex(z => z.id === e.id); if (i < 0) return; const at = fromLocalDT(x.atLocal); if (isNaN(at)) { toast('Elige el día y la hora.'); return; } if (at !== S.rems[i].at && at > Date.now()) x.hecho = false; x.at = at; delete x.atLocal; x.texto = String(x.texto || '').trim() || 'Recordatorio'; if (x.hecho && !x.hechoAt) x.hechoAt = Date.now(); S.rems[i] = x; put('rem', x); logEv('Editaste el recordatorio ' + x.texto); }
   else if (e.kind === 'pago' || e.kind === 'fijo' || e.kind === 'deuda') { const k = e.kind === 'pago' ? 'pagos' : e.kind === 'fijo' ? 'fijos' : 'deudas'; const i = (S.app[k] || []).findIndex(z => z.id === e.id); if (i < 0) return;
     if (e.kind === 'deuda') { x.total = num(x.total); x.cuota = num(x.cuota || 0); x.quien = String(x.quien || '').trim() || 'Alguien'; if (!x.total) { toast('Pon el valor de la deuda.'); return; } }
     else { x.valor = num(x.valor || 0); x.nombre = String(x.nombre || '').trim() || 'Pago'; if (e.kind === 'fijo') x.dia = Math.min(31, Math.max(1, num(x.dia) || 1)); else if (!x.fecha) { toast('Pon la fecha.'); return; } }
@@ -1074,6 +1196,7 @@ function delEdit() {
   if (e.kind === 'mov') { const m = S.movs.find(z => z.id === e.id); S.movs = S.movs.filter(z => z.id !== e.id); del('movs', e.id); if (S.mode === 'db') syncSharedGasto(Object.assign({}, m, { compartido: false }));
     const ab = []; for (const d of S.app.deudas || []) for (const a of d.abonos || []) if (a.mov === m.id) ab.push([d, a]); for (const [d, a] of ab) d.abonos = d.abonos.filter(z => z !== a);
     undo = () => { S.movs.unshift(m); put('movs', m); if (S.mode === 'db') syncSharedGasto(m); for (const [d, a] of ab) d.abonos = (d.abonos || []).concat([a]); }; logEv('Borraste ' + m.concepto + (m.sheet === 'ok' ? ' (en la hoja sigue)' : '')); }
+  else if (e.kind === 'rem') { const r = findRem(e.id); S.rems = S.rems.filter(z => z.id !== e.id); del('rem', e.id); undo = () => { S.rems.push(r); put('rem', r); }; logEv('Borraste el recordatorio ' + r.texto); }
   else if (e.kind === 'pago' || e.kind === 'fijo' || e.kind === 'deuda') { const k = e.kind === 'pago' ? 'pagos' : e.kind === 'fijo' ? 'fijos' : 'deudas'; const x = S.app[k].find(z => z.id === e.id); S.app[k] = S.app[k].filter(z => z.id !== e.id); undo = () => S.app[k].push(x); logEv('Borraste ' + (x.nombre || 'la deuda con ' + x.quien)); }
   else if (e.kind === 'task') { const k = S.app.tasks.find(z => z.id === e.id); S.app.tasks = S.app.tasks.filter(z => z.id !== e.id); undo = () => S.app.tasks.push(k); logEv('Borraste la tarea ' + k.texto); }
   else if (e.kind === 'plan' || e.kind === 'sgasto') { const x = S.shared.find(z => z.id === e.id); S.shared = S.shared.filter(z => z.id !== e.id); del('shared', e.id); undo = () => { S.shared.push(x); put('shared', x); }; logEv('Borraste ' + (x.texto || x.concepto)); }
@@ -1102,6 +1225,12 @@ const A = {
   openSettings: settingsSheet, closeSheet, openSug: sugSheet, review: reviewSheet, openMsg: msgSheet, onboard: () => { S.need = null; onboardSheet(); }, addSpaceSheet,
   pairSheet, feedbackSheet, passSheet,
   payNow: (id, v) => payNow(v, id),
+  remIn: (id, v, b) => { const x = S.pend[+b.dataset.i]; if (!x) return; x.at = Date.now() + (+v) * 60000; x.atLocal = ''; x.auto = false; confirmSheet(); },
+  remQuick: (id, v) => { const i = $('#remTxt'); const t = i ? i.value.trim() : ''; if (!t) { toast('Escribe primero qué te recuerdo.'); i && i.focus(); return; } remSaved(addRem(t, Date.now() + (+v) * 60000)); },
+  remDone: id => remDone(id), remSnooze: (id, v) => remSnooze(id, v),
+  remUndo: id => { const r = findRem(id); if (!r) return; r.hecho = false; delete r.hechoAt; if (r.at < Date.now()) r.at = Date.now() + 10 * 60000; put('rem', r); render(); toast('Reabierto: te aviso ' + fmtAt(r.at)); },
+  remClearDone: () => { const gone = S.rems.filter(r => r.hecho); S.rems = S.rems.filter(r => !r.hecho); for (const r of gone) del('rem', r.id); render(); toast(gone.length + (gone.length === 1 ? ' recordatorio borrado' : ' recordatorios borrados'), 'Deshacer', () => { for (const r of gone) { S.rems.push(r); put('rem', r); } render(); }); },
+  pushOn: () => enablePush(), pushTest: () => pushTest(),
   abonoAsk: id => abonoSheet(id),
   cfKind: (id, v, b) => { const i = +b.dataset.i, x = S.pend[i]; if (!x || x.kind === v) return; const name = x.concepto || x.nombre || x.quien || x.texto || ''; const val = x.valor || ''; const f = x.fecha || '';
     S.pend[i] = v === 'mov' ? { kind: 'mov', tipo: x.dir === 'meDeben' ? 'Ingreso' : 'Gasto', valor: val, concepto: name, cat: x.cat && CATS.includes(x.cat) ? x.cat : 'Otros', medio: '', fecha: f && f <= T() ? f : T(), compartido: false }
@@ -1121,7 +1250,7 @@ const A = {
     try { await navigator.clipboard.writeText(tx); toast('Código copiado'); } catch (e) { toast('Tu código es ' + C.code); } },
   leaveAsk: () => { const b = $('#leaveBox'); if (b) b.innerHTML = '<p style="margin:0;font-size:14px">Dejarán de ver juntos los planes y cuentas. Lo compartido se queda en el espacio de tu pareja.</p><button class="btn gl" style="color:var(--coral-t)" data-a="leave">Sí, dejar de compartir</button>'; },
   leave: async () => { try { for (const sp of ownSpaces().filter(x => isShared(x.id))) await unshareSpace(sp, true); await window.SD_CLOUD.leave(); } catch (e) { toast(e.message); } },
-  signOut: () => { if (window.SD_CLOUD) window.SD_CLOUD.signOut(); },
+  signOut: async () => { if (window.SD_CLOUD) { await dropMyPush(); window.SD_CLOUD.signOut(); } },
   goPlata: () => { closeSheet(); location.hash = 'plata'; }, goAgenda: () => { closeSheet(); location.hash = 'agenda'; },
   goDatos: (id, v) => { closeSheet(); if (v) S.qf = v; location.hash = 'datos'; },
   goSp: id => { closeSheet(); location.hash = 'sp-' + id; },
@@ -1175,7 +1304,7 @@ const A = {
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; e.preventDefault(); const f = A[b.dataset.a]; if (f) f(b.dataset.id, b.dataset.v, b, e); });
 
 const F = {
-  cf: el => { const x = S.pend[+el.dataset.i]; if (!x) return; const k = el.dataset.k; x[k] = el.type === 'checkbox' ? el.checked : el.value;
+  cf: el => { const x = S.pend[+el.dataset.i]; if (!x) return; const k = el.dataset.k; x[k] = el.type === 'checkbox' ? el.checked : el.value; if (k === 'atLocal') { const v = fromLocalDT(el.value); if (!isNaN(v)) x.at = v; }
     if (k === 'tipo') { x.cat = x.tipo === 'Ingreso' ? 'Otros ingresos' : x.tipo === 'Ahorro' ? 'Ahorro' : 'Otros'; confirmSheet(); }
     if (k === 'dest') { if (x.dest === 'mov') { S.pend[+el.dataset.i] = { kind: 'mov', tipo: 'Gasto', valor: L.firstNum(x.texto) >= 100 ? L.firstNum(x.texto) : '', concepto: x.texto, cat: 'Otros', medio: '', fecha: x.fecha || T(), compartido: false }; } confirmSheet(); } },
   ed: el => { if (S.edit) { S.edit.draft[el.dataset.k] = el.value; if (el.dataset.k === 'tipo') { const d = S.edit.draft; d.cat = d.tipo === 'Ingreso' ? 'Otros ingresos' : d.tipo === 'Ahorro' ? 'Ahorro' : 'Otros'; } } },
@@ -1218,6 +1347,7 @@ const FORMS = {
   recDue: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'item', { t: String(fd.get('t')).trim().slice(0, 120), d: fd.get('d') || '', v: num(fd.get('v') || 0), h: false }); logEv('Agregaste ' + fd.get('t')); render(); },
   recHabit: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'habit', { t: String(fd.get('t')).trim().slice(0, 60) }); logEv('Nuevo hábito: ' + fd.get('t')); render(); },
   newPass: async fd => { const m = $('#passMsg'); if (fd.get('p1') !== fd.get('p2')) { m.textContent = 'No coinciden.'; return; } m.textContent = 'Guardando…'; try { await window.SD_CLOUD.changePassword(fd.get('p1')); closeSheet(); toast('Contraseña cambiada'); logEv('Cambiaste tu contraseña'); } catch (e) { m.textContent = e.message; } },
+  remNew: fd => { const i = $('#remTxt'); const t = i ? i.value.trim() : ''; if (!t) { toast('Escribe primero qué te recuerdo.'); i && i.focus(); return; } const at = fromLocalDT(fd.get('cuando')); if (isNaN(at)) { toast('Elige el día y la hora.'); return; } remSaved(addRem(t, at)); },
   pagoNew: fd => { const nombre = String(fd.get('nombre')).trim().slice(0, 50), fecha = fd.get('fecha'), valor = num(fd.get('valor') || 0);
     if (fd.get('repetir')) setApp(a => { a.fijos.push({ id: uidGen('f'), nombre, valor, dia: +fecha.slice(8), pagado: {}, cat: L.catGuess(nombre) }); }); else setApp(a => { a.pagos.push({ id: uidGen('pp'), nombre, valor, fecha, cat: L.catGuess(nombre), hecho: false }); });
     logEv('Por pagar: ' + nombre); toast('Pago agendado'); },
