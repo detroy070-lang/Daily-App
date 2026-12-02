@@ -608,7 +608,7 @@ function vPlata() {
   const recent = S.movs.filter(x => L.monthOf(x.fecha) === mk).sort((a, z) => z.fecha.localeCompare(a.fecha) || (z.at || 0) - (a.at || 0)).slice(0, 8);
   const hs = sheetOf('user');
   return header('Plata', 'Plata · ' + mes, 'menta') +
-  (S.mode === 'db' && window.SD_CLOUD ? '<div class="g card" style="margin-top:14px;display:flex;align-items:center;gap:10px"><span class="mini menta">' + ic('doc') + '</span><span style="flex:1;min-width:0"><strong style="display:block">Mi hoja de economía</strong><span class="sub">' + (hs && hs.url ? (hs.private ? 'Privada' : 'Se abre con el enlace') + ' · se actualiza sola' : 'Se está preparando') + '</span></span>' + sheetBtn('user', 'Abrir') + '</div>' : '') +
+  (S.mode === 'db' && window.SD_CLOUD ? '<div class="g card" style="margin-top:14px;display:flex;align-items:center;gap:10px"><span class="mini menta">' + ic('doc') + '</span><span style="flex:1;min-width:0"><strong style="display:block">Mi hoja de economía</strong><span class="sub">' + 'Excel con tus datos al momento' + '</span></span>' + sheetBtn('user', 'Abrir') + '</div>' : '') +
   '<div class="g card menta tint" style="margin-top:14px"><div class="lbl">Disponible esta semana</div><div class="big">' + esc(L.money(b.dispSemana)) + '</div>' +
   (b.semanal ? '<div class="bar' + (b.dispSemana < 0 ? ' over' : '') + '" style="margin:10px 0 8px"><i style="width:' + barPct(b.libreSemana, b.semanal) + '%"></i></div><div class="top sub"><span>Gastado libre: ' + esc(L.money(b.libreSemana)) + '</span><span>de ' + esc(L.money(b.semanal)) + '</span></div>'
     : '<p class="sub" style="margin:8px 0 0">Registra un ingreso o pon tu ingreso mensual en Ajustes para calcular tu semana.</p><button class="btn gl sm" data-a="openSettings" style="margin-top:10px">Abrir ajustes</button>') + '</div>' +
@@ -625,7 +625,7 @@ function vPlata() {
   '<details class="g card" style="margin-top:12px"><summary><strong>Metas de ahorro</strong> <span class="sub">' + S.app.metas.length + '</span></summary>' + S.app.metas.map(m => { const p = m.objetivo ? m.ahorrado / m.objetivo : 0; return '<div class="cielo" style="padding:10px 0"><div class="top"><strong>' + esc(m.nombre) + '</strong><span class="sub">' + Math.round(p * 100) + ' %</span></div><div class="bar" style="margin:8px 0"><i style="width:' + barPct(m.ahorrado, m.objetivo) + '%"></i></div><div class="top"><span class="sub">' + esc(L.money(m.ahorrado)) + ' de ' + esc(L.money(m.objetivo)) + (m.fecha ? ' · para ' + esc(L.shortDate(m.fecha)) : '') + '</span><span style="display:flex;gap:6px"><button class="btn gl sm" data-a="aportar" data-id="' + esc(m.id) + '">Aportar</button><button class="ib" data-a="delMeta" data-id="' + esc(m.id) + '" aria-label="Quitar meta ' + esc(m.nombre) + '">' + ic('trash') + '</button></span></div></div>'; }).join('') +
   '<form data-form="meta" class="fr" style="margin-top:12px"><label class="f">Meta<input name="nombre" required placeholder="Viaje"></label><label class="f">Valor objetivo<input name="objetivo" inputmode="numeric" required placeholder="5000000"></label><label class="f">Fecha límite<input name="fecha" type="date"></label><div style="display:flex;align-items:flex-end"><button class="btn gl sm" style="width:100%">Agregar</button></div></form></details>' +
   '<h2>Últimos movimientos</h2><div class="g card">' + (recent.length ? recent.map(rowMov).join('') + '<button class="btn tx sm" data-a="goDatos" data-v="plata" style="margin-top:6px">Ver todos y editar</button>' : '<p class="sub" style="margin:4px 0">Aún no hay movimientos este mes.</p>') + '</div>' +
-  (window.SD_CLOUD && S.mode === 'db' ? '<div class="g card" style="margin-top:12px"><strong>Tus hojas de Google</strong><div id="plataSheets" class="stack" style="margin-top:8px"><span class="sub">Revisando…</span></div></div>' : '') + (!window.SD_CLOUD && sheetOn ? '<div class="g card" style="margin-top:12px"><strong>Google Sheets vinculada</strong><p class="sub" style="margin:4px 0 0">' + (MCP ? 'Cada movimiento nuevo se copia a la pestaña Movimientos.' : 'La conexión con Google no está disponible en esta vista.') + '</p>' + (S.sheetErr ? '<p style="margin:8px 0 0;font-size:14px;color:var(--coral-t)">' + esc(S.sheetErr) + '</p>' : '') + (pend.length && MCP ? '<button class="btn gl sm" data-a="sendPend" style="margin-top:10px">Enviar ' + pend.length + ' pendiente' + (pend.length > 1 ? 's' : '') + '</button>' : '') + '<p class="sub" style="margin:8px 0 0"><a href="https://docs.google.com/spreadsheets/d/' + esc(S.app.sheet.id) + '/edit" style="color:var(--cielo-t)">Abrir la hoja</a></p></div>' : '');
+  (!window.SD_CLOUD && sheetOn ? '<div class="g card" style="margin-top:12px"><strong>Google Sheets vinculada</strong><p class="sub" style="margin:4px 0 0">' + (MCP ? 'Cada movimiento nuevo se copia a la pestaña Movimientos.' : 'La conexión con Google no está disponible en esta vista.') + '</p>' + (S.sheetErr ? '<p style="margin:8px 0 0;font-size:14px;color:var(--coral-t)">' + esc(S.sheetErr) + '</p>' : '') + (pend.length && MCP ? '<button class="btn gl sm" data-a="sendPend" style="margin-top:10px">Enviar ' + pend.length + ' pendiente' + (pend.length > 1 ? 's' : '') + '</button>' : '') + '<p class="sub" style="margin:8px 0 0"><a href="https://docs.google.com/spreadsheets/d/' + esc(S.app.sheet.id) + '/edit" style="color:var(--cielo-t)">Abrir la hoja</a></p></div>' : '');
 }
 const rowMov = x => '<div class="row"><button class="rowb" data-a="edit" data-v="mov" data-id="' + esc(x.id) + '"><span style="font-weight:700;display:block">' + esc(x.concepto) + (x.compartido ? ' <span class="sub">· compartido</span>' : '') + '</span><span class="sub">' + esc(L.shortDate(x.fecha) + ' · ' + x.cat + (x.medio ? ' · ' + x.medio : '')) + (x.sheet === 'pend' ? ' · sin enviar a la hoja' : '') + '</span></button><span class="amt" style="color:' + (x.tipo === 'Gasto' ? 'var(--ink)' : 'var(--menta-t)') + '">' + (x.tipo === 'Gasto' ? '−' : '+') + esc(L.money(x.valor)) + '</span></div>';
 
@@ -691,12 +691,11 @@ function pairSheet() { const C = coupleNow(); const pn = esc(C.partner_name || '
   const own = ownSpaces().filter(x => TPL[x.tpl]); const foreign = sharedSpaceDocs().filter(x => x.by !== S.uid);
   openSheet(sheetHead('Qué compartimos', 'Con ' + (C.partner_name || 'tu pareja')) +
   '<div class="g card lila tint" style="margin-top:14px"><div class="lbl">Siempre lo ven los dos</div><p style="margin:6px 0 0;font-size:15px">Planes, cuentas a medias, la meta juntos y la nota de Nosotros.</p></div>' +
-  '<div class="g card menta" style="margin-top:12px"><div class="lbl">Plata</div><p style="margin:6px 0 0;font-size:15px">Cada gasto es tuyo, salvo que lo marques <strong>«De los dos»</strong> al guardarlo o al editarlo. Esos van a Nosotros y a la hoja de pareja. Tus ingresos y tu ahorro son solo tuyos.</p><div id="pairSheetBox" class="sub" style="margin-top:8px"></div></div>' +
+  '<div class="g card menta" style="margin-top:12px"><div class="lbl">Plata</div><p style="margin:6px 0 0;font-size:15px">Cada gasto es tuyo, salvo que lo marques <strong>«De los dos»</strong> al guardarlo o al editarlo. Esos van a Nosotros y a la hoja de pareja. Tus ingresos y tu ahorro son solo tuyos.</p><div style="margin-top:10px">' + sheetBtn('couple', 'Abrir hoja de pareja') + '</div></div>' +
   '<div class="g card" style="margin-top:12px"><div class="lbl">Espacios</div>' + (own.length ? own.map(sp => '<label class="chk"><input type="checkbox" data-f="spShare" data-id="' + esc(sp.id) + '"' + (isShared(sp.id) ? ' checked' : '') + '><span><strong>' + esc(sp.nombre || spDef(sp).nombre) + '</strong><span class="sub" style="display:block">' + (isShared(sp.id) ? 'Lo ven y editan los dos' : 'Solo tú') + '</span></span></label>').join('') : '<p class="sub" style="margin:6px 0 0">Aún no tienes espacios como Hogar o Mascota para compartir.</p>') +
   (foreign.length ? '<p class="sub" style="margin:10px 0 4px">Compartidos por ' + pn + ':</p>' + foreign.map(x => '<div class="row" style="min-height:44px"><span>' + esc(x.sp.nombre || (TPL[x.sp.tpl] || {}).nombre || 'Espacio') + '</span><button class="btn tx sm" data-a="' + ((S.app.hiddenShared || []).includes(x.sp.id) ? 'showShared' : 'hideShared') + '" data-id="' + esc(x.sp.id) + '">' + ((S.app.hiddenShared || []).includes(x.sp.id) ? 'Mostrar' : 'Ocultar') + '</button></div>').join('') : '') +
   '<p class="sub" style="margin:10px 0 0">Plata, Agenda y Movimiento son siempre solo tuyos.</p></div>' +
-  '<div class="g card stack" style="margin-top:12px"><button class="btn tx" style="color:var(--coral-t)" data-a="leaveAsk">Dejar de compartir con ' + pn + '</button><div id="leaveBox"></div></div>');
-  fillSheets('#pairSheetBox', 'couple'); }
+  '<div class="g card stack" style="margin-top:12px"><button class="btn tx" style="color:var(--coral-t)" data-a="leaveAsk">Dejar de compartir con ' + pn + '</button><div id="leaveBox"></div></div>'); }
 function feedbackSheet() {
   openSheet(sheetHead('Tu opinión', 'La lee Daniel para mejorar la app') + '<form data-form="feedback" class="stack" style="margin-top:14px"><label class="f">¿Qué te gustó, qué te molestó o qué le falta?<textarea name="t" required maxlength="2000" style="min-height:140px" placeholder="Ej.: me gustaría poder…"></textarea></label><p class="sub" id="fbMsg" role="alert" style="margin:0"></p><button class="btn pri">Enviar</button></form>'); }
 function vNos() {
@@ -773,7 +772,6 @@ function render() {
   if (!S.loaded) return; const r = route(); const main = $('#main'); const y = window.scrollY; const prev = main.dataset.v;
   const sp = r.startsWith('sp-') ? findSp(r.slice(3)) : null;
   main.innerHTML = r === 'plata' ? vPlata() : r === 'movimiento' ? vMov() : r === 'agenda' ? vAgenda() : r === 'nosotros' ? vNos() : r === 'datos' ? vDatos() : r.startsWith('sp-') ? vSpace(sp) : vHome();
-  if (r === 'plata') fillSheets('#plataSheets');
   main.dataset.v = r; if (prev === r) window.scrollTo(0, y); else window.scrollTo(0, 0);
   const q = $('#qIn'); if (q && document.activeElement !== q && S._qf) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); S._qf = false; }
 }
@@ -832,27 +830,20 @@ function editSheet(kind, id) {
   openSheet(sheetHead(title, 'Cambia y guarda') + '<div class="fr" style="margin-top:14px">' + body + '</div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn gl" style="flex:1;color:var(--coral-t)" data-a="delEdit">Borrar</button><button class="btn pri" style="flex:1.4" data-a="saveEdit">Guardar</button></div>');
 }
 
-function accountSection() { const P = window.SD_CLOUD.profile() || {};
-  return '<h2>Tus hojas de Google</h2><div class="g card stack"><div id="setSheets" class="stack"><span class="sub">Revisando…</span></div>' +
-    '<label class="chk"><input type="checkbox" data-f="sheetPriv"' + (P.sheet_private ? ' checked' : '') + '><span><strong>Hoja privada</strong><span class="sub" style="display:block">' + (P.sheet_private ? 'Solo se abre con tu cuenta de Google. Si alguien consigue el enlace, no le abre.' : 'Ahora se abre con el enlace, sin iniciar sesión. Actívalo para que solo la abra tu cuenta de Google.') + '</span></span></label>' +
-    (P.sheet_private ? '<label class="f">Cuenta de Google que abre tus hojas<input data-f="gEmail" type="email" value="' + esc(P.google_email || window.SD_CLOUD.email()) + '" placeholder="tucorreo@gmail.com"></label>' : '') +
-    '<p class="sub" style="margin:0">Tus hojas son de solo lectura y se actualizan solas. El enlace solo aparece dentro de tu app.' + (coupleNow() && coupleNow().partner_id ? ' La hoja de pareja es privada si cualquiera de los dos lo elige.' : '') + '</p>' +
-    '<button class="btn gl" data-a="rebuildSheets">Reparar mis hojas</button><p class="sub" style="margin:-4px 0 0">Vuelve a escribir tus hojas completas desde la app. Úsalo si ves algo raro.</p></div>' +
-    '<h2>Tu cuenta</h2><div class="g card stack"><p style="margin:0;font-size:14px">Entras con <strong>' + esc(window.SD_CLOUD.email()) + '</strong>. Todo lo que registras queda guardado en esta cuenta.</p><button class="btn gl" data-a="passSheet">Cambiar contraseña</button></div>';
+function accountSection() {
+  const L = S.links || {};
+  return '<h2>Tu hoja de Excel</h2><div class="g card stack"><div class="row" style="min-height:44px"><span><strong>Mi economía</strong><span class="sub" style="display:block">Se arma con tus datos cada vez que la abres</span></span>' + sheetBtn('user', 'Abrir') + '</div>' +
+    (L.couple ? '<div class="row" style="min-height:44px"><span><strong>Economía de pareja</strong><span class="sub" style="display:block">Gastos «de los dos»</span></span>' + sheetBtn('couple', 'Abrir') + '</div>' : '') +
+    '<p class="sub" style="margin:0">El enlace solo aparece en tu app. Quien lo tenga puede ver la hoja; si lo compartiste por error, cámbialo.</p><button class="btn gl" data-a="rotateLink">Cambiar enlace</button></div>' +
+    '<h2>Tu cuenta</h2><div class="g card stack"><p style="margin:0;font-size:14px">Entras con <strong>' + esc(window.SD_CLOUD.email()) + '</strong>. Todo lo que registras queda guardado en esta cuenta.</p><button class="btn gl" data-a="passSheet">Cambiar contraseña</button>' +
+    '<button class="btn gl" data-a="newCodeAsk">Nuevo código de recuperación</button><div id="codeBox"></div><p class="sub" style="margin:0">Con tu correo y ese código recuperas la cuenta si olvidas la contraseña.</p></div>';
 }
-function sheetLine(x) { const name = x.type === 'couple' ? 'Hoja de pareja' : 'Tu hoja'; const nc = /not_configured/.test(x.last_error || '');
-  const st = nc ? 'Se activa cuando terminemos la conexión con Google' : x.errors ? '<span style="color:var(--coral-t)">Con problemas; se reintenta sola</span>'
-    : !x.url ? 'Se está preparando; en un momento podrás abrirla' : x.pending ? 'Actualizando (' + x.pending + ')…' : 'Al día' + (x.last_sync_at ? ' · ' + new Date(x.last_sync_at).toTimeString().slice(0, 5) : '');
-  return '<div class="row" style="min-height:44px"><span><strong>' + name + '</strong><span class="sub" style="display:block">' + st + '</span></span>' + (x.url ? '<a class="btn gl sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">Abrir</a>' : '') + '</div>'; }
-async function refreshSheets() { if (!window.SD_CLOUD || S.mode !== 'db') return; try { S.sheets = await window.SD_CLOUD.sheets(); S.sheetsAt = Date.now(); render(); } catch (e) {} }
-const sheetOf = t => (S.sheets || []).find(x => x.type === t);
+async function refreshSheets() { if (!window.SD_CLOUD || S.mode !== 'db') return; try { S.links = await window.SD_CLOUD.links(); render(); } catch (e) {} }
+const sheetOf = t => { const u = (S.links || {})[t]; return u ? { url: u } : null; };
 function sheetBtn(t, label) { const x = sheetOf(t);
   if (x && x.url) return '<a class="btn gl sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + ic('doc') + label + '</a>';
   return '<button class="btn gl sm" data-a="sheetInfo" data-v="' + t + '">' + ic('doc') + label + '</button>'; }
-async function fillSheets(sel, only) { if (!$(sel) || !window.SD_CLOUD) return;
-  try { let xs = await window.SD_CLOUD.sheets(); S.sheets = xs; if (only) xs = xs.filter(x => x.type === only); const el = $(sel); if (!el) return;
-    el.innerHTML = xs.length ? xs.map(sheetLine).join('') : (only === 'couple' ? 'La hoja de pareja se crea cuando los dos están unidos.' : '<span class="sub">Tu hoja se está creando.</span>');
-  } catch (e) { const el = $(sel); if (el) el.innerHTML = '<span class="sub">No se pudo revisar ahora. Sin conexión.</span>'; } }
+function codeCard(c) { return '<div class="g card ambar tint" style="margin:4px 0"><div class="lbl">Tu código de recuperación</div><div class="num" style="letter-spacing:2px;font-size:22px;margin:6px 0">' + esc(c) + '</div><p class="sub" style="margin:0 0 8px">Guárdalo en tus notas o hazle captura. Es la única forma de recuperar tu cuenta si olvidas la contraseña.</p><button class="btn gl sm" data-a="copyCode" data-v="' + esc(c) + '">Copiar</button></div>'; }
 function passSheet() { openSheet(sheetHead('Cambiar contraseña') + '<form data-form="newPass" class="stack" style="margin-top:14px"><label class="f">Contraseña nueva<input name="p1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Repítela<input name="p2" type="password" autocomplete="new-password" minlength="8" required></label><p class="sub" id="passMsg" role="alert" style="margin:0"></p><button class="btn pri">Guardar</button></form>'); }
 function settingsSheet() {
   const a = S.app; const th = [['auto', 'Automático'], ['noche', 'Noche'], ['grafito', 'Grafito'], ['niebla', 'Niebla'], ['arena', 'Arena']];
@@ -869,7 +860,6 @@ function settingsSheet() {
   '<h2>Avisos</h2><div class="g card"><p style="margin:0;font-size:14px">Los avisos en la pantalla bloqueada llegarán con la app de iPhone. Por ahora, la línea «Hoy» del inicio te muestra lo importante cada vez que abres.</p></div>' +
   '<h2>Tus datos</h2><div class="g card stack"><button class="btn gl" data-a="goDatos">Abrir Mis datos</button><button class="btn gl" data-a="review">Revisión semanal</button><button class="btn gl" data-a="signOut">Cerrar sesión</button><button class="btn tx" style="color:var(--coral-t)" data-a="wipeAsk">Borrar todos mis datos</button><div id="wipeBox"></div></div>' +
   '<button class="btn pri" style="width:100%;margin-top:18px" data-a="closeSheet">Listo</button>');
-  fillSheets('#setSheets');
 }
 const planMsg = () => { const p = S.app.plan, s = p.fijos + p.libre + p.ahorro; return s === 100 ? 'Suma 100 %.' : 'Ojo: suma ' + s + ' %, debería ser 100 %.'; };
 
@@ -975,8 +965,11 @@ async function doImport() { const x = S.imp; if (!x) return; closeSheet(); toast
 const A = {
   openSettings: settingsSheet, closeSheet, openSug: sugSheet, review: reviewSheet, openMsg: msgSheet, onboard: () => { S.need = null; onboardSheet(); }, addSpaceSheet,
   pairSheet, feedbackSheet, passSheet,
-  sheetInfo: (id, v) => { const x = sheetOf(v); toast(x && /not_configured/.test(x.last_error || '') ? 'La hoja se activa cuando terminemos la conexión con Google.' : 'Tu hoja se está preparando. Vuelve a intentar en un minuto.'); refreshSheets(); },
-  rebuildSheets: async () => { try { await window.SD_CLOUD.rebuildSheets(); toast('Listo: tus hojas se están reconstruyendo'); logEv('Pediste reparar las hojas'); setTimeout(() => { fillSheets('#setSheets'); fillSheets('#plataSheets'); }, 4000); } catch (e) { toast(e.message); } },
+  sheetInfo: (id, v) => { toast(v === 'couple' ? 'La hoja de pareja aparece cuando los dos estén unidos.' : 'Preparando tu hoja… intenta de nuevo en unos segundos.'); refreshSheets(); },
+  rotateLink: async () => { try { await window.SD_CLOUD.rotateLink(); await refreshSheets(); settingsSheet(); toast('Listo: el enlace anterior ya no funciona'); logEv('Cambiaste el enlace de tu hoja'); } catch (e) { toast(e.message); } },
+  newCodeAsk: () => { const b = $('#codeBox'); if (b) b.innerHTML = '<p style="margin:0;font-size:14px">Se crea un código nuevo y el anterior deja de servir.</p><button class="btn gl" data-a="newCode">Crear código nuevo</button>'; },
+  newCode: async () => { try { const c = await window.SD_CLOUD.newRecoveryCode(); const b = $('#codeBox'); if (b) b.innerHTML = codeCard(c); logEv('Creaste un código de recuperación nuevo'); } catch (e) { toast(e.message); } },
+  copyCode: async (id, v) => { try { await navigator.clipboard.writeText(v); toast('Código copiado'); } catch (e) { toast('Anótalo: ' + v); } },
   hideShared: id => { setApp(a => { a.hiddenShared = (a.hiddenShared || []).concat([id]); }); closeSheet(); if (route() === 'sp-' + id) location.hash = ''; toast('Quitado de tu inicio'); },
   showShared: id => { setApp(a => { a.hiddenShared = (a.hiddenShared || []).filter(x => x !== id); }); pairSheet(); },
   shareCode: async () => { const C = window.SD_CLOUD.couple(); const tx = 'Únete a mi espacio Nosotros en Daily use app SD: ' + location.origin + ' · Código: ' + C.code;
@@ -1059,8 +1052,6 @@ const F = {
   sheetId: el => { const v = el.value.trim(); const m = v.match(/\/d\/([A-Za-z0-9_-]{20,})/); S.app.sheet.id = m ? m[1] : v.replace(/[^A-Za-z0-9_-]/g, ''); el.value = S.app.sheet.id; saveApp(); render(); },
   spName: el => { const sp = ownSpaces().find(x => x.id === el.dataset.id); if (sp) { sp.nombre = el.value.trim().slice(0, 30) || undefined; saveApp(); if (isShared(sp.id)) put('shared', { id: 'space_' + sp.id, kind: 'space', sp: { id: sp.id, tpl: sp.tpl, nombre: sp.nombre || '' }, by: S.uid }); render(); } },
   spShare: el => { const sp = ownSpaces().find(x => x.id === el.dataset.id); if (!sp) return; if (el.checked) shareSpace(sp); else unshareSpace(sp); },
-  gEmail: async el => { const v = el.value.trim().toLowerCase(); if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { toast('Ese correo no parece válido'); return; } try { await window.SD_CLOUD.setGoogleEmail(v); toast('Listo: tus hojas se compartirán con ' + (v || window.SD_CLOUD.email())); logEv('Cambiaste el correo de tus hojas'); setTimeout(() => fillSheets('#setSheets'), 4000); } catch (e) { toast(e.message); } },
-  sheetPriv: async el => { try { await window.SD_CLOUD.setSheetPrivate(el.checked); toast(el.checked ? 'Listo: tu hoja ahora es privada' : 'Listo: tu hoja se abre con el enlace'); logEv(el.checked ? 'Hiciste privada tu hoja' : 'Tu hoja se abre con el enlace'); settingsSheet(); setTimeout(refreshSheets, 4000); } catch (e) { el.checked = !el.checked; toast(e.message); } },
   edChk: el => { if (S.edit) S.edit.draft[el.dataset.k] = el.checked; },
   import: el => { const f = el.files && el.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => importText(String(rd.result || '')); rd.readAsText(f); el.value = ''; }
 };

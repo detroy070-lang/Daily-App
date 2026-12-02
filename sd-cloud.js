@@ -159,10 +159,9 @@
     couple: () => couple,
     profile: () => me,
     email: () => session ? session.user.email : '',
-    async sheets() { const r = await SB.rpc('my_sheets'); if (r.error) throw new Error(rpcErr(r.error)); return r.data || []; },
-    async rebuildSheets() { const r = await SB.rpc('request_sheet_rebuild'); if (r.error) throw new Error(rpcErr(r.error)); },
-    async setGoogleEmail(v) { const r = await SB.from('profiles').update({ google_email: v || null }).eq('id', session.user.id); if (r.error) throw new Error(rpcErr(r.error)); if (me) me.google_email = v || null; },
-    async setSheetPrivate(v) { const r = await SB.from('profiles').update({ sheet_private: !!v }).eq('id', session.user.id); if (r.error) throw new Error(rpcErr(r.error)); if (me) me.sheet_private = !!v; },
+    async links() { const r = await SB.rpc('my_sheet_links'); if (r.error) throw new Error(rpcErr(r.error)); return r.data || {}; },
+    async rotateLink() { const r = await SB.rpc('rotate_sheet_link'); if (r.error) throw new Error(rpcErr(r.error)); },
+    async newRecoveryCode() { const r = await account({ action: 'newcode' }); if (!r.ok) throw new Error('No se pudo crear el código. Intenta de nuevo.'); return r.code; },
     async changePassword(p) { const r = await SB.auth.updateUser({ password: p }); if (r.error) throw new Error(/should be different/i.test(r.error.message) ? 'Usa una contraseña distinta a la actual.' : /at least|weak/i.test(r.error.message) ? 'Debe tener al menos 8 caracteres.' : 'No se pudo cambiar. Intenta de nuevo.'); },
     async join(code) { const r = await SB.rpc('join_couple', { p_code: String(code || '') }); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
     async leave() { const r = await SB.rpc('leave_couple'); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
@@ -170,29 +169,61 @@
     async setName(name) { if (!session) return; const n = String(name || '').trim().slice(0, 40); if (!n) return; await SB.from('profiles').upsert({ id: session.user.id, name: n }); if (me) me.name = n; } };
 
   /* ---------- Pantalla de entrada ---------- */
+  async function account(body) {
+    try { const r = await SB.functions.invoke('account', { body }); if (r.error) { try { return await r.error.context.json(); } catch (e) { return { ok: false, reason: 'error' }; } } return r.data || { ok: false, reason: 'error' }; }
+    catch (e) { return { ok: false, reason: 'network' }; }
+  }
+  const REASON = { email: 'Ese correo no parece válido.', weak: 'La contraseña debe tener al menos 8 caracteres.', exists: 'Ese correo ya tiene cuenta. Toca Entrar.', busy: 'Hay muchos registros ahora mismo. Intenta en un rato.',
+    invalid: 'El correo o el código no coinciden.', locked: 'Demasiados intentos. Espera 15 minutos y vuelve a intentar.', network: 'Sin conexión. Revisa tu internet.', error: 'Algo falló. Intenta de nuevo.' };
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function gateBox() { let el = document.getElementById('gate'); if (!el) { el = document.createElement('div'); el.id = 'gate'; document.body.appendChild(el); } return el; }
+  const card = inner => '<div class="g card" style="max-width:380px;width:100%;padding:22px">' + inner + '</div>';
+  function codeScreen(code, email, password, title) {
+    const el = gateBox();
+    el.innerHTML = card('<div class="eb">Daily use app SD</div><h1 style="font-size:26px;margin-bottom:6px">' + esc(title) + '</h1>' +
+      '<p style="margin:0 0 12px;font-size:15px">Este es tu <strong>código de recuperación</strong>. Si algún día olvidas la contraseña, lo necesitas junto con tu correo. Guárdalo en tus notas o hazle captura de pantalla.</p>' +
+      '<div class="g card ambar tint" style="text-align:center"><div class="num" style="letter-spacing:2px;font-size:24px">' + esc(code) + '</div></div>' +
+      '<button class="btn gl" id="cpy" style="width:100%;margin-top:10px">Copiar código</button>' +
+      '<label class="chk" style="margin-top:12px"><input type="checkbox" id="saved"><span>Ya lo guardé</span></label>' +
+      '<p id="gateMsg" role="alert" style="margin:6px 0 0;font-size:14px;color:var(--coral-t)"></p>' +
+      '<button class="btn pri" id="go" style="width:100%;margin-top:8px" disabled>Entrar a la app</button>');
+    el.querySelector('#cpy').onclick = async () => { try { await navigator.clipboard.writeText(code); el.querySelector('#cpy').textContent = 'Copiado ✓'; } catch (e) { el.querySelector('#cpy').textContent = 'Anótalo a mano'; } };
+    el.querySelector('#saved').onchange = e => { el.querySelector('#go').disabled = !e.target.checked; };
+    el.querySelector('#go').onclick = async () => { const m = el.querySelector('#gateMsg'); m.style.color = 'var(--mu)'; m.textContent = 'Entrando…';
+      const r = await SB.auth.signInWithPassword({ email, password }); if (r.error) { m.style.color = 'var(--coral-t)'; m.textContent = 'No se pudo entrar. Toca Entrar de nuevo.'; } };
+  }
   function gate(msg) {
-    let el = document.getElementById('gate');
-    if (!el) { el = document.createElement('div'); el.id = 'gate'; document.body.appendChild(el); }
-    el.innerHTML = '<div class="g card" style="max-width:380px;width:100%;padding:22px">' +
-      '<div class="eb">Daily use app SD</div><h1 style="font-size:28px;margin-bottom:6px">Entrar</h1><p class="sub" style="margin:0 0 16px">Tu día, tu plata y tus planes en un solo lugar.</p>' +
+    const el = gateBox();
+    el.innerHTML = card('<div class="eb">Daily use app SD</div><h1 style="font-size:28px;margin-bottom:6px">Entrar</h1><p class="sub" style="margin:0 0 16px">Tu día, tu plata y tus planes en un solo lugar.</p>' +
       '<form id="gateForm" class="stack"><label class="f">Correo<input name="email" type="email" autocomplete="username" required></label>' +
       '<label class="f">Contraseña<input name="pass" type="password" autocomplete="current-password" minlength="8" required></label>' +
-      '<p id="gateMsg" role="alert" style="margin:0;font-size:14px;color:var(--coral-t)">' + (msg || '') + '</p>' +
+      '<p id="gateMsg" role="alert" style="margin:0;font-size:14px;color:var(--coral-t)">' + esc(msg || '') + '</p>' +
       '<button class="btn pri" name="go" value="in">Entrar</button><button class="btn gl" name="go" value="up">Crear mi cuenta</button>' +
-      '<button class="btn tx sm" type="button" id="gateReset">Olvidé mi contraseña</button></form></div>';
+      '<button class="btn tx sm" type="button" id="gateReset">Olvidé mi contraseña</button></form>');
     const f = el.querySelector('#gateForm'); const m = el.querySelector('#gateMsg');
-    f.addEventListener('submit', async e => { e.preventDefault(); const mode = (e.submitter && e.submitter.value) || 'in'; const email = f.querySelector('[name=email]').value.trim().toLowerCase(), password = f.querySelector('[name=pass]').value;
+    f.addEventListener('submit', async e => { e.preventDefault(); const mode = (e.submitter && e.submitter.value) || 'in';
+      const email = f.querySelector('[name=email]').value.trim().toLowerCase(), password = f.querySelector('[name=pass]').value;
       m.style.color = 'var(--mu)'; m.textContent = mode === 'up' ? 'Creando tu cuenta…' : 'Entrando…';
-      const r = mode === 'up' ? await SB.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } }) : await SB.auth.signInWithPassword({ email, password });
-      if (r.error) { m.style.color = 'var(--coral-t)'; m.textContent = /Invalid login/i.test(r.error.message) ? 'Correo o contraseña incorrectos.' : /registered/i.test(r.error.message) ? 'Ese correo ya tiene cuenta. Toca Entrar.' : /confirm/i.test(r.error.message) ? 'Confirma tu correo con el enlace que te llegó y luego entra.' : r.error.message; return; }
-      if (mode === 'up' && !r.data.session) { m.style.color = 'var(--menta-t)'; m.textContent = 'Cuenta creada. Si te llega un correo de confirmación, ábrelo y luego entra aquí.'; } });
-    el.querySelector('#gateReset').addEventListener('click', async () => { const email = f.querySelector('[name=email]').value.trim(); if (!email) { m.textContent = 'Escribe tu correo primero.'; return; }
-      const r = await SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/?reset=1' }); m.style.color = 'var(--mu)'; m.textContent = r.error ? 'No se pudo enviar el correo. Pídele a quien te invitó que te ayude a restablecerla.' : 'Te enviamos un correo para cambiar la contraseña.'; });
+      if (mode === 'up') { const r = await account({ action: 'signup', email, password }); if (!r.ok) { m.style.color = 'var(--coral-t)'; m.textContent = REASON[r.reason] || REASON.error; return; } codeScreen(r.code, email, password, '¡Cuenta creada!'); return; }
+      const r = await SB.auth.signInWithPassword({ email, password });
+      if (r.error) { m.style.color = 'var(--coral-t)'; m.textContent = /Invalid login/i.test(r.error.message) ? 'Correo o contraseña incorrectos.' : /fetch|network/i.test(r.error.message) ? REASON.network : r.error.message; } });
+    el.querySelector('#gateReset').addEventListener('click', () => recoverGate(f.querySelector('[name=email]').value.trim()));
   }
-  function newPassGate() {
-    let el = document.getElementById('gate'); if (!el) { el = document.createElement('div'); el.id = 'gate'; document.body.appendChild(el); }
-    el.innerHTML = '<div class="g card" style="max-width:380px;width:100%;padding:22px"><h1 style="font-size:26px">Nueva contraseña</h1><form id="npF" class="stack" style="margin-top:12px"><label class="f">Contraseña nueva<input name="pass" type="password" autocomplete="new-password" minlength="8" required></label><p id="npM" role="alert" style="margin:0;font-size:14px"></p><button class="btn pri">Guardar</button></form></div>';
-    el.querySelector('#npF').addEventListener('submit', async e => { e.preventDefault(); const r = await SB.auth.updateUser({ password: e.target.querySelector('[name=pass]').value }); const m = el.querySelector('#npM'); if (r.error) { m.textContent = r.error.message; return; } history.replaceState(null, '', location.pathname); el.remove(); start(); });
+  function recoverGate(email0) {
+    const el = gateBox();
+    el.innerHTML = card('<div class="eb">Daily use app SD</div><h1 style="font-size:26px;margin-bottom:6px">Recuperar cuenta</h1><p class="sub" style="margin:0 0 14px">Usa el código de recuperación que guardaste al crear tu cuenta.</p>' +
+      '<form id="recForm" class="stack"><label class="f">Correo<input name="email" type="email" autocomplete="username" required value="' + esc(email0 || '') + '"></label>' +
+      '<label class="f">Código de recuperación<input name="code" required autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX"></label>' +
+      '<label class="f">Contraseña nueva<input name="pass" type="password" autocomplete="new-password" minlength="8" required></label>' +
+      '<p id="recMsg" role="alert" style="margin:0;font-size:14px;color:var(--coral-t)"></p><button class="btn pri">Cambiar contraseña</button>' +
+      '<button class="btn tx sm" type="button" id="back">Volver</button><p class="sub" style="margin:0">¿Perdiste el código? Pídele a quien te invitó a la app que te ayude.</p></form>');
+    const f = el.querySelector('#recForm'); const m = el.querySelector('#recMsg');
+    el.querySelector('#back').onclick = () => gate();
+    f.addEventListener('submit', async e => { e.preventDefault(); m.style.color = 'var(--mu)'; m.textContent = 'Revisando…';
+      const email = f.querySelector('[name=email]').value.trim().toLowerCase(), password = f.querySelector('[name=pass]').value;
+      const r = await account({ action: 'recover', email, code: f.querySelector('[name=code]').value, password });
+      if (!r.ok) { m.style.color = 'var(--coral-t)'; m.textContent = REASON[r.reason] || REASON.error; return; }
+      codeScreen(r.code, email, password, 'Contraseña cambiada'); });
   }
   const ungate = () => { const el = document.getElementById('gate'); if (el) el.remove(); };
 
@@ -201,8 +232,8 @@
     if (started || !session) return; started = true; ungate();
     try { const q = JSON.parse(localStorage.getItem(QK()) || '[]'); for (const op of q) pending.set(op.k, op); } catch (e) {}
     loadCache(session.user.id); emit();
-    try { const p = await SB.from('profiles').select('id,name,google_email,sheet_private').eq('id', session.user.id).maybeSingle(); me = p && p.data;
-      if (!me && !p.error) { const ins = await SB.from('profiles').insert({ id: session.user.id, name: ((session.user.email || '').split('@')[0].replace(/[._\d]+/g, ' ').trim().split(' ')[0] || '').replace(/^./, c => c.toUpperCase()) }).select('id,name,google_email,sheet_private').maybeSingle(); me = ins && ins.data; } } catch (e) {}
+    try { const p = await SB.from('profiles').select('id,name').eq('id', session.user.id).maybeSingle(); me = p && p.data;
+      if (!me && !p.error) { const ins = await SB.from('profiles').insert({ id: session.user.id, name: ((session.user.email || '').split('@')[0].replace(/[._\d]+/g, ' ').trim().split(' ')[0] || '').replace(/^./, c => c.toUpperCase()) }).select('id,name').maybeSingle(); me = ins && ins.data; } } catch (e) {}
     try { const c = await SB.rpc('ensure_couple'); if (!c.error) couple = c.data; } catch (e) {}
     try { if (couple) localStorage.setItem('sd-couple-' + session.user.id, JSON.stringify(couple)); else couple = JSON.parse(localStorage.getItem('sd-couple-' + session.user.id) || 'null'); } catch (e) {}
     resolveReady();
@@ -210,6 +241,6 @@
     subscribe(); flushQueue();
   }
   if (!SB) { document.addEventListener('DOMContentLoaded', () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<p class="g card">Falta configurar la base de datos (config.js).</p>'; }); return; }
-  SB.auth.onAuthStateChange((ev, s) => { session = s; if (ev === 'PASSWORD_RECOVERY') { newPassGate(); return; } if (s) start(); });
-  SB.auth.getSession().then(({ data }) => { session = data.session; if (/reset=1/.test(location.search) && session) { newPassGate(); return; } if (session) start(); else gate(); });
+  SB.auth.onAuthStateChange((ev, s) => { session = s; if (s) start(); });
+  SB.auth.getSession().then(({ data }) => { session = data.session; if (session) start(); else gate(); });
 })();
