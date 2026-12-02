@@ -157,6 +157,12 @@
   const rpcErr = e => { const m = String(e && e.message || e); return /codigo_invalido/.test(m) ? 'Ese código no existe. Revísalo.' : /pareja_completa/.test(m) ? 'Ese código ya lo usan dos personas.' : /fetch|network/i.test(m) ? 'Sin conexión. Intenta de nuevo.' : 'No se pudo. Intenta de nuevo.'; };
   window.SD_CLOUD = { signOut: () => USER.signOut(), status: () => ({ online: navigator.onLine, pending: pending.size, loaded }),
     couple: () => couple,
+    profile: () => me,
+    email: () => session ? session.user.email : '',
+    async sheets() { const r = await SB.rpc('my_sheets'); if (r.error) throw new Error(rpcErr(r.error)); return r.data || []; },
+    async rebuildSheets() { const r = await SB.rpc('request_sheet_rebuild'); if (r.error) throw new Error(rpcErr(r.error)); },
+    async setGoogleEmail(v) { const r = await SB.from('profiles').update({ google_email: v || null }).eq('id', session.user.id); if (r.error) throw new Error(rpcErr(r.error)); if (me) me.google_email = v || null; },
+    async changePassword(p) { const r = await SB.auth.updateUser({ password: p }); if (r.error) throw new Error(/should be different/i.test(r.error.message) ? 'Usa una contraseña distinta a la actual.' : /at least|weak/i.test(r.error.message) ? 'Debe tener al menos 8 caracteres.' : 'No se pudo cambiar. Intenta de nuevo.'); },
     async join(code) { const r = await SB.rpc('join_couple', { p_code: String(code || '') }); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
     async leave() { const r = await SB.rpc('leave_couple'); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
     async feedback(texto, ctx) { const r = await SB.from('feedback').insert({ user_id: session.user.id, texto: String(texto).slice(0, 2000), ctx: ctx || null }); if (r.error) throw new Error(rpcErr(r.error)); },
@@ -194,8 +200,8 @@
     if (started || !session) return; started = true; ungate();
     try { const q = JSON.parse(localStorage.getItem(QK()) || '[]'); for (const op of q) pending.set(op.k, op); } catch (e) {}
     loadCache(session.user.id); emit();
-    try { const p = await SB.from('profiles').select('id,name').eq('id', session.user.id).maybeSingle(); me = p && p.data;
-      if (!me && !p.error) { const ins = await SB.from('profiles').insert({ id: session.user.id, name: ((session.user.email || '').split('@')[0].replace(/[._\d]+/g, ' ').trim().split(' ')[0] || '').replace(/^./, c => c.toUpperCase()) }).select('id,name').maybeSingle(); me = ins && ins.data; } } catch (e) {}
+    try { const p = await SB.from('profiles').select('id,name,google_email').eq('id', session.user.id).maybeSingle(); me = p && p.data;
+      if (!me && !p.error) { const ins = await SB.from('profiles').insert({ id: session.user.id, name: ((session.user.email || '').split('@')[0].replace(/[._\d]+/g, ' ').trim().split(' ')[0] || '').replace(/^./, c => c.toUpperCase()) }).select('id,name,google_email').maybeSingle(); me = ins && ins.data; } } catch (e) {}
     try { const c = await SB.rpc('ensure_couple'); if (!c.error) couple = c.data; } catch (e) {}
     try { if (couple) localStorage.setItem('sd-couple-' + session.user.id, JSON.stringify(couple)); else couple = JSON.parse(localStorage.getItem('sd-couple-' + session.user.id) || 'null'); } catch (e) {}
     resolveReady();
