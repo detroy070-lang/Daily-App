@@ -1,9 +1,9 @@
 /**
  * Daily use app SD · Hojas de economía
  * Se pega en script.google.com con la cuenta de Google de la app y se publica como "App web".
- * Crea una hoja por persona (y una por pareja), privada: solo la abre su dueño con su cuenta
- * de Google, en solo lectura. El enlace aparece dentro de la app (botón «Mi hoja»); no se
- * envían correos con enlaces. La mantiene al día con lo que se registra en la app.
+ * Crea una hoja por persona (y una por pareja), en solo lectura. Por defecto se abre con el
+ * enlace sin iniciar sesión; si la persona elige "privada" en la app, solo la abre su cuenta
+ * de Google. El enlace aparece dentro de la app (botón «Mi hoja»); no se envían correos.
  */
 const TOKEN = '__APPS_TOKEN__';
 const FOLDER = 'Daily use app SD';
@@ -58,7 +58,7 @@ function setup(req) {
   const prev = props().getProperty(key);
   if (prev && fileOk(prev) && !req.force) {
     const ss = SpreadsheetApp.openById(prev);
-    const sh = share({ id: prev, emails: req.emails, title: req.title, kind: req.kind });
+    const sh = share({ id: prev, emails: req.emails, title: req.title, kind: req.kind, link: req.link });
     return { ok: true, id: prev, url: ss.getUrl(), existed: true, shared: sh.shared };
   }
   const ss = SpreadsheetApp.create(req.title || 'Mi economía · Daily use app SD');
@@ -68,7 +68,7 @@ function setup(req) {
   const file = DriveApp.getFileById(ss.getId());
   try { folder().addFile(file); DriveApp.getRootFolder().removeFile(file); } catch (x) {}
   props().setProperty(key, ss.getId());
-  const sh = share({ id: ss.getId(), emails: req.emails, title: req.title, kind: req.kind });
+  const sh = share({ id: ss.getId(), emails: req.emails, title: req.title, kind: req.kind, link: req.link });
   return { ok: true, id: ss.getId(), url: ss.getUrl(), existed: false, shared: sh.shared };
 }
 
@@ -153,6 +153,8 @@ function share(req) {
     else shared.push(e);
   }
   for (const e of have) if (want.indexOf(e) < 0) { try { file.removeViewer(e); } catch (x) {} }
+  if (req.link) file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  else file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
   try { file.setShareableByEditors(false); } catch (x) {}
   return { ok: true, shared };
 }

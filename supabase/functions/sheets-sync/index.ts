@@ -50,11 +50,12 @@ async function processTarget(type: "user" | "couple", tid: string, jobs: Job[]) 
     const { data: tgt, error: te } = await SB.rpc("sheets_target", { p_type: type, p_id: tid });
     if (te) throw new Error("db: " + te.message);
     const members: Member[] = (tgt && tgt.members) || [];
+    const link = !(tgt && tgt.private);
     if (!members.length) { await SB.rpc("sheets_finish", { p_ids: ids, p_ok: true }); return { type, tid, skipped: "sin miembros" }; }
     if (type === "couple" && members.length < 2) {
       // La pareja se deshizo: solo actualizar quién puede ver la hoja que ya existe.
       const { data: row } = await SB.from("sheets").select("*").eq("target_type", type).eq("target_id", tid).maybeSingle();
-      if (row && row.spreadsheet_id) await apps("share", { id: row.spreadsheet_id, emails: members.map(m => m.email), kind: type });
+      if (row && row.spreadsheet_id) await apps("share", { id: row.spreadsheet_id, emails: members.map(m => m.email), kind: type, link });
       await SB.rpc("sheets_finish", { p_ids: ids, p_ok: true }); return { type, tid, shared: members.length };
     }
     const emails = members.map(m => m.email);
@@ -63,7 +64,7 @@ async function processTarget(type: "user" | "couple", tid: string, jobs: Job[]) 
 
     const ensure = async (force = false) => {
       await SB.from("sheets").upsert({ target_type: type, target_id: tid, status: "creating", updated_at: new Date().toISOString() });
-      const r = await apps("setup", { key: type + ":" + tid, kind: type, title, emails, names: members.map(m => m.name), force });
+      const r = await apps("setup", { key: type + ":" + tid, kind: type, title, emails, names: members.map(m => m.name), force, link });
       const up = { target_type: type, target_id: tid, spreadsheet_id: r.id, url: r.url, status: "ok", shared_with: r.shared || emails, last_error: null, updated_at: new Date().toISOString() };
       await SB.from("sheets").upsert(up); row = up as any; return !r.existed;
     };
@@ -71,7 +72,7 @@ async function processTarget(type: "user" | "couple", tid: string, jobs: Job[]) 
     let rebuild = jobs.some(j => j.op === "rebuild");
     if (!row || !row.spreadsheet_id || row.status === "missing") { await ensure(row && row.status === "missing"); rebuild = true; }
     else if (jobs.some(j => j.op === "setup" || j.op === "share")) {
-      const r = await apps("share", { id: row.spreadsheet_id, emails, kind: type });
+      const r = await apps("share", { id: row.spreadsheet_id, emails, kind: type, link });
       await SB.from("sheets").update({ shared_with: r.shared, updated_at: new Date().toISOString() }).eq("target_type", type).eq("target_id", tid);
     }
 

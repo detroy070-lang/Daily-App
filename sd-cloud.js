@@ -162,6 +162,7 @@
     async sheets() { const r = await SB.rpc('my_sheets'); if (r.error) throw new Error(rpcErr(r.error)); return r.data || []; },
     async rebuildSheets() { const r = await SB.rpc('request_sheet_rebuild'); if (r.error) throw new Error(rpcErr(r.error)); },
     async setGoogleEmail(v) { const r = await SB.from('profiles').update({ google_email: v || null }).eq('id', session.user.id); if (r.error) throw new Error(rpcErr(r.error)); if (me) me.google_email = v || null; },
+    async setSheetPrivate(v) { const r = await SB.from('profiles').update({ sheet_private: !!v }).eq('id', session.user.id); if (r.error) throw new Error(rpcErr(r.error)); if (me) me.sheet_private = !!v; },
     async changePassword(p) { const r = await SB.auth.updateUser({ password: p }); if (r.error) throw new Error(/should be different/i.test(r.error.message) ? 'Usa una contraseña distinta a la actual.' : /at least|weak/i.test(r.error.message) ? 'Debe tener al menos 8 caracteres.' : 'No se pudo cambiar. Intenta de nuevo.'); },
     async join(code) { const r = await SB.rpc('join_couple', { p_code: String(code || '') }); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
     async leave() { const r = await SB.rpc('leave_couple'); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
@@ -200,8 +201,8 @@
     if (started || !session) return; started = true; ungate();
     try { const q = JSON.parse(localStorage.getItem(QK()) || '[]'); for (const op of q) pending.set(op.k, op); } catch (e) {}
     loadCache(session.user.id); emit();
-    try { const p = await SB.from('profiles').select('id,name,google_email').eq('id', session.user.id).maybeSingle(); me = p && p.data;
-      if (!me && !p.error) { const ins = await SB.from('profiles').insert({ id: session.user.id, name: ((session.user.email || '').split('@')[0].replace(/[._\d]+/g, ' ').trim().split(' ')[0] || '').replace(/^./, c => c.toUpperCase()) }).select('id,name,google_email').maybeSingle(); me = ins && ins.data; } } catch (e) {}
+    try { const p = await SB.from('profiles').select('id,name,google_email,sheet_private').eq('id', session.user.id).maybeSingle(); me = p && p.data;
+      if (!me && !p.error) { const ins = await SB.from('profiles').insert({ id: session.user.id, name: ((session.user.email || '').split('@')[0].replace(/[._\d]+/g, ' ').trim().split(' ')[0] || '').replace(/^./, c => c.toUpperCase()) }).select('id,name,google_email,sheet_private').maybeSingle(); me = ins && ins.data; } } catch (e) {}
     try { const c = await SB.rpc('ensure_couple'); if (!c.error) couple = c.data; } catch (e) {}
     try { if (couple) localStorage.setItem('sd-couple-' + session.user.id, JSON.stringify(couple)); else couple = JSON.parse(localStorage.getItem('sd-couple-' + session.user.id) || 'null'); } catch (e) {}
     resolveReady();
