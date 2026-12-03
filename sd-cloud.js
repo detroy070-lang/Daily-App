@@ -164,6 +164,7 @@
       SB.from('client_errors').insert({ user_id: session.user.id, version: window.APP_VERSION || '', route: location.hash.slice(0, 60), msg, stack: String(stack || '').slice(0, 2000), ua: navigator.userAgent.slice(0, 200) }).then(() => {}, () => {}); } catch (e) {}
   }
   addEventListener('error', e => { if (e && (e.error || e.message)) reportError(e.message || (e.error && e.error.message), e.error && e.error.stack); });
+  document.addEventListener('securitypolicyviolation', e => reportError('CSP bloqueó ' + (e.violatedDirective || '') + ' ' + String(e.blockedURI || '').slice(0, 120), (e.sourceFile || '') + ':' + (e.lineNumber || '')));
   addEventListener('unhandledrejection', e => { const r = e && e.reason; if (r && /AbortError|NotAllowedError/.test(r.name || '')) return; reportError((r && r.message) || String(r), r && r.stack); });
   const rpcErr = e => { const m = String(e && e.message || e); return /codigo_invalido/.test(m) ? 'Ese código no existe. Revísalo.' : /pareja_completa/.test(m) ? 'Ese código ya lo usan dos personas.' : /fetch|network/i.test(m) ? 'Sin conexión. Intenta de nuevo.' : 'No se pudo. Intenta de nuevo.'; };
   window.SD_CLOUD = { signOut: () => USER.signOut(), status: () => ({ online: navigator.onLine, pending: pending.size, loaded }),

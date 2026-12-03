@@ -1,7 +1,6 @@
 // Batería de frases reales: qué debería entender la app.
 const fs = require('fs');
-const h = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
-const L = new Function(h.match(/<script id="logic">([\s\S]*?)<\/script>/)[1] + ';return L;')();
+const L = new Function(fs.readFileSync(require('path').join(__dirname, '..', 'logic.js'), 'utf8') + ';return L;')();
 const today = new Date(2026, 11, 2, 10, 0); // miércoles 2 dic 2026
 const C = [
   // [frase, esperado: {kind, tipo, valor, cat, fecha, hora, medio, compartido, texto(regex)}]
@@ -92,6 +91,13 @@ const C = [
   ['ponme una alarma a las 5 am', { kind: 'rem', texto: /Alarma/, a: '2026-12-03 05:00' }],
   ['recuérdame en 2 horas y media recoger el paquete', { kind: 'rem', enMin: 150 }],
   ['recuérdame comprar pan', { kind: 'task' }],
+  ['recuérdame en 7 días revisar prueba QA de DailyApp', { kind: 'rem', texto: /^Revisar prueba QA de DailyApp$/, a: '2026-12-09 09:00' }],
+  ['recuérdame en dos semanas renovar el SOAT', { kind: 'rem', texto: /SOAT/, a: '2026-12-16 09:00' }],
+  ['recuérdame en un mes cambiar el aceite a las 3', { kind: 'rem', texto: /aceite/, a: '2027-01-02 15:00' }],
+  ['avísame la próxima semana que pague el gimnasio', { kind: 'rem', a: '2026-12-09 09:00' }],
+  ['recuérdame el viernes llevar los papeles', { kind: 'rem', texto: /papeles/, a: '2026-12-04 09:00' }],
+  ['en 3 días llamar al banco', { kind: 'task', fecha: '2026-12-05' }],
+  ['recuérdame en 7 dias revisar el informe', { kind: 'rem', a: '2026-12-09 09:00' }],
   // que NO debe confundir
   ['estudié 30 minutos', { kind: 'unknown' }],
   ['leí 20 páginas', { notKind: 'mov' }],

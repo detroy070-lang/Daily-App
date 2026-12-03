@@ -1,7 +1,7 @@
 // Daily use app SD · "Mi hoja": genera el Excel al momento con los datos de la persona.
-// El enlace lleva una llave secreta (solo aparece dentro de la app de su dueño).
-// ?k=<llave>            → Mi economía (todo lo de la persona)
-// ?k=<llave>&t=pareja   → Economía de pareja (gastos «de los dos» de ambos)
+// El enlace lleva una firma que vence en 1 hora (la app lo renueva sola).
+// ?s=<firma>            → Mi economía (todo lo de la persona)
+// ?t=pareja&s=<firma>   → Economía de pareja (gastos «de los dos» de ambos)
 import ExcelJS from "npm:exceljs@4.4.0";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildBook } from "./book.js";
@@ -25,12 +25,13 @@ async function movsOf(userId: string, onlyShared: boolean) {
 Deno.serve(async (req) => {
   try {
     const u = new URL(req.url);
-    const k = u.searchParams.get("k") || "";
+    const s = u.searchParams.get("s") || "";
     const pareja = u.searchParams.get("t") === "pareja";
-    if (!/^[0-9a-f]{36}$/.test(k)) return msg("Este enlace no es válido. Abre tu hoja desde el botón «Mi hoja» de la app.");
-    const { data: own, error } = await SB.rpc("sheet_owner", { p_key: k });
+    if (!s) return msg("Este enlace ya no funciona. Abre tu hoja desde el botón «Mi hoja» de la app (los enlaces ahora vencen en 1 hora para proteger tus datos).");
+    const { data: own, error } = await SB.rpc("sheet_owner_signed", { p_token: s, p_kind: pareja ? "pareja" : "user" });
     if (error) throw error;
-    if (!own || !own.me) return msg("Este enlace ya no funciona. Abre tu hoja desde el botón «Mi hoja» de la app.");
+    if (own && own.error === "expired") return msg("Este enlace venció (duran 1 hora para proteger tus datos). Vuelve a tocar «Mi hoja» en la app y se abre al día.", 410);
+    if (!own || own.error || !own.me) return msg("Este enlace no es válido. Abre tu hoja desde el botón «Mi hoja» de la app.");
     if (pareja && !own.couple) return msg("Todavía no hay pareja unida. Cuando tu pareja use tu código en Nosotros, aquí verán sus gastos «de los dos».");
     const members = pareja ? own.couple : [own.me];
     const rows: any[] = [];
@@ -44,7 +45,7 @@ Deno.serve(async (req) => {
     return new Response(buf, { status: 200, headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `inline; filename="${name}.xlsx"`,
-      "Cache-Control": "no-store", "X-Robots-Tag": "noindex",
+      "Cache-Control": "no-store, private", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
     } });
   } catch (e) {
     console.error(e);

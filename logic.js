@@ -1,0 +1,290 @@
+const L = (() => {
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const fromYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+  const strip1 = ch => { const n = ch.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return n.length === 1 ? n : ch.toLowerCase().slice(0, 1) || ch; };
+  const norm = s => s.split('').map(strip1).join('');
+  const NF = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+  const money = n => NF.format(Math.round(n || 0)).replace(/ /g, ' ');
+  const cap1 = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const DIAS = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+  const DIAS_TX = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const longDate = d => DIAS_TX[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+  const shortDate = s => { const d = fromYmd(s); return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3); };
+
+  // Parallel original/normalized strings, so regexes run accent-free but cut the original text.
+  const P = s => ({ o: s, n: norm(s) });
+  const cut = (p, rx) => { let o = '', n = '', last = 0; const r = new RegExp(rx.source, rx.flags.includes('g') ? rx.flags : rx.flags + 'g'); let m;
+    while ((m = r.exec(p.n))) { o += p.o.slice(last, m.index) + ' '; n += p.n.slice(last, m.index) + ' '; last = m.index + m[0].length; if (!m[0].length) r.lastIndex++; }
+    o += p.o.slice(last); n += p.n.slice(last); return { o, n }; };
+  const tidy = (p, lead) => { let o = p.o.replace(/\s+/g, ' ').trim(), n = p.n.replace(/\s+/g, ' ').trim();
+    const rx = new RegExp('^(?:' + lead + ')\\b\\s*'); let g = 0; while (rx.test(n) && g++ < 6) { const k = n.match(rx)[0].length; o = o.slice(k); n = n.slice(k); }
+    o = o.replace(/[\s,.;:]+$/, '').replace(/^[\s,.;:]+/, ''); for (let k = 0; k < 3; k++) o = o.replace(/\s+(?:por|de|del|en|para|con|a|al|y|el|la)$/i, ''); return o; };
+
+  const NW = { un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10, once:11, doce:12, trece:13, catorce:14, quince:15, dieciseis:16, diecisiete:17, dieciocho:18, diecinueve:19, veinte:20, veintiun:21, veintidos:22, veinticinco:25, treinta:30, cuarenta:40, cincuenta:50, sesenta:60, setenta:70, ochenta:80, noventa:90, cien:100, ciento:100, doscientos:200, trescientos:300, cuatrocientos:400, quinientos:500, seiscientos:600, setecientos:700, ochocientos:800, novecientos:900 };
+  const NWK = Object.keys(NW).sort((a, b) => b.length - a.length).join('|');
+  const RX_AMT = [
+    /\bmedio (?:millon|palo|melon)\b|\bmedia (?:luca|barra)\b/,
+    new RegExp('\\b((?:(?:' + NWK + ')(?:\\s+y)?\\s+)*(?:' + NWK + '))\\s+(mil|millon(?:es)?|lucas?|palos?|barras?|melon(?:es)?|gambas?|pesos?|pesitos)\\b'),
+    /(\d+(?:[.,]\d+)?)\s*(millones|millon|palos?|melon(?:es)?|mil|lucas?|barras?|gambas?|k|ka|kas|fox|foks|kei)\b/,
+    /\$\s*(\d{1,3}(?:\.\d{3})+|\d+)/,
+    /\b(\d{1,3}(?:\.\d{3})+|\d+)\s*(?:pesos|pesitos|cop)\b/,
+    /\b(\d{1,3}(?:\.\d{3})+|\d{3,})\b(?!\s*(?:pasos|vasos|km|kilometros|min|minutos|horas|metros|am|pm|calorias))/
+  ];
+  const escRx = s => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const RX_MILL = new RegExp('\\b(' + NWK + '|\\d+)\\s+millon(?:es)?\\s+(?:y\\s+)?(medio|(?:\\d+)|(?:(?:' + NWK + ')(?:\\s+y)?\\s+)*(?:' + NWK + '))(?:\\s+mil)?\\b');
+  const MULT = u => /^(millon|millones|palos?|melon|melones)$/.test(u) ? 1e6 : /^gambas?$/.test(u) ? 1e5 : 1e3;
+  function amountOf(n) {
+    const mm = n.match(RX_MILL);
+    if (mm) { const a = NW[mm[1]] !== undefined ? NW[mm[1]] : +mm[1]; const b = mm[2] === 'medio' ? 500 : /^\d+$/.test(mm[2]) ? +mm[2] : mm[2].split(/\s+/).filter(w => w !== 'y').reduce((s, w) => s + (NW[w] || 0), 0);
+      if (a && b && b < 1000) return { v: a * 1e6 + b * 1e3, rx: escRx(mm[0]) }; }
+    for (let i = 0; i < RX_AMT.length; i++) {
+      const m = n.match(RX_AMT[i]); if (!m) continue;
+      if (i === 0) return { v: /luca|barra/.test(m[0]) ? 500 : 500000, rx: RX_AMT[0] };
+      if (i === 1) { const s = m[1].split(/\s+/).filter(w => w !== 'y').reduce((a, w) => a + (NW[w] || 0), 0); const u = m[2]; if (/^pes/.test(u)) { if (s >= 100) continue; return { v: s * 1e3, rx: RX_AMT[1] }; } return { v: s * MULT(u), rx: RX_AMT[1] }; }
+      if (i === 2) { const v = parseFloat(m[1].replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')); return { v: Math.round(v * MULT(m[2])), rx: RX_AMT[2] }; }
+      const v = parseInt(m[1].replace(/\./g, ''), 10);
+      if (i === 4 && v < 100 && /pesos?\b/.test(m[0])) return { v: v * 1e3, rx: RX_AMT[i] }; // "10 pesos" = 10.000 en el habla de calle
+      if (v >= 100) return { v, rx: RX_AMT[i] };
+    }
+    return null;
+  }
+  const MEDIOS = [[/\bnequi\b/, 'Nequi'], [/\bdaviplata\b/, 'Daviplata'], [/\bbre-?\s?b\b|\bllave\b|\bqr\b/, 'Bre-B'], [/\befectivo\b/, 'Efectivo'], [/\bcredito\b/, 'Tarjeta crédito'], [/\bdebito\b|\btarjeta\b/, 'Tarjeta débito'], [/\btransferencia\b|\bbanco\b|\bbancolombia\b/, 'Banco']];
+  const RX_MEDIO = /\b(?:con|por|en|via|desde|pague con)?\s*(?:la\s+|el\s+)?(?:nequi|daviplata|bre-?\s?b|llave|qr|efectivo|tarjeta(?:\s+de)?(?:\s+(?:credito|debito))?|credito|debito|transferencia|bancolombia)\b/g;
+  const CATS = {
+    Comida: /\b(empanadas?|almuerzos?|desayunos?|comidas?|cafe|tinto|pan|arepas?|pizza|hamburguesa|domicilios?|rappi|restaurante|onces|frutas?|helados?|gaseosa|mecato|cena|pollo|corrientazo|bandeja|chocolatina|perro|salchipapa|jugo|buñuelos?|bunuelos?)\b/,
+    Hogar: /\b(arriendo|mercado|aseo|supermercado|d1|ara|exito|olimpica|jumbo|jabon|papel|muebles|casa|administracion|ferreteria)\b/,
+    Servicios: /\b(luz|gas|internet|celular|plan de datos|epm|netflix|spotify|suscripcion|recarga|claro|movistar|tigo|servicios?)\b/,
+    Transporte: /\b(bus|metro|taxi|uber|didi|indriver|pasajes?|gasolina|parqueadero|peaje|moto|soat|tecnomecanica|civica|aceite|llantas?|transporte)\b/,
+    Salud: /\b(drogueria|medicinas?|medicamentos?|eps|examen(?:es)?|odontologo|dentista|medico|farmacia)\b/,
+    Gustos: /\b(cine|salida|ropa|zapatos|juegos?|rumba|cervezas?|tragos?|regalos?|concierto|viaje|videojuego|steam|ps|xbox|partido)\b/
+  };
+  const CAT_ING = [[/\b(quincena|sueldo|salario|nomina|prima|cesantias)\b/, 'Salario'], [/\b(diseno|cliente|freelance|proyecto|trabajo|venta|vendi|clips?|tiktok)\b/, 'Trabajo extra']];
+  const BOLSILLO = { Hogar: 'Fijos', Servicios: 'Fijos', Transporte: 'Fijos', Salud: 'Fijos', Deudas: 'Fijos', Comida: 'Libre', Gustos: 'Libre', Otros: 'Libre' };
+  const RX_SHARED = /\b(mitad y mitad|a medias|entre los dos|entre los 2|compartid[oa]|mitad cada uno|cada uno la mitad|dividid[oa]|dividimos|la mitad)\b/g;
+
+  function dateOf(n, today) {
+    const t = n.replace(/de la manana/g, ' am ');
+    const RD = new RegExp('\\b(?:en|dentro de)\\s+(\\d{1,3}|' + Object.keys(NUMW).join('|') + ')\\s+(dias?|semanas?|mes|meses)\\b');
+    let r = t.match(RD);
+    if (r) { const v = /^\d+$/.test(r[1]) ? +r[1] : NUMW[r[1]]; if (v) { const d = /^d/.test(r[2]) ? addDays(today, v) : /^s/.test(r[2]) ? addDays(today, 7 * v) : new Date(today.getFullYear(), today.getMonth() + v, today.getDate()); return { d, rx: new RegExp(RD.source) }; } }
+    r = t.match(/\b(?:en|dentro de)\s+(?:una|un)\s+(semana|mes)\b|\b(?:la\s+)?(?:proxima|otra)\s+semana\b|\bel\s+(?:proximo|otro)\s+mes\b/);
+    if (r) { const mes = /mes/.test(r[0]); return { d: mes ? new Date(today.getFullYear(), today.getMonth() + 1, today.getDate()) : addDays(today, 7), rx: /\b(?:en|dentro de)\s+(?:una|un)\s+(?:semana|mes)\b|\b(?:la\s+)?(?:proxima|otra)\s+semana\b|\bel\s+(?:proximo|otro)\s+mes\b/ }; }
+    if (/\bpasado manana\b/.test(t)) return { d: addDays(today, 2), rx: /\bpasado manana\b/ };
+    if (/\b(antier|anteayer)\b/.test(t)) return { d: addDays(today, -2), rx: /\b(antier|anteayer)\b/ };
+    if (/\bayer\b/.test(t)) return { d: addDays(today, -1), rx: /\bayer\b/ };
+    if (/\bmanana\b/.test(t)) return { d: addDays(today, 1), rx: /\bmanana\b(?! ?a ?m)/ };
+    let m = t.match(/\b(?:el\s+)?(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/);
+    if (m) { const mo = MESES.indexOf(m[2]); let d = new Date(today.getFullYear(), mo, +m[1]); if (d < addDays(today, -1)) d = new Date(today.getFullYear() + 1, mo, +m[1]); return { d, rx: /\b(?:el\s+)?\d{1,2}\s+de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/ }; }
+    m = t.match(/\b(?:el|este|esta|proximo|proxima)\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/);
+    if (m) { const w = DIAS.indexOf(m[1] || m[2]); let k = (w - today.getDay() + 7) % 7; if (k === 0) k = 7; return { d: addDays(today, k), rx: /\b(?:el|este|esta|proximo|proxima)?\s*(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/ }; }
+    m = t.match(/\bel (?:dia )?(\d{1,2})\b(?!\s*(?:mil|vasos|pasos|km|minutos|%))/);
+    if (m && +m[1] >= 1 && +m[1] <= 31) { const day = +m[1]; let d = new Date(today.getFullYear(), today.getMonth(), day); if (day < today.getDate()) d = new Date(today.getFullYear(), today.getMonth() + 1, day); return { d, rx: /\bel (?:dia )?\d{1,2}\b/ }; }
+    if (/\bhoy\b/.test(t)) return { d: today, rx: /\bhoy\b/ };
+    return null;
+  }
+  function timeOf(n) {
+    const t = n.replace(/de la manana/g, 'am');
+    const rx = /\b(?:a las|a la|alas|tipo)\s*(\d{1,2})(?:[:.](\d{2})|\s+y\s+(media|cuarto))?\s*(am|pm|a\.\s?m\.?|p\.\s?m\.?|de la tarde|de la noche)?|\b(\d{1,2}):(\d{2})\s*(am|pm)?|\b(\d{1,2})\s*(am|pm)\b/;
+    const m = t.match(rx); if (!m) return null;
+    let h, mi = 0, ap;
+    if (m[1]) { h = +m[1]; mi = m[2] ? +m[2] : m[3] === 'media' ? 30 : m[3] === 'cuarto' ? 15 : 0; ap = m[4] || ''; }
+    else if (m[5]) { h = +m[5]; mi = +m[6]; ap = m[7] || ''; }
+    else { h = +m[8]; ap = m[9]; }
+    if (/p|tarde|noche/.test(ap) && h < 12) h += 12;
+    if (/a/.test(ap) && !/tarde/.test(ap) && h === 12) h = 0;
+    if (h > 23 || mi > 59) return null;
+    return { h: pad(h) + ':' + pad(mi), ap: !!ap, rx: /\b(?:a las|a la|alas|tipo)\s*\d{1,2}(?:[:.]\d{2}|\s+y\s+(?:media|cuarto))?\s*(?:am|pm|a\.\s?m\.?|p\.\s?m\.?|de la (?:tarde|noche|manana))?|\b\d{1,2}:\d{2}\s*(?:am|pm)?|\b\d{1,2}\s*(?:am|pm)\b|\bde la manana\b/ };
+  }
+  const NUMW = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, veinticinco: 25, treinta: 30, cuarenta: 40, cuarentaicinco: 45, cincuenta: 50 };
+  function relOf(n) {
+    const W = Object.keys(NUMW).join('|');
+    let m = n.match(/\b(?:en|dentro de)\s+(?:una\s+)?hora y media\b/); if (m) return { min: 90, rx: /\b(?:en|dentro de)\s+(?:una\s+)?hora y media\b/ };
+    m = n.match(/\b(?:en|dentro de)\s+media hora\b/); if (m) return { min: 30, rx: /\b(?:en|dentro de)\s+media hora\b/ };
+    m = n.match(/\b(?:en|dentro de)\s+un (rato|ratico|ratito|momento|momentico|momentito)\b/); if (m) return { min: /rat/.test(m[1]) ? 30 : 10, rx: /\b(?:en|dentro de)\s+un (?:rato|ratico|ratito|momento|momentico|momentito)\b/ };
+    const rx = new RegExp('\\b(?:en|dentro de)\\s+(\\d+|' + W + ')\\s*(minutos?|mins?|horas?|hrs?|h)\\b(\\s+y media)?');
+    m = n.match(rx); if (!m) return null;
+    const v = /^\d+$/.test(m[1]) ? +m[1] : NUMW[m[1]]; const h = /^h/.test(m[2]);
+    const min = h ? v * 60 + (m[3] ? 30 : 0) : v; if (!min || min > 60 * 24 * 7) return null;
+    return { min, rx: new RegExp(rx.source) };
+  }
+  const RX_REM = /\b(recuerdame|recordarme|recordame|acuerdame|avisame|me avisas|me recuerdas|no me dejes olvidar|ponme una alarma|pon una alarma|ponme un recordatorio|alarma|recordatorio)\b/;
+  function remAt(today, dt, tm, rel) {
+    const now = today.getTime();
+    if (rel) return now + rel.min * 60000;
+    if (!tm) return now + 15 * 60000;
+    const [hh, mi] = tm.h.split(':').map(Number); const base = dt ? dt.d : today;
+    let d = new Date(base.getFullYear(), base.getMonth(), base.getDate(), hh, mi);
+    if (!dt && d.getTime() <= now) { if (!tm.ap && hh < 12 && hh + 12 > today.getHours()) d = new Date(d.getTime() + 12 * 3600000); else d = new Date(d.getTime() + 864e5); }
+    return d.getTime();
+  }
+  const RX = {
+    tarea: /\b(recuerdame|recordarme|recordar|recordatorio|tengo que|debo|pendiente|agendame|agendar|agenda|cita|reunion|me levanto|levantarme|despertarme|alarma|no olvidar|no olvides|vence|vencimiento|renovar)\b/,
+    plan: /\b(plan|salida|salir|cine|cena|cita|paseo|viaje|almuerzo|almorzar|desayuno|desayunar|comer|bailar|concierto|playa|pelicula|caminata)\b[\s\S]*\b(con ella|con el(?=\s+(?:el|este|esta|hoy|manana|pasado|a las|en la|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\s*$)|con mi novia|con mi novio|con mi amor|juntos|los dos|nosotros)|\b(con ella|con el(?=\s+(?:el|este|esta|hoy|manana|pasado|a las|en la|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\s*$)|con mi novia|con mi novio|con mi amor)[\s\S]*\b(plan|salida|salir|cine|cena|cita|paseo|viaje|almuerzo|almorzar|desayuno|desayunar|comer|bailar|concierto|playa|pelicula|caminata)\b/,
+    ahorro: /\b(ahorre|ahorrar|ahorro|separe|guarde|aparte|meti al ahorro)\b/,
+    ingreso: /\b(me (?:llego|llegaron|pagaron|pago|consigno|consignaron|transfirio|transfirieron|entro|entraron|giraron|devolvio|devolvieron|abono|abonaron)|recibi|gane|cobre|ingreso|quincena|sueldo|salario|prima|vendi)\b/,
+    gasto: /\b(gaste|gastamos|gasto|pague|pagamos|compre|compramos|me costo|costo|valio|di|abone|le abone|abonamos)\b/
+  };
+  const VERBS = /\b(me (?:llego|llegaron|pagaron|pago|consigno|consignaron|transfirio|transfirieron|entro|entraron|giraron|devolvio|devolvieron|abono|abonaron|gaste|costo)|le abone|abone|abonamos|gaste|gastamos|gasto|pague|pagamos|compre|compramos|costo|valio|recibi|gane|cobre|ahorre|separe|guarde|aparte|meti al ahorro|ahorro de|ahorro|acabo de|acabe de|di)\b/g;
+  const LEAD_MOV = 'en|de|del|por|para|el|la|los|las|un|una|unos|unas|mi|mis|y|a|al|que|como|lo|le';
+
+  function parseOne(raw, today) {
+    const p0 = P(raw.trim()); const n = p0.n; if (!n.trim()) return null;
+    const dt = dateOf(n, today); const tm = timeOf(n);
+    if (tm && !tm.ap) { const hh = +tm.h.slice(0, 2), mi = tm.h.slice(3);
+      const pm = (hh >= 1 && hh <= 6 && !/\b(levant|despert|alarma|madrug|gym|gimnasio|correr|trotar|entrenar)/.test(n)) || (hh >= 7 && hh <= 11 && /\b(cena|cenar|noche|rumba|fiesta|cine|bailar|concierto|pelicula)\b/.test(n));
+      if (pm) tm.h = pad(hh + 12) + ':' + mi; }
+    const fecha = dt ? ymd(dt.d) : ymd(today);
+    const clean = (p, rxs, lead) => { let q = p; for (const r of rxs) if (r) q = cut(q, r); return cap1(tidy(q, lead)); };
+    if (RX.plan.test(n)) {
+      const texto = clean(p0, [/\b(?:con ella|con el(?=\s+(?:el|este|esta|hoy|manana|pasado|a las|en la|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\s*$)|con mi novia|con mi novio|juntos|los dos|nosotros|con mi amor)\b/, /\b(?:quiero|vamos a|hagamos|hacer|tenemos|un|una)\b/, tm && tm.rx, /\bde la (?:manana|tarde|noche)\b/, dt && dt.rx], 'de|a|el|la|para|y|un|una');
+      return { kind: 'plan', texto: texto || 'Plan juntos', fecha: dt ? ymd(dt.d) : '', hora: tm ? tm.h : '' };
+    }
+    const am0 = amountOf(n);
+    const RXD_YO = /\b(le debo|les debo|debo|me presto|me prestaron|quede debiendo|le quede debiendo|estoy debiendo|le estoy debiendo)\b/;
+    const RXD_EL = /\b(me debe|me deben|le preste|les preste|le fie|le preste plata)\b/;
+    if (am0 && !/\bpagar/.test(n) && (RXD_EL.test(n) || RXD_YO.test(n))) {
+      const dir = RXD_EL.test(n) ? 'meDeben' : 'debo';
+      const first = P(raw.split(/[,;]|\s+(?:y\s+)?(?:se lo|se la|le pago|me paga|lo pago|para el|hasta el|antes del?)\s/)[0]);
+      let quien = clean(first, [am0.rx, RXD_YO, RXD_EL, dt && dt.rx, tm && tm.rx, /\b(?:hoy|ayer|plata|dinero|prestad[oa]s?)\b/], 'a|al|a la|le|les|de|del|el|la|los|las|mi|me|que|y|un|una|unos|en');
+      const qc = n.match(/\bcuotas? de\s+(.+)$/); const cu = qc ? amountOf(qc[1]) : null;
+      if (cu) quien = cap1(tidy(cut(P(quien.toLowerCase()), /\bcuotas? de\b.*$/), 'a|al|de|del|el|la|y|en'));
+      return { kind: 'deuda', dir, quien: quien.slice(0, 40), valor: am0.v, fecha: dt && !/\b(ayer|antier)\b/.test(n) ? ymd(dt.d) : '', cuota: cu && cu.v !== am0.v ? cu.v : '' };
+    }
+    const RXP = /\b(pagar|pagarle|pagarles|toca pagar|hay que pagar|tengo que pagar|debo pagar|cuota de|pago de la cuota)\b/;
+    if (RXP.test(n) && !/\b(pague|pagamos|ya pague)\b/.test(n) && (dt || am0 || /\b(cada mes|mensual)/.test(n))) {
+      const repetir = /\b(cada mes|mensual|mensualmente|todos los meses)\b/.test(n);
+      let nombre = clean(p0, [am0 && am0.rx, /\b(?:recuerdame|recordarme|recordar|recordatorio(?:\s+de)?|tengo que|debo|hay que|toca|no olvidar|no olvides|agendar|agenda)\b/, /\bpagar(?:le|les)?\b/, dt && dt.rx, tm && tm.rx, /\b(?:cada mes|mensual(?:mente)?|todos los meses)\b/, /\bde la (?:manana|tarde|noche)\b/, /\b(?:hoy|manana|pasado manana)\b/], 'a|al|el|la|los|las|de|del|mi|mis|y|un|una|que');
+      let cat = 'Otros'; for (const k in CATS) if (CATS[k].test(n)) { cat = k; break; }
+      return { kind: 'pago', nombre: (nombre || 'Pago').slice(0, 50), valor: am0 ? am0.v : '', fecha: dt ? ymd(dt.d) : '', hora: tm ? tm.h : '', repetir, cat };
+    }
+    const rel = relOf(n);
+    if ((RX_REM.test(n) && (rel || tm || dt || /\b(ahorita|ahoritica|ya mismo|ahora|ahorita mismo|en un rato)\b/.test(n))) || (rel && !/\b(entrene|camine|corri|trote|gaste|pague|compre|estudie|lei|dormi)\b/.test(n) && !amountOf(n))) {
+      let texto = clean(p0, [RX_REM, rel && rel.rx, tm && tm.rx, dt && dt.rx, /\bde la (?:manana|tarde|noche)\b/, /\b(?:ahorita mismo|ahoritica|ahorita|ya mismo|ahora)\b/, /\b(?:hoy|manana|pasado manana)\b/, /\b(?:tengo que|debo|hay que|toca)\b/], 'que|de|a|el|la|para|y|lo|me|una|un|por favor|porfa');
+      texto = texto.replace(/\b(?:por favor|porfa|porfis)\b/gi, '').replace(/\s+([,.;:])/g, '$1').replace(/[,.;:\s]+$/, '').replace(/\s{2,}/g, ' ').trim();
+      if (!texto && /alarma/.test(n)) texto = 'Alarma';
+      const dia = !rel && !tm && dt && ymd(dt.d) !== ymd(today); let at = dia ? new Date(dt.d.getFullYear(), dt.d.getMonth(), dt.d.getDate(), 9, 0).getTime() : remAt(today, dt, tm, rel);
+      if (at <= today.getTime()) at = today.getTime() + 15 * 60000;
+      return { kind: 'rem', texto: cap1(texto) || 'Recordatorio', at, auto: !rel && !tm && !dia, dia };
+    }
+    if (RX.tarea.test(n) && !(RX.gasto.test(n) && amountOf(n))) {
+      let texto = clean(p0, [/\b(?:recuerdame|recordarme|recordar|recordatorio(?:\s+(?:de|para))?|tengo que|debo|pendiente(?:\s+de)?|agendame|agendar|agenda|no olvidar|no olvides|ponme una alarma(?: para)?|pon una alarma(?: para)?|alarma(?: para)?|vence|se vence|vencimiento(?: de(?:l)?)?)\b/, tm && tm.rx, /\bde la (?:manana|tarde|noche)\b/, dt && dt.rx, /\b(?:ahorita mismo|ahoritica|ahorita|ya mismo)\b/], 'que|de|a|el|la|para|y|lo|tengo|una|un');
+      texto = texto.replace(/^(?:me levanto|levantarme|despertarme|me despierto)\b/i, 'Levantarme');
+      if (!texto && /levant|despert/.test(n)) texto = 'Levantarme';
+      if (!texto && /alarma/.test(n)) texto = 'Alarma';
+      return { kind: 'task', texto: texto || cap1(raw.trim()), fecha: dt ? ymd(dt.d) : (tm ? ymd(today) : ''), hora: tm ? tm.h : '' };
+    }
+    const am = amountOf(n);
+    if (am) {
+      let tipo = RX.ahorro.test(n) ? 'Ahorro' : RX.ingreso.test(n) && !RX.gasto.test(n) ? 'Ingreso' : 'Gasto';
+      let medio = ''; for (const [r, v] of MEDIOS) if (r.test(n)) { medio = v; break; }
+      const compartido = new RegExp(RX_SHARED.source).test(n);
+      let cat = 'Otros';
+      if (tipo === 'Gasto') { for (const k in CATS) if (CATS[k].test(n)) { cat = k; break; } }
+      else if (tipo === 'Ingreso') { cat = 'Otros ingresos'; for (const [r, v] of CAT_ING) if (r.test(n)) { cat = v; break; } }
+      else cat = 'Ahorro';
+      let concepto = clean(p0, [am.rx, VERBS, RX_MEDIO, RX_SHARED, /\bpesos\b|\bcop\b/, dt && dt.rx, /\b(?:hoy|ayer|antier)\b/], LEAD_MOV);
+      if (!concepto || /^\d+$/.test(concepto)) concepto = tipo === 'Gasto' ? cat : tipo === 'Ahorro' ? 'Ahorro' : 'Ingreso';
+      return { kind: 'mov', abono: /\babon/.test(n), tipo, valor: am.v, concepto: concepto.slice(0, 60), cat, bolsillo: tipo === 'Ahorro' ? 'Ahorro' : tipo === 'Ingreso' ? '' : BOLSILLO[cat] || 'Libre', medio, fecha, compartido };
+    }
+    const PAST = /\b(entrene|fui|hice|corri|trote|nade|camine|tome|me tome|jugue|monte|termine|sali)\b/;
+    const ACT = /^(?:(?:hoy|manana|pasado manana|el \w+|este \w+)\s+)?(?:a las \d{1,2}\s+)?(llamar|comprar|llevar|pagar|recoger|enviar|mandar|hacer|ir|sacar|lavar|limpiar|revisar|terminar|cocinar|organizar|cancelar|devolver|entregar|imprimir|buscar|arreglar|estudiar|leer|escribir|visitar|preparar|reservar|cambiar|pedir|tramitar|sacar)\b/;
+    const taskOf = () => { let texto = clean(p0, [dt && dt.rx, tm && tm.rx, /\bde la (?:manana|tarde|noche)\b/, /\b(?:hoy|manana|pasado manana)\b/], 'a|el|la|de|para'); return { kind: 'task', texto: texto || cap1(raw.trim()), fecha: dt ? ymd(dt.d) : (tm ? ymd(today) : ''), hora: tm ? tm.h : '' }; };
+    if ((tm || (dt && !/\b(ayer|antier|anteayer)\b/.test(n))) && !PAST.test(n) && /\b(gym|gimnasio|entrenar|correr|trotar|nadar|rutina|pierna|pecho)\b/.test(n)) return taskOf();
+    const h = {};
+    let m = n.match(/(\d+)\s*vasos?/); if (m && /agua|vaso/.test(n)) h.agua = +m[1]; else if (/\b(tome|me tome)\b.*\bagua\b/.test(n)) h.agua = 1;
+    m = n.match(/(\d[\d.]*)\s*pasos\b/); if (m) h.pasos = parseInt(m[1].replace(/\./g, ''), 10);
+    m = n.match(/(\d+(?:[.,]\d+)?)\s*(?:km|kilometros)\b/); if (m) h.km = parseFloat(m[1].replace(',', '.'));
+    if (/\b(entrene|entreno|fui al gym|fui al gimnasio|hice ejercicio|gimnasio|gym|corri|trote|nade|monte bici|jugue futbol|hice pierna|hice pecho|hice brazo|rutina)\b/.test(n)) h.entreno = true;
+    m = n.match(/(\d+)\s*(?:min|minutos)\b/); if (m && (h.entreno || /camin|corr|trot|nad|bici/.test(n))) h.min = +m[1];
+    if (Object.keys(h).length) { h.kind = 'habit'; h.fecha = fecha; return h; }
+    if (ACT.test(n) || tm || (dt && !/\b(ayer|antier|anteayer)\b/.test(n) && !/^\s*(hoy)\b/.test(n))) return taskOf();
+    return { kind: 'unknown', texto: cap1(raw.trim()), fecha };
+  }
+  const SPLIT = /\.(?=\s|$)|[;\n]+|\s+y\s+(?=(?:manana|hoy|ayer|recuerdame|avisame|recordarme|gaste|pague|compre|me llego|me llegaron|recibi|tome|camine|entrene|ahorre|separe|tengo que|debo)\b)|,\s*(?=(?:manana|hoy|ayer|recuerdame|avisame|recordarme|gaste|pague|compre|me llego|recibi|tome|camine|entrene|ahorre|separe|tengo que)\b)/g;
+  const RX_YAMT = new RegExp('\\s+y\\s+(?=(?:\\$\\s*)?\\d[\\d.,]*\\s*(?:mil|lucas?|k|millones|millon|pesos)?\\b|(?:' + NWK + ')(?:\\s+\\w+)?\\s+(?:mil|lucas?|millones|millon)\\b)');
+  function splitAmounts(part) {
+    const n0 = P(part).n; if (!amountOf(n0) || RX.tarea.test(n0) || RX.plan.test(n0)) return [part];
+    const mm = n0.match(RX_MILL); if (mm && /\sy\s/.test(mm[0])) return [part];
+    const out = []; let rest = part, guard = 0;
+    while (guard++ < 6) { const nn = P(rest).n; const m = nn.match(RX_YAMT); if (!m) break;
+      const right = rest.slice(m.index + m[0].length); if (!amountOf(P(right).n)) break;
+      out.push(rest.slice(0, m.index)); rest = right; }
+    out.push(rest); if (out.length === 1) return out;
+    const verb = (P(out[0]).n.match(VERBS) || [''])[0]; VERBS.lastIndex = 0;
+    return out.map((x, i) => i && verb && !P(x).n.match(VERBS) ? (VERBS.lastIndex = 0, verb + ' ' + x) : (VERBS.lastIndex = 0, x));
+  }
+  function parse(raw, today = new Date()) {
+    raw = String(raw).replace(/\b([ap])\.\s?m\.?/gi, '$1m');
+    const p = P(raw); const parts = []; let last = 0, m; const r = new RegExp(SPLIT.source, 'g');
+    while ((m = r.exec(p.n))) { parts.push(p.o.slice(last, m.index)); last = m.index + m[0].length; }
+    parts.push(p.o.slice(last));
+    return parts.map(s => s.trim()).filter(s => s.length > 1).flatMap(splitAmounts).map(s => s.trim()).filter(s => s.length > 1).map(s => parseOne(s, today)).filter(Boolean);
+  }
+
+  // ---------- Statistics ----------
+  const monthOf = s => s.slice(0, 7);
+  const prevMonth = mk => { const [y, m] = mk.split('-').map(Number); const d = new Date(y, m - 2, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+  const weekStart = d => addDays(d, -((d.getDay() + 6) % 7));
+  function sums(movs, mk, uptoDay) {
+    const r = { ing: 0, gas: 0, aho: 0, cat: {}, bol: { Fijos: 0, Libre: 0, Ahorro: 0 } };
+    for (const x of movs) { if (monthOf(x.fecha) !== mk) continue; if (uptoDay && +x.fecha.slice(8) > uptoDay) continue;
+      const v = +x.valor || 0;
+      if (x.tipo === 'Ingreso') r.ing += v; else if (x.tipo === 'Ahorro') { r.aho += v; r.bol.Ahorro += v; }
+      else { r.gas += v; r.cat[x.cat] = (r.cat[x.cat] || 0) + v; const b = x.bolsillo || BOLSILLO[x.cat] || 'Libre'; r.bol[b] = (r.bol[b] || 0) + v; } }
+    return r;
+  }
+  function budget(app, movs, today) {
+    const mk = monthOf(ymd(today)); const s = sums(movs, mk);
+    const ref = Math.max(s.ing, +app.ingresoMensual || 0);
+    const dim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    const libreMes = ref * (app.plan.libre / 100);
+    const semanal = libreMes * 7 / dim;
+    const ws = ymd(weekStart(today)); const te = ymd(today);
+    let libreSemana = 0; for (const x of movs) if (x.tipo === 'Gasto' && (x.bolsillo || BOLSILLO[x.cat]) === 'Libre' && x.fecha >= ws && x.fecha <= te) libreSemana += +x.valor || 0;
+    let hoy = 0; for (const x of movs) if (x.tipo === 'Gasto' && x.fecha === te) hoy += +x.valor || 0;
+    const prev = sums(movs, prevMonth(mk), today.getDate());
+    return { s, ref, libreMes, semanal, libreSemana, dispSemana: semanal - libreSemana, hoy, prevGas: prev.gas,
+      meta: { Fijos: ref * app.plan.fijos / 100, Libre: libreMes, Ahorro: ref * app.plan.ahorro / 100 } };
+  }
+  function daily(movs, today, n) { const out = []; for (let i = n - 1; i >= 0; i--) { const d = ymd(addDays(today, -i)); let v = 0; for (const x of movs) if (x.tipo === 'Gasto' && x.fecha === d) v += +x.valor || 0; out.push({ d, v }); } return out; }
+  function streak(habits, today, ok) { let k = 0; for (let i = 0; i < 400; i++) { const h = habits[ymd(addDays(today, -i))]; if (h && ok(h)) k++; else if (i === 0) continue; else break; } return k; }
+  function nextDue(f, today) { const day = Math.min(+f.dia || 1, 28 + 3); let d = new Date(today.getFullYear(), today.getMonth(), day); if (d.getMonth() !== today.getMonth()) d = new Date(today.getFullYear(), today.getMonth() + 1, 0); return d; }
+  function suggestions(st, today) {
+    const out = []; const t = ymd(today); const mk = monthOf(t); const app = st.app; const b = budget(app, st.movs, today);
+    for (const f of app.fijos || []) { if ((f.pagado || {})[mk]) continue; const d = nextDue(f, today); const days = Math.round((d - fromYmd(t)) / 864e5);
+      if (days < 0) out.push({ p: 0, c: 'coral', tx: f.nombre + ' venció el ' + d.getDate() + ': ' + money(f.valor), act: 'paidFijo', id: f.id, btn: 'Ya pagué' });
+      else if (days <= 3) out.push({ p: 1, c: 'ambar', tx: f.nombre + (days === 0 ? ' vence hoy' : days === 1 ? ' vence mañana' : ' vence en ' + days + ' días') + ': ' + money(f.valor), act: 'paidFijo', id: f.id, btn: 'Ya pagué' }); }
+    const dd = today.getDate(); const dim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    if ((dd === 15 || dd === 16 || dd === dim || dd === 1) && b.s.aho < b.meta.Ahorro) out.push({ p: 2, c: 'menta', tx: 'Día de quincena: separa ' + money(Math.max(0, (b.meta.Ahorro - b.s.aho) / (dd <= 16 && dd !== 1 ? 2 : 1))) + ' para tu ahorro antes de gastar.', act: 'goPlata', btn: 'Ver plan' });
+    if (b.semanal > 0 && b.libreSemana > b.semanal * 0.8) out.push({ p: 3, c: 'coral', tx: b.libreSemana > b.semanal ? 'Te pasaste ' + money(b.libreSemana - b.semanal) + ' del gasto libre de la semana.' : 'Llevas el ' + Math.round(b.libreSemana / b.semanal * 100) + ' % del gasto libre de la semana.', act: 'goPlata', btn: 'Ver' });
+    const pend = (app.tasks || []).filter(x => !x.hecho && x.fecha && x.fecha <= t);
+    if (pend.length) out.push({ p: 4, c: 'cielo', tx: pend.length === 1 ? 'Pendiente: ' + pend[0].texto : 'Tienes ' + pend.length + ' pendientes para hoy.', act: 'goAgenda', btn: 'Ver' });
+    const h = (app.habits || {})[t] || {};
+    if (today.getHours() >= 15 && (h.agua || 0) < (app.aguaMeta || 8) / 2) out.push({ p: 5, c: 'cielo', tx: 'Vas en ' + (h.agua || 0) + ' de ' + (app.aguaMeta || 8) + ' vasos de agua hoy.', act: 'addAgua', btn: '+1 vaso' });
+    if (today.getDay() === 0) out.push({ p: 6, c: 'lila', tx: 'Es domingo: revisa tu semana en 5 minutos.', act: 'review', btn: 'Revisar' });
+    if (b.prevGas > 0 && b.s.gas > b.prevGas * 1.15) out.push({ p: 7, c: 'ambar', tx: 'Este mes llevas ' + Math.round((b.s.gas / b.prevGas - 1) * 100) + ' % más gasto que el mes pasado a esta fecha.', act: 'goPlata', btn: 'Ver' });
+    return out.sort((a, z) => a.p - z.p).slice(0, 3);
+  }
+  function review(st, today) {
+    const app = st.app; const days = []; for (let i = 6; i >= 0; i--) days.push(ymd(addDays(today, -i)));
+    const H = days.map(d => (app.habits || {})[d] || {});
+    const agua = H.reduce((a, h) => a + (h.agua || 0), 0) / 7; const pasos = H.reduce((a, h) => a + (h.pasos || 0), 0) / 7; const ent = H.filter(h => h.entreno).length;
+    const tks = (app.tasks || []).filter(x => x.fecha && x.fecha >= days[0] && x.fecha <= days[6]); const hechas = tks.filter(x => x.hecho).length;
+    const b = budget(app, st.movs, today); const tips = [];
+    const am = app.aguaMeta || 8, pm = app.pasosMeta || 10000;
+    if (agua >= am * 0.9) tips.push({ tx: 'Cumpliste el agua casi todos los días. ¿Subir la meta a ' + (am + 1) + ' vasos?', act: 'setAgua', v: am + 1 });
+    else if (agua < am * 0.5 && am > 4) tips.push({ tx: 'El agua va por debajo de la mitad. ¿Bajar la meta a ' + (am - 2) + ' vasos para arrancar?', act: 'setAgua', v: am - 2 });
+    if (pasos >= pm * 0.9) tips.push({ tx: 'Pasos casi siempre cumplidos. ¿Subir a ' + Math.round(pm * 1.1 / 500) * 500 + '?', act: 'setPasos', v: Math.round(pm * 1.1 / 500) * 500 });
+    else if (pasos > 0 && pasos < pm * 0.5) tips.push({ tx: '¿Bajar la meta de pasos a ' + Math.max(2000, Math.round(pm * 0.7 / 500) * 500) + ' y subirla poco a poco?', act: 'setPasos', v: Math.max(2000, Math.round(pm * 0.7 / 500) * 500) });
+    if (tks.length >= 4 && hechas / tks.length < 0.5) tips.push({ tx: 'Cumpliste menos de la mitad de las tareas. Prueba con máximo 3 por día.' });
+    if (b.libreSemana > b.semanal && b.semanal > 0) tips.push({ tx: 'El gasto libre se pasó esta semana. Revisa la categoría que más subió.' });
+    return { agua, pasos, ent, tks: tks.length, hechas, gastoSemana: b.libreSemana, semanal: b.semanal, tips };
+  }
+  const when = (raw, today) => { const n = norm(String(raw)); const dt = dateOf(n, today); const tm = timeOf(n); return { fecha: dt ? ymd(dt.d) : '', hora: tm ? tm.h : '' }; };
+  const firstNum = raw => { const m = norm(String(raw)).match(/(\d+(?:[.,]\d+)?)/); return m ? parseFloat(m[1].replace(',', '.')) : null; };
+  const catGuess = t => { const n = norm(t || ''); for (const k in CATS) if (CATS[k].test(n)) return k; return 'Otros'; };
+  return { catGuess, when, firstNum, parse, parseOne, money, ymd, fromYmd, addDays, longDate, shortDate, norm, sums, budget, daily, streak, suggestions, review, nextDue, monthOf, prevMonth, weekStart, BOLSILLO, MESES };
+})();
