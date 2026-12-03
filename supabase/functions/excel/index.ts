@@ -1,4 +1,4 @@
-// Daily use app SD · "Mi hoja": genera el Excel al momento con los datos de la persona.
+// Daily App · "Mi hoja": genera el Excel al momento con los datos de la persona.
 // El enlace lleva una firma que vence en 1 hora (la app lo renueva sola).
 // ?s=<firma>            → Mi economía (todo lo de la persona)
 // ?t=pareja&s=<firma>   → Economía de pareja (gastos «de los dos» de ambos)

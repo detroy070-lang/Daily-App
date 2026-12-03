@@ -6,7 +6,7 @@ const L = (() => {
   const strip1 = ch => { const n = ch.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return n.length === 1 ? n : ch.toLowerCase().slice(0, 1) || ch; };
   const norm = s => s.split('').map(strip1).join('');
   const NF = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
-  const money = n => NF.format(Math.round(n || 0)).replace(/ /g, ' ');
+  const money = n => NF.format(Math.round(n || 0)).replace(/\s/g, '\u00a0');
   const cap1 = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const DIAS = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];

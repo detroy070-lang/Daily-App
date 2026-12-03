@@ -1,6 +1,6 @@
 // Service worker: la app abre aunque no haya señal (los datos se sincronizan al volver).
-const C = 'sd-v3';
-const SHELL = ['/', '/index.html', '/version.js', '/config.js', '/vendor/supabase.js', '/sd-cloud.js', '/logic.js', '/app.js', '/manifest.webmanifest', '/icons/apple-touch-icon.png'];
+const C = 'da-v4';
+const SHELL = ['/', '/index.html', '/version.js', '/config.js', '/vendor/supabase.js', '/sd-cloud.js', '/logic.js', '/app.js', '/manifest.webmanifest', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/logo-96.png', '/icons/favicon-48.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

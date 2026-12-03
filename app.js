@@ -78,6 +78,9 @@ const T = () => L.ymd(today());
 const uidGen = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const merge = x => { const o = Object.assign(DEF(), x || {}); const d = DEF(); for (const k of ['plan', 'topes', 'msg', 'sheet']) o[k] = Object.assign(d[k], o[k]); return o; };
 const ICON = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17.2v.1"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
   bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   mov: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>', plata: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14h2"/>',
   agenda: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', nos: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
@@ -144,7 +147,7 @@ async function init() {
   appRef.onSnapshot(snap => { if (snap.exists) { const j = JSON.stringify(snap.data()); if (!appSaver.pending() && j !== S.appSeen) { S.appSeen = j; S.app = merge(snap.data()); } } else if (!snap.metadata.fromCache) maybeOwner();
     if (!snap.metadata.fromCache) mark('app'); render(); }, e => { dbErr(e); mark('app'); });
   DB.doc('data/users/' + S.uid + '/log').onSnapshot(snap => { if (snap.exists && !logSaver.pending()) S.log = (snap.data().items || []).slice(); if (!snap.metadata.fromCache) mark('log'); }, () => mark('log'));
-  col('movs').orderBy('fecha', 'desc').limit(1000).onSnapshot(q => { S.movs = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (!q.metadata.fromCache) mark('movs'); render(); }, e => { dbErr(e); mark('movs'); });
+  col('movs').orderBy('fecha', 'desc').limit(3000).onSnapshot(q => { S.movs = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (!q.metadata.fromCache) mark('movs'); render(); }, e => { dbErr(e); mark('movs'); });
   col('recs').limit(2000).onSnapshot(q => { S._recsPriv = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); recomputeRecs(); if (!q.metadata.fromCache) mark('recs'); render(); }, e => { dbErr(e); mark('recs'); });
   col('rem').limit(1000).onSnapshot(q => { S.rems = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); render(); }, () => {});
   DB.collection('pareja').onSnapshot(q => { S.shared = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); recomputeRecs(); resolveNames(); if (!q.metadata.fromCache) mark('pareja'); render(); }, () => mark('pareja'));
@@ -152,13 +155,13 @@ async function init() {
 async function maybeOwner() { try { if (USER && await USER.isOwner() && !S.app.sheet.id) { S.app.sheet.id = OWNER_SHEET; S.app.sheet.on = true; saveApp(); render(); } } catch (e) {} }
 async function resolveNames() { if (!USER || !USER.profiles) return; const ids = [...new Set(S.shared.map(x => x.by).filter(Boolean))].filter(i => !(i in S.names)); if (!ids.length) return;
   try { const ps = await USER.profiles(ids); for (const i of ids) S.names[i] = (ps[i] && ps[i].name) || ''; render(); } catch (e) {} }
-function ready() { if (S.loaded) return; S.loaded = true; setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o dicta aquí…'; applyTheme();
+function ready() { if (S.loaded) return; S.loaded = true; setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o toca 🎙 para hablar'; applyTheme();
   if (!S.app.spaces) { const used = S.movs.length + S.app.tasks.length; if (used) { S.app.spaces = ['plata', 'agenda', 'movimiento', 'nosotros'].map(t => ({ id: t, tpl: t, on: true })); saveApp(); } }
   render(); if (!S.app.spaces) onboardSheet(); }
 
 /* ================= Theme ================= */
 function applyTheme() { let t = S.app.theme; if (t === 'auto') { const vt = document.documentElement.dataset.theme; t = vt === 'light' ? 'niebla' : vt === 'dark' ? 'noche' : (matchMedia('(prefers-color-scheme: light)').matches ? 'niebla' : 'noche'); }
-  document.documentElement.setAttribute('data-t', t);
+  document.documentElement.setAttribute('data-t', t); const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', { noche: '#07080C', grafito: '#1C1D22', niebla: '#EDF0F5', arena: '#F4EEE6' }[t] || '#07080C');
   const c = { noche: [['coral', -120, -100], ['cielo', 180, 160], ['menta', -80, 560]], grafito: [['cielo', -120, -100], ['lila', 200, 300], ['menta', -80, 600]], niebla: [['cielo', -120, -100], ['coral', 200, 220], ['menta', -60, 580]], arena: [['ambar', -120, -100], ['coral', 200, 260], ['menta', -60, 600]] }[t];
   $('#orbs').innerHTML = c.map(([k, x, y]) => '<span style="left:' + x + 'px;top:' + y + 'px;background:radial-gradient(circle,rgba(var(--' + k + '),var(--orb)) 0%,rgba(var(--' + k + '),0) 70%)"></span>').join(''); }
 try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme); } catch (e) {}
@@ -264,11 +267,11 @@ const verse = () => VERSOS[dayIdx() % VERSOS.length];
 function vHome() {
   const t = T(), d = today(), sug = allSuggestions(), sps = spaces().filter(x => x.on !== false).slice(0, HOME_SP);
   const v = verse(), pasoOk = !!hab(t).paso, seen = S.app.msg.visto === t;
-  return '<div class="top"><button class="ib g" data-a="openSettings" aria-label="Menú y ajustes">' + ic('menu') + '</button><button class="av" data-a="goDatos" aria-label="Mis datos y perfil"><span>' + esc((myFirst() || 'D').charAt(0).toUpperCase()) + '</span></button></div>' +
+  return '<div class="top"><button class="ib g" data-a="openSettings" aria-label="Menú y ajustes">' + ic('menu') + '</button><span style="display:flex;align-items:center;gap:10px"><a class="ib g" href="#ayuda" aria-label="Cómo usar Daily App">' + ic('help') + '</a><button class="av" data-a="goDatos" aria-label="Mis datos y perfil"><span>' + esc((myFirst() || 'D').charAt(0).toUpperCase()) + '</span></button></span></div>' +
   '<div style="margin:16px 4px 0"><div class="eb">' + esc(L.longDate(d)) + '</div><h1 style="font-size:28px">' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1></div>' + noticeBar() +
   (S.app.msg.on ? '<button class="hoy g" data-a="openMsg" style="margin-top:14px" aria-label="Abrir la palabra del día"><span class="mini ambar">' + ic('sun') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Palabra del día' + (pasoOk ? ' · paso hecho' : '') + '</span><span style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(v[1]) + ' · ' + esc(v[0]) + '</span></span>' + (seen ? '' : '<span class="dot"></span>') + '</button>' : '') +
   (sug.length ? '<button class="hoy g" data-a="openSug" style="margin-top:10px"><span class="mini ' + sug[0].c + '">' + ic('chev') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Hoy' + (sug.length > 1 ? ' · ' + sug.length + ' cosas' : '') + '</span><span style="display:block;font-weight:600">' + esc(sug[0].tx) + '</span></span></button>' : '') +
-  remRow() +
+  remRow() + firstRows() +
   (sps.length ? '<div class="grid2" style="margin-top:14px">' + sps.map(tileOf).join('') + '</div>' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
   '<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap">' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">' + ic('plus') + 'Espacio</button>' : '') + (S.mode === 'db' && window.SD_CLOUD ? sheetBtn('user', 'Mi hoja') : '') + '<button class="btn gl sm" data-a="goDatos">' + ic('db') + 'Mis datos</button>' + (S.mode === 'db' ? '<button class="btn gl sm" data-a="feedbackSheet">' + ic('edit') + 'Opinar</button>' : '') + '</div>' +
   (S.movs.length + S.app.tasks.length + S.recs.length === 0 ? '<p class="note" style="text-align:center;margin-top:16px">Escribe o dicta abajo. Ej.: «gasté 12 mil en empanadas», «recuérdame pagar internet el 10», «comprar leche».</p>' : '');
@@ -345,6 +348,62 @@ function vMov() {
   '<p class="note">Los pasos se escriben a mano en este prototipo; en la app de iPhone llegarán solos desde Salud.</p>';
 }
 
+/* ================= Instalar y ayuda ================= */
+let INSTALL_EVT = null;
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVT = e; if (S.loaded) render(); });
+addEventListener('appinstalled', () => { INSTALL_EVT = null; lsSet('da-inst', '1'); if (S.loaded) render(); toast('Listo: Daily App quedó en tu pantalla de inicio'); });
+const installed = () => isStandalone() || lsGet('da-inst') === '1';
+function firstRows() { let h = '';
+  if (!S.app.helpSeen) h += '<a class="hoy g" href="#ayuda" style="margin-top:10px;text-decoration:none"><span class="mini lila">' + ic('help') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">¿Primera vez?</span><span style="display:block;font-weight:600">Aprende a usar Daily App en 2 minutos</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></a>';
+  if (!installed() && lsGet('da-inst-no') !== '1') h += '<button class="hoy g" data-a="installSheet" style="margin-top:10px"><span class="mini cielo">' + ic('phone') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Tenla como app</span><span style="display:block;font-weight:600">Instala Daily App en tu pantalla de inicio</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></button>';
+  return h; }
+function installSheet() {
+  if (INSTALL_EVT) { const ev = INSTALL_EVT; ev.prompt(); ev.userChoice.then(r => { if (r && r.outcome === 'accepted') { INSTALL_EVT = null; lsSet('da-inst', '1'); render(); } }).catch(() => {}); return; }
+  const ios = isIOS(), ua = navigator.userAgent, samsung = /SamsungBrowser/.test(ua), android = /Android/.test(ua);
+  const steps = installed() ? ['Ya la tienes instalada en este celular. Ábrela desde el ícono de Daily App.']
+    : ios ? ['Toca <b>Compartir</b> (el cuadrito con la flecha hacia arriba ⬆︎). En Safari está abajo en el centro; en Chrome, arriba a la derecha.', 'Baja y toca <b>«Agregar a pantalla de inicio»</b>. Si no aparece, toca «Editar acciones» y agrégalo.', 'Toca <b>«Agregar»</b>.', 'Abre Daily App desde el ícono nuevo e inicia sesión una vez. Desde ahí también funcionan los avisos.']
+    : samsung ? ['Toca el menú <b>≡</b> abajo a la derecha.', 'Toca <b>«Agregar página a» › «Pantalla de inicio»</b>.', 'Abre Daily App desde el ícono nuevo e inicia sesión una vez.']
+    : android ? ['Toca el menú <b>⋮</b> arriba a la derecha de Chrome.', 'Toca <b>«Instalar app»</b> o <b>«Agregar a la pantalla principal»</b>.', 'Confirma con «Instalar». Ábrela desde el ícono e inicia sesión una vez.']
+    : ['En la barra de direcciones toca el ícono de instalar (una pantalla con flecha) o el menú del navegador › «Instalar Daily App».', 'Ábrela desde el ícono e inicia sesión una vez.'];
+  openSheet(sheetHead('Instalar Daily App', 'Queda como ícono en tu pantalla de inicio') +
+    '<div class="g card" style="margin-top:14px;display:flex;gap:14px;align-items:center"><img src="/icons/logo-96.png" width="56" height="56" alt="" style="border-radius:16px"><div><b>Daily App</b><div class="sub">Se abre a pantalla completa, sin barra del navegador, y te puede mandar avisos.</div></div></div>' +
+    '<ol class="g card" style="margin:12px 0 0;padding:16px 16px 16px 36px;line-height:1.6;font-size:15px">' + steps.map(x => '<li style="margin-bottom:6px">' + x + '</li>').join('') + '</ol>' +
+    '<h2>Invita a alguien</h2><div class="g card"><p style="margin:0 0 10px;font-size:14px">Mándale el enlace: crea su cuenta con su correo y sus datos quedan solo para esa persona.</p><button class="btn gl" style="width:100%" data-a="shareApp">Compartir Daily App</button></div>' +
+    '<div style="display:flex;gap:8px;margin-top:16px"><button class="btn gl" style="flex:1" data-a="installNo">Ahora no</button><button class="btn pri" style="flex:1" data-a="closeSheet">Entendido</button></div>'); }
+async function shareApp() { const url = location.origin; const tx = 'Te invito a Daily App: tu día, tu plata y tus planes en un solo lugar. Ábrelo, crea tu cuenta y agrégalo a tu pantalla de inicio.';
+  try { if (navigator.share) { await navigator.share({ title: 'Daily App', text: tx, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(tx + ' ' + url); toast('Enlace copiado: pégalo en WhatsApp'); } catch (e) { toast(url); } }
+
+const tryBtn = t => '<button type="button" data-a="tryPhrase" data-v="' + esc(t) + '">«' + esc(t) + '»</button>';
+const helpSec = (title, sub, body, c, open) => '<details class="g card" style="margin-top:12px"' + (open ? ' open' : '') + '><summary><span class="mini ' + c + '" aria-hidden="true">' + ic({ lila: 'help', menta: 'mic', ambar: 'plata', cielo: 'agenda', coral: 'heart' }[c] || 'help') + '</span><span style="flex:1;min-width:0"><strong style="display:block">' + title + '</strong>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</span></summary><div style="margin-top:12px;font-size:15px;line-height:1.55">' + body + '</div></details>';
+function vAyuda() {
+  if (!S.app.helpSeen) { S.app.helpSeen = true; saveApp(); }
+  const P = (t) => '<p style="margin:0 0 10px">' + t + '</p>';
+  return header('Cómo usar Daily App', 'Guía rápida', 'lila') +
+  '<div class="g card lila tint" style="margin-top:14px"><div style="display:flex;gap:12px;align-items:center"><img src="/icons/logo-96.png" width="52" height="52" alt="" style="border-radius:15px"><div><b style="font-size:18px">Dile las cosas como se las dirías a alguien</b><div class="sub">Daily App entiende, arma la tarjeta y tú solo confirmas.</div></div></div>' +
+  '<ol style="margin:14px 0 0;padding-left:20px;line-height:1.6"><li>Escribe o toca el <b>micrófono</b> en la barra de abajo.</li><li>Revisa la tarjeta que aparece (puedes corregir).</li><li>Toca <b>Guardar</b>. Si te equivocas, toca <b>Deshacer</b>.</li></ol>' +
+  '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn pri" style="flex:1 1 140px" data-a="tryPhrase" data-v="gasté 10K en almuerzo">Probar un ejemplo</button><button class="btn gl" style="flex:1 1 140px" data-a="vHelp">' + ic('mic') + 'Cómo hablarle</button></div></div>' +
+  '<h2>Qué le puedes decir</h2><p class="sub" style="margin:-4px 4px 4px">Toca una frase para probarla. Siempre te muestra la tarjeta antes de guardar.</p>' +
+  helpSec('Plata', 'Gastos, ingresos, pagos y deudas', '<div class="helpq">' + ['gasté 10K en almuerzo', 'me pagaron 2 palos', 'ahorré 100 mil', 'tengo que pagar el arriendo 900 mil el 5 cada mes', 'le debo 200 mil a mi mamá, se lo pago el 30', 'pagué 60 mil del mercado, mitad y mitad'].map(tryBtn).join('') + '</div>', 'ambar', true) +
+  helpSec('Recordatorios', 'Te avisa a la hora', '<div class="helpq">' + ['recuérdame en 20 minutos sacar la ropa', 'avísame a las 5 que llame a Juan', 'recuérdame en 7 días renovar el SOAT'].map(tryBtn).join('') + '</div>', 'menta') +
+  helpSec('Agenda y planes', 'Tareas, citas y planes', '<div class="helpq">' + ['mañana a las 3 cita con el odontólogo', 'comprar leche y pan', 'el sábado cine con mi novia'].map(tryBtn).join('') + '</div>', 'cielo') +
+  helpSec('Varias cosas a la vez', 'En una sola frase', '<div class="helpq">' + ['gasté 20 mil en gasolina y recuérdame a las 6 llamar a mamá', 'caminé 40 minutos y tomé 3 vasos de agua'].map(tryBtn).join('') + '</div>', 'coral') +
+  '<h2>Habla como hablas</h2>' +
+  helpSec('Plata en colombiano', '10K, lucas, barras, palos', '<div class="fr" style="gap:6px 12px">' + [['10K · 10 lucas · 10 barras', '$10.000'], ['10 pesos (para hablar de miles)', '$10.000'], ['media luca', '$500'], ['una gamba', '$100.000'], ['2 palos · 2 melones', '$2.000.000']].map(([a, b]) => '<span>' + a + '</span><b class="amt">' + b + '</b>').join('') + '</div>', 'ambar') +
+  helpSec('Fechas y horas', 'Mañana, el viernes, en 7 días…', P('Entiende <b>hoy, mañana, pasado mañana, el viernes, el 15, en 20 minutos, en 2 horas, en 7 días, la próxima semana, en un mes</b>.') + P('«A las 5» se entiende como de la tarde. Si quieres otra, di «5 de la mañana» o «5 am».') + P('Si no dices la hora en un recordatorio, te avisa a las 9:00 a. m. de ese día (o en 15 minutos si es para ya). Puedes cambiarla en la tarjeta.'), 'cielo') +
+  '<h2>Conoce la app</h2>' +
+  helpSec('Tu inicio y las recomendaciones', 'Lo importante de hoy', P('La línea <b>«Hoy»</b> te recomienda lo que toca: pagos que vencen, deudas por abonar, metas y hábitos del día. Tócala para verlas todas y resolverlas con un toque.') + P('La fila de <b>Recordatorios</b> te muestra el próximo. Abajo están tus <b>espacios</b>: toca uno para ver el detalle.') + P('Mientras más registras, mejores son las recomendaciones.'), 'lila') +
+  helpSec('Tus espacios', 'Elige qué quieres organizar', P('<b>Plata</b>, <b>Agenda</b>, <b>Movimiento</b> (agua, pasos, ejercicio) y <b>Nosotros</b> (pareja). Además: Hogar, Sueño, Cocina, Estudio, Trabajo, Ánimo, Vehículo, Mascota, Salud y Hábitos.') + P('Agrégalos, quítalos u ordénalos en <b>Menú › Ajustes › Mis espacios</b>. Lo que dices se guarda solo en el espacio que corresponde.'), 'cielo') +
+  helpSec('Plata en tres tipos', 'Gasto ya, pago agendado y deuda', P('<b>Gasto ya</b>: lo que acabas de gastar. <b>Pago agendado</b>: lo que tienes que pagar en una fecha (aparece en «Por pagar» con el botón «Pagué»). <b>Deuda</b>: lo que debes o te deben, con abonos y saldo.') + P('<b>Mi hoja</b> abre un Excel con todo tu resumen, siempre al día.') + '<a class="btn gl sm" href="#plata">Ir a Plata</a>', 'ambar') +
+  helpSec('Recordatorios y avisos', 'Que el celular te avise', P('Activa los avisos una vez en <b>Recordatorios › Activar avisos</b>. En iPhone primero instala la app en la pantalla de inicio.') + '<a class="btn gl sm" href="#recordatorios">Ir a Recordatorios</a>', 'menta') +
+  helpSec('En pareja', 'Qué se comparte', P('En <b>Nosotros</b> uno comparte su código y el otro lo escribe. Se comparten planes, cuentas a medias y los gastos que marques «De los dos». Lo demás es solo tuyo.'), 'coral') +
+  helpSec('Instala la app', 'Como ícono en tu celular', P('Se abre a pantalla completa y te manda avisos.') + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="installSheet">Cómo instalarla</button><button class="btn gl sm" data-a="shareApp">Invitar a alguien</button></div>', 'cielo') +
+  helpSec('Tus datos', 'Seguros y solo tuyos', P('Solo tú ves lo tuyo. Todo se guarda en la nube con tu correo; si no hay señal, se guarda en el celular y se sube después.') + P('Guarda tu <b>código de recuperación</b>: con él recuperas la cuenta si olvidas la contraseña. En <b>Mis datos</b> puedes ver, editar, exportar o respaldar todo.') + '<button class="btn gl sm" data-a="goDatos">Abrir Mis datos</button>', 'lila') +
+  '<div class="g card" style="margin-top:18px;text-align:center"><b>¿Algo no funciona o tienes una idea?</b><p class="sub" style="margin:6px 0 12px">Cada comentario se revisa y se mejora la app.</p><button class="btn gl" data-a="feedbackSheet">Opinar</button></div>' +
+  '<p class="sub" style="text-align:center;margin:14px 0 0">Daily App · versión ' + esc(window.APP_VERSION || '') + '</p>';
+}
+
 /* ================= Recordatorios ================= */
 const pad2 = n => String(n).padStart(2, '0');
 const hm = d => { let h = d.getHours(); const ap = h < 12 ? 'a. m.' : 'p. m.'; h = h % 12 || 12; return h + ':' + pad2(d.getMinutes()) + ' ' + ap; };
@@ -379,7 +438,7 @@ function pushCard() { const st = pushState();
   if (st === 'local') return '';
   const box = (c, title, body) => '<div class="g card ' + c + ' tint" style="margin-top:14px"><strong>' + title + '</strong>' + body + '</div>';
   if (st === 'ios-install') return box('ambar', 'Para que el iPhone te avise', '<ol class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>En Safari toca Compartir (el cuadro con la flecha).</li><li>Elige «Agregar a pantalla de inicio».</li><li>Abre la app desde ese ícono y vuelve aquí a «Activar avisos».</li></ol><p class="sub" style="margin:8px 0 0">Mientras tanto te aviso dentro de la app cuando la tengas abierta.</p>');
-  if (st === 'denied') return box('coral', 'Los avisos están bloqueados', '<p class="sub" style="margin:6px 0 0">iPhone: Ajustes › Notificaciones › Daily use app SD › Permitir notificaciones. Android: mantén presionado el ícono › Información › Notificaciones. Luego vuelve aquí.</p>');
+  if (st === 'denied') return box('coral', 'Los avisos están bloqueados', '<p class="sub" style="margin:6px 0 0">iPhone: Ajustes › Notificaciones › Daily App › Permitir notificaciones. Android: mantén presionado el ícono › Información › Notificaciones. Luego vuelve aquí.</p>');
   if (st === 'unsupported') return box('ambar', 'Este navegador no deja enviar avisos', '<p class="sub" style="margin:6px 0 0">Te aviso dentro de la app mientras esté abierta. En iPhone usa Safari y agrega la app a la pantalla de inicio.</p>');
   return box('ambar', 'Activa los avisos', '<p class="sub" style="margin:6px 0 10px">Así el teléfono te avisa a la hora, aunque la app esté cerrada.</p><button class="btn pri" style="width:100%" data-a="pushOn">Activar avisos</button>'); }
 function remRow() { const now = Date.now(), open = (S.rems || []).filter(r => !r.hecho), due = open.filter(r => r.at <= now), nx = open.filter(r => r.at > now).sort((a, z) => a.at - z.at)[0], st = pushState();
@@ -558,15 +617,15 @@ function vDatos() {
 function render() {
   if (!S.loaded) return; const r = route(); const main = $('#main'); const y = window.scrollY; const prev = main.dataset.v;
   const sp = r.startsWith('sp-') ? findSp(r.slice(3)) : null;
-  main.innerHTML = r === 'plata' ? vPlata() : r === 'movimiento' ? vMov() : r === 'agenda' ? vAgenda() : r === 'nosotros' ? vNos() : r === 'datos' ? vDatos() : r === 'recordatorios' ? vRem() : r.startsWith('sp-') ? vSpace(sp) : vHome();
+  main.innerHTML = r === 'plata' ? vPlata() : r === 'movimiento' ? vMov() : r === 'agenda' ? vAgenda() : r === 'nosotros' ? vNos() : r === 'datos' ? vDatos() : r === 'recordatorios' ? vRem() : r === 'ayuda' ? vAyuda() : r.startsWith('sp-') ? vSpace(sp) : vHome();
   main.dataset.v = r; if (prev === r) window.scrollTo(0, y); else window.scrollTo(0, 0);
   const q = $('#qIn'); if (q && document.activeElement !== q && S._qf) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); S._qf = false; }
 }
 addEventListener('hashchange', () => { if ($('#shade').classList.contains('open')) closeSheet(); render(); });
 
 /* ================= Sheets ================= */
-function openSheet(html) { $('#sheet').innerHTML = html; $('#shade').classList.add('open'); $('#toast').classList.add('top'); const f = $('#sheet').querySelector('button,input,select,textarea'); if (f) f.focus(); }
-function closeSheet() { $('#shade').classList.remove('open'); $('#toast').classList.remove('top'); $('#sheet').innerHTML = ''; S.pend = []; }
+function openSheet(html) { $('#sheet').innerHTML = html; $('#shade').classList.add('open'); document.documentElement.classList.add('lock'); $('#toast').classList.add('top'); const f = $('#sheet').querySelector('button,input,select,textarea'); if (f) f.focus(); }
+function closeSheet() { $('#shade').classList.remove('open'); document.documentElement.classList.remove('lock'); $('#toast').classList.remove('top'); $('#sheet').innerHTML = ''; S.pend = []; }
 $('#shade').addEventListener('click', e => { if (e.target.id === 'shade') closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('#shade').classList.contains('open')) closeSheet(); });
 const sheetHead = (t, sub) => '<div class="top"><div><h3 id="sheetTitle">' + esc(t) + '</h3>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div><button class="ib g" data-a="closeSheet" aria-label="Cerrar">' + ic('x') + '</button></div>';
@@ -664,7 +723,7 @@ function settingsSheet() {
   '<h2>Mensaje de la mañana</h2><div class="g card"><label class="chk"><input type="checkbox" data-f="msgOn"' + (a.msg.on ? ' checked' : '') + '>Mostrar la palabra del día en el inicio</label><p class="sub" style="margin:4px 0 0">Reina-Valera 1909, de dominio público.</p></div>' +
   (window.SD_CLOUD && S.mode === 'db' ? accountSection() : '<h2>Google Sheets</h2><div class="g card stack"><label class="chk"><input type="checkbox" data-f="sheetOn"' + (a.sheet.on ? ' checked' : '') + '>Copiar cada movimiento nuevo a mi hoja</label><label class="f">ID o enlace de la hoja<input data-f="sheetId" value="' + esc(a.sheet.id) + '" placeholder="Pega el enlace de la hoja"></label><p class="sub" style="margin:0">La hoja necesita una pestaña llamada Movimientos.' + (MCP ? '' : ' La conexión con la hoja aún no está activada en esta versión.') + '</p></div>') +
   (S.mode === 'db' ? '<h2>Tu opinión</h2><div class="g card"><p style="margin:0 0 10px;font-size:14px">Cuéntanos qué mejorar. Cada comentario se revisa.</p><button class="btn gl" data-a="feedbackSheet">Enviar un comentario</button></div>' : '') +
-  '<h2>Avisos</h2><div class="g card"><p style="margin:0;font-size:14px">Los avisos en la pantalla bloqueada llegarán con la app de iPhone. Por ahora, la línea «Hoy» del inicio te muestra lo importante cada vez que abres.</p></div>' +
+  '<h2>Avisos y app</h2><div class="g card stack"><p style="margin:0;font-size:14px">Activa los avisos de recordatorios en este celular e instala Daily App como ícono.</p><button class="btn gl" data-a="goHash" data-v="recordatorios">Recordatorios y avisos</button><button class="btn gl" data-a="installSheet">Instalar en este celular</button><button class="btn gl" data-a="vHelp">Cómo usar el micrófono</button><button class="btn gl" data-a="goHash" data-v="ayuda">Cómo usar Daily App</button></div>' +
   '<h2>Tus datos</h2><div class="g card stack"><button class="btn gl" data-a="goDatos">Abrir Mis datos</button><button class="btn gl" data-a="review">Revisión semanal</button><button class="btn gl" data-a="signOut">Cerrar sesión</button><button class="btn tx" style="color:var(--coral-t)" data-a="wipeAsk">Borrar todos mis datos</button><div id="wipeBox"></div></div>' +
   '<button class="btn pri" style="width:100%;margin-top:18px" data-a="closeSheet">Listo</button><p class="sub" style="text-align:center;margin:12px 0 0">Versión ' + esc(window.APP_VERSION || '') + '</p>');
 }
@@ -776,7 +835,7 @@ function delEdit() {
   else if (e.kind === 'hab') { const h = S.app.habits[e.id]; delete S.app.habits[e.id]; undo = () => { S.app.habits[e.id] = h; }; logEv('Borraste el movimiento del ' + L.shortDate(e.id)); }
   S.edit = null; saveApp(); closeSheet(); render(); toast('Borrado', 'Deshacer', () => { undo && undo(); saveApp(); render(); logEv('Recuperaste un registro'); });
 }
-function backup() { return { app: 'Daily use app SD', v: 2, exportado: new Date().toISOString(), data: { app: S.app, movs: S.movs, recs: S.recs, log: S.log, shared: S.shared } }; }
+function backup() { return { app: 'Daily App', v: 2, exportado: new Date().toISOString(), data: { app: S.app, movs: S.movs, recs: S.recs, log: S.log, shared: S.shared } }; }
 async function importText(text) {
   let j; try { j = JSON.parse(text); } catch (e) { toast('El archivo no es un respaldo válido.'); return; }
   const d = j && j.data; if (!d || !d.app || !Array.isArray(d.movs)) { toast('El archivo no es un respaldo de esta app.'); return; }
@@ -803,6 +862,14 @@ const A = {
   remUndo: id => { const r = findRem(id); if (!r) return; r.hecho = false; delete r.hechoAt; if (r.at < Date.now()) r.at = Date.now() + 10 * 60000; put('rem', r); render(); toast('Reabierto: te aviso ' + fmtAt(r.at)); },
   remClearDone: () => { const gone = S.rems.filter(r => r.hecho); S.rems = S.rems.filter(r => !r.hecho); for (const r of gone) del('rem', r.id); render(); toast(gone.length + (gone.length === 1 ? ' recordatorio borrado' : ' recordatorios borrados'), 'Deshacer', () => { for (const r of gone) { S.rems.push(r); put('rem', r); } render(); }); },
   pushOn: () => enablePush(), pushTest: () => pushTest(),
+  goHash: (id, v) => { closeSheet(); location.hash = v || ''; },
+  installSheet: () => installSheet(), shareApp: () => shareApp(),
+  installNo: () => { lsSet('da-inst-no', '1'); closeSheet(); render(); toast('Lo encuentras luego en Cómo usar Daily App'); },
+  tryPhrase: (id, v) => { closeSheet(); const i = $('#capIn'); if (!i || i.disabled) return; i.value = v; $('#capForm').requestSubmit(); },
+  vStart: () => { VPREF.guia = true; vSave(); closeSheet(); kbStart(); },
+  vHelp: () => { kbStop(); micGuide(); }, vOff: () => kbStop(),
+  vHold: () => { kbTyped = true; clearTimeout(kbTimer); vbarKb('typing'); $('#capIn').focus(); },
+  vDone: () => stopMic(),
   abonoAsk: id => abonoSheet(id),
   cfKind: (id, v, b) => { const i = +b.dataset.i, x = S.pend[i]; if (!x || x.kind === v) return; const name = x.concepto || x.nombre || x.quien || x.texto || ''; const val = x.valor || ''; const f = x.fecha || '';
     S.pend[i] = v === 'mov' ? { kind: 'mov', tipo: x.dir === 'meDeben' ? 'Ingreso' : 'Gasto', valor: val, concepto: name, cat: x.cat && CATS.includes(x.cat) ? x.cat : 'Otros', medio: '', fecha: f && f <= T() ? f : T(), compartido: false }
@@ -817,8 +884,8 @@ const A = {
   copyCode: async (id, v) => { try { await navigator.clipboard.writeText(v); toast('Código copiado'); } catch (e) { toast('Anótalo: ' + v); } },
   hideShared: id => { setApp(a => { a.hiddenShared = (a.hiddenShared || []).concat([id]); }); closeSheet(); if (route() === 'sp-' + id) location.hash = ''; toast('Quitado de tu inicio'); },
   showShared: id => { setApp(a => { a.hiddenShared = (a.hiddenShared || []).filter(x => x !== id); }); pairSheet(); },
-  shareCode: async () => { const C = window.SD_CLOUD.couple(); const tx = 'Únete a mi espacio Nosotros en Daily use app SD: ' + location.origin + ' · Código: ' + C.code;
-    try { if (navigator.share) { await navigator.share({ title: 'Daily use app SD', text: tx }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  shareCode: async () => { const C = window.SD_CLOUD.couple(); const tx = 'Únete a mi espacio Nosotros en Daily App: ' + location.origin + ' · Código: ' + C.code;
+    try { if (navigator.share) { await navigator.share({ title: 'Daily App', text: tx }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(tx); toast('Código copiado'); } catch (e) { toast('Tu código es ' + C.code); } },
   leaveAsk: () => { const b = $('#leaveBox'); if (b) b.innerHTML = '<p style="margin:0;font-size:14px">Dejarán de ver juntos los planes y cuentas. Lo compartido se queda en el espacio de tu pareja.</p><button class="btn gl" style="color:var(--coral-t)" data-a="leave">Sí, dejar de compartir</button>'; },
   leave: async () => { try { for (const sp of ownSpaces().filter(x => isShared(x.id))) await unshareSpace(sp, true); await window.SD_CLOUD.leave(); } catch (e) { toast(e.message); } },
@@ -898,6 +965,7 @@ const F = {
   sheetId: el => { const v = el.value.trim(); const m = v.match(/\/d\/([A-Za-z0-9_-]{20,})/); S.app.sheet.id = m ? m[1] : v.replace(/[^A-Za-z0-9_-]/g, ''); el.value = S.app.sheet.id; saveApp(); render(); },
   spName: el => { const sp = ownSpaces().find(x => x.id === el.dataset.id); if (sp) { sp.nombre = el.value.trim().slice(0, 30) || undefined; saveApp(); if (isShared(sp.id)) put('shared', { id: 'space_' + sp.id, kind: 'space', sp: { id: sp.id, tpl: sp.tpl, nombre: sp.nombre || '' }, by: S.uid }); render(); } },
   spShare: el => { const sp = ownSpaces().find(x => x.id === el.dataset.id); if (!sp) return; if (el.checked) shareSpace(sp); else unshareSpace(sp); },
+  vAuto: el => { VPREF.auto = el.checked; vSave(); },
   edChk: el => { if (S.edit) S.edit.draft[el.dataset.k] = el.checked; },
   import: el => { const f = el.files && el.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => importText(String(rd.result || '')); rd.readAsText(f); el.value = ''; }
 };
@@ -934,30 +1002,75 @@ const FORMS = {
 };
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } FORMS[f.dataset.form](new FormData(f), f); });
 
-$('#capForm').addEventListener('submit', e => { e.preventDefault(); stopMic(); const v = $('#capIn').value.trim(); if (!v) { $('#capIn').focus(); return; }
+$('#capForm').addEventListener('submit', e => { e.preventDefault(); stopMic(); kbStop(); const v = $('#capIn').value.trim(); if (!v) { $('#capIn').focus(); return; }
   S.pend = L.parse(v, today()); if (!S.pend.length) return; confirmSheet(); });
 
-/* ================= Voice ================= */
-let listening = false, base = '', heard = false, voiceErr = '';
+/* ================= Voz ================= */
+// Dos caminos: 1) el navegador escucha (Android, Chrome, Safari en pestaña); 2) el micrófono del teclado (iPhone desde el ícono).
+const VPREF = (() => { try { return JSON.parse(localStorage.getItem('da-voz') || '{}') || {}; } catch (e) { return {}; } })();
+const vSave = () => { try { localStorage.setItem('da-voz', JSON.stringify(VPREF)); } catch (e) {} };
+const autoSend = () => VPREF.auto !== false;
+let listening = false, base = '', heard = false, voiceErr = '', kbMode = false, kbTimer = 0, kbTyped = false;
+function vbar(html) { const b = $('#vbar'); if (!b) return; if (!html) { b.hidden = true; b.innerHTML = ''; return; } b.innerHTML = html; b.hidden = false; }
+function vbarListen(text) { vbar('<span class="vdot" aria-hidden="true"></span><span class="vtx"><b>Te escucho… habla normal</b><span>' + esc(text || 'Ej: «gasté 10K en almuerzo»') + '</span></span><button type="button" class="btn pri sm" data-a="vDone">Listo</button>'); }
+function vbarKb(state) {
+  const m = state === 'typing' ? ['Escribiendo', 'Toca ➜ cuando termines.'] : state === 'wait' ? ['Te entendí', autoSend() ? 'Se registra solo en un momento…' : 'Toca ➜ para registrar.'] : ['Toca 🎙 en tu teclado y habla', autoSend() ? 'Cuando termines de hablar, se registra solo.' : 'Cuando termines, toca ➜.'];
+  const run = state === 'wait' && autoSend();
+  vbar('<span class="mini menta" aria-hidden="true">' + ic('mic') + '</span><span class="vtx"><b>' + m[0] + '</b><span>' + m[1] + '</span>' + (run ? '<div class="vprog"><i class="run"></i></div>' : '') + '</span>' +
+    (run ? '<button type="button" class="btn gl sm" data-a="vHold">Esperar</button>' : '<button type="button" class="btn tx sm" data-a="vHelp">¿Cómo?</button>') + '<button type="button" class="ib" data-a="vOff" aria-label="Cerrar dictado">' + ic('x') + '</button>'); }
+function kbStart() { kbMode = true; kbTyped = false; clearTimeout(kbTimer); const i = $('#capIn'); i.focus(); vbarKb('start'); $('#micBtn').classList.add('on'); }
+function kbStop() { if (!kbMode) return; kbMode = false; clearTimeout(kbTimer); vbar(''); $('#micBtn').classList.remove('on'); }
+$('#capIn').addEventListener('input', () => { if (!kbMode) return; clearTimeout(kbTimer); const v = $('#capIn').value.trim();
+  if (!v) { vbarKb(kbTyped ? 'typing' : 'start'); return; }
+  if (kbTyped || !autoSend()) { vbarKb(kbTyped ? 'typing' : 'wait'); return; }
+  vbarKb('wait'); kbTimer = setTimeout(() => { if (kbMode && !kbTyped && $('#capIn').value.trim()) $('#capForm').requestSubmit(); }, 2500); });
+// Si la persona teclea (no dicta), no se envía solo
+$('#capIn').addEventListener('keydown', e => { if (!kbMode || e.key === 'Enter') return; if ((e.key && e.key.length === 1) || e.key === 'Backspace') { kbTyped = true; clearTimeout(kbTimer); vbarKb('typing'); } });
+const kbdDraw = ios => { const k = n => '<i></i>'.repeat(n); const mic = '<span style="width:36px;height:36px;border-radius:18px;display:inline-flex;align-items:center;justify-content:center;background:rgb(var(--menta));box-shadow:0 0 0 4px rgba(var(--menta),.3)">' + ic('mic', '#0B0C10') + '</span>';
+  return ios ? '<div class="kbd">' + k(30) + '<i style="grid-column:span 2"></i><i class="w"></i><i style="grid-column:span 2"></i></div><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px 0"><span class="sub">🌐</span>' + mic + '</div>'
+    : '<div style="display:flex;justify-content:flex-end;align-items:center;padding:0 10px 8px;gap:10px"><span class="sub">sugerencias…</span>' + mic + '</div><div class="kbd">' + k(30) + '<i style="grid-column:span 2"></i><i class="w"></i><i style="grid-column:span 2"></i></div>'; };
+function micGuide() { const ios = isIOS();
+  openSheet(sheetHead('Háblale a Daily App', 'Con el micrófono de tu teclado') +
+    '<div class="g card" style="margin-top:14px"><ol style="margin:0;padding-left:20px;line-height:1.6;font-size:15px">' +
+    '<li>Toca <b>«Dictar ahora»</b>: se abre tu teclado.</li>' +
+    '<li>Toca el <b>micrófono del teclado</b> ' + (ios ? '(abajo a la derecha).' : '(arriba a la derecha en Gboard; en Samsung, al lado de la barra espaciadora).') + '</li>' +
+    '<li>Habla normal: «gasté 10K en almuerzo», «recuérdame a las 5 llamar a Juan».</li>' +
+    '<li>Cuando termines, quédate callado un momento: Daily App <b>lo registra solo</b> y te muestra la tarjeta para guardar.</li></ol>' +
+    '<div style="margin-top:14px" aria-hidden="true">' + kbdDraw(ios) + '</div><p class="sub" style="margin:8px 0 0;text-align:center">El botón verde es el micrófono de tu teclado.</p></div>' +
+    '<label class="chk"><input type="checkbox" data-f="vAuto"' + (autoSend() ? ' checked' : '') + '>Registrar solo cuando termine de hablar</label>' +
+    '<p class="sub" style="margin:0">' + (ios ? '¿No ves el micrófono? iPhone: Ajustes › General › Teclado › activa «Dictado».' : '¿No ves el micrófono? Abre los ajustes de tu teclado (Gboard o Samsung) y activa «Escritura por voz».') + '</p>' +
+    '<button class="btn pri" style="width:100%;margin-top:14px" data-a="vStart">' + ic('mic', '#0B0C10') + 'Dictar ahora</button>'); }
 function setupMic() { const b = $('#micBtn'); b.hidden = false;
-  if (!DICT) { b.setAttribute('aria-label', 'Dictar con el teclado'); return; }
-  DICT.onPartial(({ text }) => { heard = true; $('#capIn').value = (base + ' ' + text).trim(); });
-  DICT.onFinal(({ text }) => { heard = true; base = (base + ' ' + text).trim(); $('#capIn').value = base; });
+  if (!DICT) { b.setAttribute('aria-label', 'Dictar con el micrófono del teclado'); return; }
+  b.setAttribute('aria-label', 'Hablar');
+  DICT.onPartial(({ text }) => { heard = true; $('#capIn').value = (base + ' ' + text).trim(); vbarListen($('#capIn').value); });
+  DICT.onFinal(({ text }) => { heard = true; base = (base + ' ' + text).trim(); $('#capIn').value = base; vbarListen(base); });
   DICT.onState(({ state, error }) => { const was = listening; listening = state === 'listening'; if (error) voiceErr = error;
     b.classList.toggle('on', listening); b.setAttribute('aria-label', listening ? 'Dejar de escuchar' : 'Hablar'); b.setAttribute('aria-pressed', String(listening));
-    if (listening) { $('#capIn').placeholder = 'Te escucho… di «gasté 10K en almuerzo»'; return; }
-    $('#capIn').placeholder = 'Escribe o dicta aquí…';
+    if (listening) { vbarListen(''); return; }
+    vbar('');
     if (!was) return;
     // Comando por voz: al terminar de hablar, se procesa solo
     if ($('#capIn').value.trim() && heard) { heard = false; voiceErr = ''; $('#capForm').requestSubmit(); return; }
-    if (voiceErr === 'not-allowed' || voiceErr === 'service-not-allowed') toast('Permite el micrófono para esta página en los ajustes del navegador, o usa el micrófono del teclado.');
+    if (voiceErr === 'not-allowed' || voiceErr === 'service-not-allowed') { toast('Sin permiso del micrófono. Usa el del teclado.', 'Cómo', micGuide); DICT = null; setupMic(); }
     else if (voiceErr === 'no-speech' || !heard) toast('No te escuché. Toca el micrófono y habla de una.');
-    else if (voiceErr && voiceErr !== 'aborted') toast('El dictado falló. Usa el micrófono del teclado.');
+    else if (voiceErr && voiceErr !== 'aborted') toast('El dictado falló. Prueba con el micrófono del teclado.', 'Cómo', micGuide);
     voiceErr = ''; }); }
 function stopMic() { if (listening && DICT) DICT.stop().catch(() => {}); }
-function kbDictTip() { const i = $('#capIn'); i.focus(); toast('Toca el micrófono 🎙 del teclado, habla y luego Enviar.'); }
-$('#micBtn').addEventListener('click', () => { if (!DICT) { kbDictTip(); return; } if (listening) { DICT.stop().catch(() => {}); return; } base = $('#capIn').value.trim(); heard = false; voiceErr = '';
-  DICT.start().catch(err => { DICT = null; setupMic(); kbDictTip(); }); });
+$('#micBtn').addEventListener('click', () => {
+  if (DICT) { if (listening) { DICT.stop().catch(() => {}); return; } kbStop(); base = $('#capIn').value.trim(); heard = false; voiceErr = '';
+    DICT.start().catch(() => { DICT = null; setupMic(); if (VPREF.guia) kbStart(); else micGuide(); }); return; }
+  if (kbMode) { kbStop(); return; }
+  if (!VPREF.guia) { micGuide(); return; }
+  kbStart(); });
+
+/* ================= Teclado y pantalla ================= */
+// En iPhone el teclado tapa lo que está abajo: se mide y se sube la barra y las hojas.
+(function () { const v = window.visualViewport; if (!v) return; let raf = 0;
+  const fit = () => { raf = 0; const kb = Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)); const on = kb > 80;
+    document.documentElement.style.setProperty('--kb', (on ? kb : 0) + 'px'); document.documentElement.classList.toggle('kb', on); };
+  const q = () => { if (!raf) raf = requestAnimationFrame(fit); };
+  v.addEventListener('resize', q); v.addEventListener('scroll', q); fit(); })();
 
 init();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});

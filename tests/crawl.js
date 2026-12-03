@@ -29,7 +29,7 @@ async function main() {
   P.click(P.d.querySelector('[data-a=openSettings]')); await sleep(20);
   const spaceIds = [...new Set([...P.d.querySelectorAll('#sheet [data-a=spSettings]')].map(b => b.dataset.id))].filter(id => !['plata', 'movimiento', 'agenda', 'nosotros'].includes(id)).map(id => 'sp-' + id);
   P.click(P.d.querySelector('[data-a=closeSheet]')); await sleep(10);
-  const routes = ['', 'plata', 'movimiento', 'agenda', 'nosotros', 'datos', 'recordatorios', ...spaceIds];
+  const routes = ['', 'plata', 'movimiento', 'agenda', 'nosotros', 'datos', 'recordatorios', 'ayuda', ...spaceIds];
   const h = P; const d = h.d;
   const errMark = () => h.errors.length;
   const check = (where, before) => {

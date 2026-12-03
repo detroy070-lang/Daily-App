@@ -17,7 +17,7 @@ export function buildBook(ExcelJS, { kind, names, rows, plan = null, now = new D
   const couple = kind === "couple";
   const T = bogotaToday(now);
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Daily use app SD"; wb.created = now; wb.calcProperties.fullCalcOnLoad = true;
+  wb.creator = "Daily App"; wb.created = now; wb.calcProperties.fullCalcOnLoad = true;
 
   // ---- datos ----
   const data = rows.map(r => { const p = ymdParts(r.fecha) || [T.y, T.m, T.d];

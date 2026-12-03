@@ -1,4 +1,4 @@
-// Daily use app SD · Avisos de recordatorios (Web Push).
+// Daily App · Avisos de recordatorios (Web Push).
 // - La base de datos la llama cada 30 s con los recordatorios que ya tocan (cabecera x-cron).
 // - La app la llama con la sesión de la persona para «Probar aviso».
 // Las llaves VAPID viven en app_private.config y solo se leen con service_role.

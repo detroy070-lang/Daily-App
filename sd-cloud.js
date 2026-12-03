@@ -1,4 +1,4 @@
-/* Daily use app SD · capa de nube
+/* Daily App · capa de nube
    Cumple la misma interfaz que usaba la app dentro de Claude (window.claude.use)
    pero guarda en Supabase: cuentas con correo y contraseña, datos privados por
    persona (tabla items) y el espacio Nosotros compartido (tabla shared). */
@@ -194,11 +194,12 @@
   const REASON = { email: 'Ese correo no parece válido.', weak: 'La contraseña debe tener al menos 8 caracteres.', exists: 'Ese correo ya tiene cuenta. Toca Entrar.', busy: 'Hay muchos registros ahora mismo. Intenta en un rato.',
     invalid: 'El correo o el código no coinciden.', locked: 'Demasiados intentos. Espera 15 minutos y vuelve a intentar.', network: 'Sin conexión. Revisa tu internet.', error: 'Algo falló. Intenta de nuevo.' };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const brand = () => '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><img src="/icons/logo-96.png" width="48" height="48" alt="" style="border-radius:14px"><div><div style="font-weight:800;font-size:18px;letter-spacing:-.3px">Daily App</div><div class="sub">Tu día, tu plata y tus planes</div></div></div>';
   function gateBox() { let el = document.getElementById('gate'); if (!el) { el = document.createElement('div'); el.id = 'gate'; document.body.appendChild(el); } return el; }
   const card = inner => '<div class="g card" style="max-width:380px;width:100%;padding:22px">' + inner + '</div>';
   function codeScreen(code, email, password, title) {
     const el = gateBox();
-    el.innerHTML = card('<div class="eb">Daily use app SD</div><h1 style="font-size:26px;margin-bottom:6px">' + esc(title) + '</h1>' +
+    el.innerHTML = card(brand() + '<h1 style="font-size:26px;margin-bottom:6px">' + esc(title) + '</h1>' +
       '<p style="margin:0 0 12px;font-size:15px">Este es tu <strong>código de recuperación</strong>. Si algún día olvidas la contraseña, lo necesitas junto con tu correo. Guárdalo en tus notas o hazle captura de pantalla.</p>' +
       '<div class="g card ambar tint" style="text-align:center"><div class="num" style="letter-spacing:2px;font-size:24px">' + esc(code) + '</div></div>' +
       '<button class="btn gl" id="cpy" style="width:100%;margin-top:10px">Copiar código</button>' +
@@ -212,7 +213,7 @@
   }
   function gate(msg) {
     const el = gateBox();
-    el.innerHTML = card('<div class="eb">Daily use app SD</div><h1 style="font-size:28px;margin-bottom:6px">Entrar</h1><p class="sub" style="margin:0 0 16px">Tu día, tu plata y tus planes en un solo lugar.</p>' +
+    el.innerHTML = card(brand() + '<h1 style="font-size:28px;margin-bottom:6px">Entrar</h1><p class="sub" style="margin:0 0 16px">Tu día, tu plata y tus planes en un solo lugar.</p>' +
       '<form id="gateForm" class="stack"><label class="f">Correo<input name="email" type="email" autocomplete="username" required></label>' +
       '<label class="f">Contraseña<input name="pass" type="password" autocomplete="current-password" minlength="8" required></label>' +
       '<p id="gateMsg" role="alert" style="margin:0;font-size:14px;color:var(--coral-t)">' + esc(msg || '') + '</p>' +
@@ -229,7 +230,7 @@
   }
   function recoverGate(email0) {
     const el = gateBox();
-    el.innerHTML = card('<div class="eb">Daily use app SD</div><h1 style="font-size:26px;margin-bottom:6px">Recuperar cuenta</h1><p class="sub" style="margin:0 0 14px">Usa el código de recuperación que guardaste al crear tu cuenta.</p>' +
+    el.innerHTML = card(brand() + '<h1 style="font-size:26px;margin-bottom:6px">Recuperar cuenta</h1><p class="sub" style="margin:0 0 14px">Usa el código de recuperación que guardaste al crear tu cuenta.</p>' +
       '<form id="recForm" class="stack"><label class="f">Correo<input name="email" type="email" autocomplete="username" required value="' + esc(email0 || '') + '"></label>' +
       '<label class="f">Código de recuperación<input name="code" required autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX"></label>' +
       '<label class="f">Contraseña nueva<input name="pass" type="password" autocomplete="new-password" minlength="8" required></label>' +

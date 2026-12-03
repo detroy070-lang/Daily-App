@@ -1,4 +1,4 @@
-// Daily use app SD · cuentas sin correos:
+// Daily App · cuentas sin correos:
 // - signup:  crea la cuenta ya confirmada y entrega un código de recuperación.
 // - recover: con correo + código cambia la contraseña y entrega un código nuevo.
 // - newcode: (con sesión) genera un código nuevo; el anterior deja de servir.
