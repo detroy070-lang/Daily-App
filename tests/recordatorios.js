@@ -3,7 +3,7 @@ const { open, BE, sleep } = require('./harness.js');
 (async () => {
   const out = {};
   const A = await open('rem'); await A.login('rem@x.co', 'secreta123', 'up');
-  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30);
+  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30); await A.slow();
   const $ = s => A.d.querySelector(s), $$ = s => [...A.d.querySelectorAll(s)];
   const rems = () => BE.tables.items.filter(r => r.col === 'rem' && r.user_id === 'uid_rem').map(r => r.data);
   const t0 = Date.now();
@@ -14,7 +14,7 @@ const { open, BE, sleep } = require('./harness.js');
   A.click($('[data-a=savePend]')); await sleep(80);
   const r1 = rems().find(r => r.texto === 'Sacar la ropa');
   out.guardado = !!r1 && Math.abs(r1.at - (t0 + 20 * 60000)) < 5000 && r1.hecho === false;
-  out.toastHora = /Te aviso hoy a las/.test(A.d.querySelector('#toastTx').textContent);
+  out.toastHora = /Te aviso hoy a las/.test(A.d.querySelector('#savedPop').textContent + A.d.querySelector('#toastTx').textContent);
 
   // 2. «ahorita» sin hora → 15 min y se puede cambiar con los botones
   await A.say('recuérdame que ahorita tengo que salir');

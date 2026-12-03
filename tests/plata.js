@@ -3,7 +3,7 @@ const { open, BE, sleep } = require('./harness.js');
 (async () => {
   const out = {};
   const A = await open('plata'); await A.login('plata@x.co', 'secreta123', 'up');
-  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30);
+  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30); await A.slow();
   const $ = s => A.d.querySelector(s), $$ = s => [...A.d.querySelectorAll(s)];
   const save = async () => { A.click($('[data-a=savePend]')); await sleep(80); };
   const doc = () => (BE.tables.items.find(r => r.col === 'doc' && r.id === 'app' && r.user_id === 'uid_plata') || {}).data || {};

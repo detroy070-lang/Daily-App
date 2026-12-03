@@ -3,7 +3,7 @@ const { open, sleep } = require('./harness.js');
 (async () => {
   const out = {};
   const A = await open('guia'); await A.login('guia@x.co', 'secreta123', 'up');
-  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30);
+  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30); await A.slow();
   const $ = s => A.d.querySelector(s);
   const inp = $('#capIn'); const fire = (t, o) => inp.dispatchEvent(new A.w[t === 'keydown' ? 'KeyboardEvent' : 'Event'](t, Object.assign({ bubbles: true }, o || {})));
 

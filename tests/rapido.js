@@ -1,0 +1,76 @@
+// Guardar al instante, ventana «Guardado» (Editar/Deshacer), preguntas y búsqueda, personalizar, versículo fijado, avisos.
+const { open, BE, sleep } = require('./harness.js');
+(async () => {
+  const out = {};
+  const A = await open('rap'); await A.login('rap@x.co', 'secreta123', 'up');
+  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30);
+  const $ = s => A.d.querySelector(s), $$ = s => [...A.d.querySelectorAll(s)];
+  const movs = () => BE.tables.items.filter(r => r.col === 'movs' && r.user_id === 'uid_rap').map(r => r.data);
+  const pop = () => $('#savedPop');
+
+  // 1. Gasto claro → se guarda sin preguntar y muestra el detalle
+  await A.say('gasté 10K en almuerzo'); await sleep(80);
+  out.sinPreguntar = !$('#shade').classList.contains('open') && movs().some(m => m.valor === 10000);
+  out.detalle = !pop().hidden && /Gasto · \$\s?10\.000/.test(pop().textContent) && /Comida · hoy/.test(pop().textContent);
+  // Deshacer desde la ventana
+  A.click($('#savedPop [data-a=savedUndo]')); await sleep(80);
+  out.deshacer = !movs().some(m => m.valor === 10000) && pop().hidden;
+  // Editar desde la ventana
+  await A.say('me pagaron 2 palos'); await sleep(80);
+  A.click($('#savedPop [data-a=edit]')); await sleep(30);
+  out.editar = /Movimiento/.test(A.txt('#sheet')); A.click($('[data-a=closeSheet]')); await sleep(10);
+
+  // 2. Lo dudoso sigue pidiendo confirmación
+  await A.say('recuérdame que ahorita tengo que salir'); await sleep(40);
+  out.dudosoConfirma = /Revisa y guarda/.test(A.txt('#sheet')); A.click($('[data-a=closeSheet]')); await sleep(10);
+  await A.say('comprar leche'); await sleep(40);
+  out.tareaConfirma = /Revisa y guarda/.test(A.txt('#sheet')); A.click($('[data-a=closeSheet]')); await sleep(10);
+
+  // 3. Varias cosas a la vez
+  await A.say('gasté 20 mil en gasolina y recuérdame a las 6 llamar a mamá'); await sleep(80);
+  out.varias = /2 cosas guardadas/.test(pop().textContent) && /Llamar a mamá/.test(pop().textContent);
+  A.click($('#savedPop [data-a=savedClose]')); await sleep(10);
+
+  // 4. Preguntas
+  await A.say('gasté 30 mil en mercado'); await sleep(60); A.click($('#savedPop [data-a=savedClose]'));
+  await A.say('¿cuánto gasté este mes?'); await sleep(40);
+  out.preguntaGasto = /Gastaste/.test(A.txt('#sheet')) && /\$\s?50\.000/.test(A.txt('#sheet')); A.click($('[data-a=closeSheet]')); await sleep(10);
+  await A.say('cuánto gasté en transporte'); await sleep(40);
+  out.preguntaCategoria = /en Transporte/.test(A.txt('#sheet')) && /\$\s?20\.000/.test(A.txt('#sheet')); A.click($('[data-a=closeSheet]')); await sleep(10);
+  await A.say('le debo 200 mil a mi mamá'); await sleep(60); A.click($('#savedPop [data-a=savedClose]'));
+  await A.say('¿cuánto debo?'); await sleep(40);
+  out.preguntaDeuda = /\$\s?200\.000/.test(A.txt('#sheet')) && /Mamá/.test(A.txt('#sheet')); A.click($('[data-a=closeSheet]')); await sleep(10);
+  await A.say('qué tengo hoy'); await sleep(40);
+  out.preguntaAgenda = /Llamar a mamá/.test(A.txt('#sheet')); A.click($('[data-a=closeSheet]')); await sleep(10);
+  await A.say('busca gasolina'); await sleep(40);
+  out.buscar = /1 resultado/.test(A.txt('#sheet')) && /gasolina/i.test(A.txt('#sheet'));
+  const hit = $('#sheet [data-a=edit]'); A.click(hit); await sleep(20); out.buscarAbre = /Movimiento/.test(A.txt('#sheet')); A.click($('[data-a=closeSheet]')); await sleep(10);
+  out.preguntaNoGuarda = !movs().some(m => /cuanto|busca/i.test(m.concepto || ''));
+
+  // 5. Personalizar inicio
+  await A.go(''); A.click($('[data-a=homeSheet]')); await sleep(20);
+  out.hojaPersonalizar = /Personalizar inicio/.test(A.txt('#sheet'));
+  const chk = k => $('#sheet [data-f=homeOpt][data-k=' + k + ']');
+  chk('hoy').checked = false; chk('hoy').dispatchEvent(new A.w.Event('change', { bubbles: true })); await sleep(20);
+  chk('compacto').checked = true; chk('compacto').dispatchEvent(new A.w.Event('change', { bubbles: true })); await sleep(20);
+  A.click($('#sheet [data-a=setAccent][data-v=lila]')); await sleep(20);
+  out.color = A.d.documentElement.dataset.accent === 'lila' && A.d.documentElement.classList.contains('compact');
+  A.click($('[data-a=closeSheet]')); await sleep(10); await A.go('');
+  out.ocultaHoy = !$('#main [data-a=openSug]');
+
+  // 6. Versículo fijado
+  A.click($('[data-a=openMsg]')); await sleep(20); A.click($('[data-a=versoFijar]')); await sleep(20);
+  out.versoFijado = /📌 Tu versículo/.test(A.txt());
+  A.click($('[data-a=openMsg]')); await sleep(20); out.versoSoltarVisible = !!$('[data-a=versoSoltar]'); A.click($('[data-a=closeSheet]')); await sleep(10);
+
+  // 7. Avisos
+  A.click($('[data-a=openSettings]')); await sleep(20); A.click($('#sheet [data-a=notifSheet]')); await sleep(20);
+  out.hojaAvisos = /Pagos y deudas que vencen/.test(A.txt('#sheet')) && /Versículo cada mañana/.test(A.txt('#sheet'));
+  const v = $('#sheet [data-f=notifOpt][data-k=verso]'); v.checked = true; v.dispatchEvent(new A.w.Event('change', { bubbles: true })); await sleep(700);
+  out.versoHora = !!$('#sheet [data-f=notifHora]');
+  const doc = (BE.tables.items.find(r => r.col === 'doc' && r.id === 'app' && r.user_id === 'uid_rap') || {}).data || {};
+  out.guardaPrefs = doc.notif && doc.notif.verso === true && doc.home && doc.home.color === 'lila' && doc.versoFijo && !!doc.versoFijo.ref;
+
+  out.errors = A.errors;
+  console.log(JSON.stringify(out, null, 1)); process.exit(0);
+})().catch(e => { console.error('FAIL', e); process.exit(1); });

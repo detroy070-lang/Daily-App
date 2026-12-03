@@ -2,7 +2,7 @@ const { open, BE, sleep } = require('./harness.js');
 (async () => {
   const out = {};
   const A = await open('daniel'); await A.login('daniel@x.co', 'secreta123', 'up');
-  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30);
+  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30); await A.slow();
   const sess = { user: { id: 'uid_daniel', email: 'daniel@x.co' } };
   const P1 = await open('daniel', sess), P2 = await open('daniel', sess); await sleep(300);
   await P1.say('gasté 12 mil en empanadas'); P1.click(P1.d.querySelector('[data-a=savePend]')); await sleep(100);

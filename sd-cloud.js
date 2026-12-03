@@ -182,6 +182,7 @@
     async feedback(texto, ctx) { const r = await SB.from('feedback').insert({ user_id: session.user.id, texto: String(texto).slice(0, 2000), ctx: ctx || null, version: window.APP_VERSION || '' }); if (r.error) throw new Error(rpcErr(r.error)); },
     vapid: () => CFG.vapidPublic || '',
     async savePush(sub) { const j = sub && sub.toJSON ? sub.toJSON() : sub; if (!j || !j.endpoint || !j.keys) throw new Error('sub'); const r = await SB.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 200) }); if (r.error) throw new Error(rpcErr(r.error)); return true; },
+    async setTz() { try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) await SB.rpc('set_push_tz', { p_tz: tz }); } catch (e) {} },
     async dropPush(endpoint) { await SB.rpc('drop_push', { p_endpoint: endpoint }); },
     async testPush() { const r = await SB.functions.invoke('push', { body: { test: true } }); if (r.error) throw new Error('No se pudo enviar la prueba.'); return r.data || {}; },
     async setName(name) { if (!session) return; const n = String(name || '').trim().slice(0, 40); if (!n) return; await SB.from('profiles').upsert({ id: session.user.id, name: n }); if (me) me.name = n; } };

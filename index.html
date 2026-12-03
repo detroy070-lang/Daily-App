@@ -60,7 +60,7 @@ h2{margin:22px 4px 10px;font-size:20px;font-weight:800;letter-spacing:-.4px}
 .dot{width:8px;height:8px;border-radius:4px;background:rgb(var(--ambar));box-shadow:0 0 10px rgba(var(--ambar),.9);flex:none}
 button{font:inherit;color:inherit}
 .btn{min-height:48px;padding:0 20px;border:0;border-radius:24px;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
-.pri{background:linear-gradient(145deg,rgb(var(--menta)),rgba(var(--cielo),.85));color:#0B0C10;box-shadow:0 8px 22px rgba(var(--cielo),.30)}
+.pri{background:linear-gradient(145deg,rgb(var(--a1)),rgba(var(--a2),.85));color:#0B0C10;box-shadow:0 8px 22px rgba(var(--a2),.30)}
 .pri.c{background:linear-gradient(145deg,rgb(var(--c)),rgba(var(--c),.82));box-shadow:0 8px 22px rgba(var(--c),.30)}
 .gl{background:var(--glass);border:1px solid var(--line);box-shadow:var(--hi);color:var(--ink);font-weight:700}
 .tx{background:none;color:var(--ct,var(--cielo-t));font-weight:700;padding:0 10px}
@@ -89,7 +89,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:70
 html.kb .cap{padding-bottom:8px}
 .cap form{max-width:460px;margin:0 auto;display:flex;gap:8px;align-items:center;padding:6px;border-radius:30px}
 .cap input{border:0;background:transparent;min-height:46px;padding:0 12px}
-.mic{width:48px;height:48px;border-radius:24px;border:0;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;background:linear-gradient(145deg,rgb(var(--menta)),rgba(var(--cielo),.85))}
+.mic{width:48px;height:48px;border-radius:24px;border:0;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;background:linear-gradient(145deg,rgb(var(--a1)),rgba(var(--a2),.85))}
 .mic svg{width:22px;height:22px;stroke:#0B0C10}
 .mic.on{animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 10px rgba(var(--menta),.18)}}
@@ -165,6 +165,26 @@ img{flex:none}
 .kbd{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding:8px;border-radius:14px;background:rgba(127,127,127,.18)}
 .kbd i{height:22px;border-radius:5px;background:rgba(255,255,255,.22)}
 .kbd i.w{grid-column:span 6}.kbd i.m{background:rgb(var(--menta));box-shadow:0 0 0 3px rgba(var(--menta),.35)}
+:root{--a1:var(--menta);--a2:var(--cielo)}
+[data-accent=cielo]{--a1:var(--cielo);--a2:var(--lila)}
+[data-accent=lila]{--a1:var(--lila);--a2:var(--coral)}
+[data-accent=coral]{--a1:var(--coral);--a2:var(--ambar)}
+[data-accent=ambar]{--a1:var(--ambar);--a2:var(--coral)}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:7px;margin-right:6px;vertical-align:-2px}
+/* Ventana «Guardado» */
+.saved{position:fixed;z-index:41;left:50%;transform:translate(-50%,12px);opacity:0;bottom:calc(88px + var(--sab) + var(--kb));width:min(92vw,440px);padding:12px 14px;border-radius:22px;background:var(--capbg);transition:opacity .2s,transform .2s}
+.saved.on{opacity:1;transform:translate(-50%,0)}
+.saved[hidden]{display:none}
+.srow{display:flex;align-items:center;gap:10px;width:100%;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;border-top:1px solid var(--line)}
+.srow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .sub{display:block}
+@media (prefers-reduced-motion:reduce){.saved{transition:none}}
+/* Modo compacto */
+html.compact .card{padding:12px}
+html.compact .hoy{padding:9px 14px}
+html.compact .tile{height:132px;padding:14px}
+html.compact h1{font-size:24px}
+html.compact .grid2{gap:10px}
 .helpq{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .helpq button{min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--glass);padding:6px 12px;font-size:13px;font-weight:600;text-align:left;cursor:pointer}
 </style>
@@ -181,6 +201,7 @@ img{flex:none}
 </form></div>
 
 <div class="shade" id="shade"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
+<div class="saved g" id="savedPop" role="status" aria-live="polite" hidden></div>
 <div class="toast g" id="toast" role="status" aria-live="polite"><span id="toastTx"></span><button class="btn tx sm" id="toastBtn" type="button"></button></div>
 
 <script src="/version.js"></script>

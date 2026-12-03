@@ -1,9 +1,11 @@
-// Daily App · Avisos de recordatorios (Web Push).
+// Daily App · Avisos (Web Push): recordatorios, pagos que vencen y versículo de la mañana.
 // - La base de datos la llama cada 30 s con los recordatorios que ya tocan (cabecera x-cron).
+// - Cada 15 min la base de datos la llama con mode=daily: avisos de pagos/deudas (8 a. m.) y versículo (hora elegida).
 // - La app la llama con la sesión de la persona para «Probar aviso».
 // Las llaves VAPID viven en app_private.config y solo se leen con service_role.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { VERSOS } from "./verses.js";
 
 const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -19,7 +21,7 @@ async function config() {
   return cfg;
 }
 
-type Msg = { endpoint: string; p256dh: string; auth: string; title?: string; body?: string; tag?: string };
+type Msg = { endpoint: string; p256dh: string; auth: string; title?: string; body?: string; tag?: string; url?: string };
 
 async function send(msgs: Msg[]) {
   let sent = 0, gone = 0, failed = 0; const errs: string[] = [];
@@ -27,7 +29,7 @@ async function send(msgs: Msg[]) {
     try {
       await webpush.sendNotification(
         { endpoint: m.endpoint, keys: { p256dh: m.p256dh, auth: m.auth } },
-        JSON.stringify({ title: m.title || "⏰ Recordatorio", body: m.body || "", tag: m.tag || "", url: "/#recordatorios" }),
+        JSON.stringify({ title: m.title || "⏰ Recordatorio", body: m.body || "", tag: m.tag || "", url: m.url || "/#recordatorios" }),
         { TTL: 3600, urgency: "high" },
       );
       sent++;
@@ -41,6 +43,61 @@ async function send(msgs: Msg[]) {
   return { sent, gone, failed, errs: errs.slice(0, 3) };
 }
 
+// ---------- Avisos del día (no invasivos: máximo uno de pagos y uno de versículo al día, entre 7 a. m. y 9 p. m.) ----------
+const money = (n: number) => "$\u00a0" + Math.round(n || 0).toLocaleString("es-CO");
+function localParts(tz: string) {
+  let f;
+  try { f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date()); }
+  catch { f = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date()); }
+  const g = (t: string) => f.find((x) => x.type === t)!.value;
+  const y = +g("year"), m = +g("month"), d = +g("day"), hh = +g("hour") % 24, mi = +g("minute");
+  const ymd = (yy: number, mm: number, dd: number) => { const x = new Date(Date.UTC(yy, mm - 1, dd)); return x.toISOString().slice(0, 10); };
+  const today = ymd(y, m, d), tomorrow = ymd(y, m, d + 1);
+  const doy = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 864e5);
+  return { y, m, d, hh, mi, hm: String(hh).padStart(2, "0") + ":" + String(mi).padStart(2, "0"), today, tomorrow, doy };
+}
+function duesOf(a: any, L: ReturnType<typeof localParts>) {
+  const out: { n: string; v: number; when: string }[] = [];
+  const when = (f: string) => f === L.today ? "hoy" : f === L.tomorrow ? "mañana" : "";
+  for (const p of a.pagos || []) { const w = when(p.fecha); if (!p.hecho && w) out.push({ n: p.nombre || "Pago", v: +p.valor || 0, when: w }); }
+  for (const f of a.fijos || []) {
+    for (const f0 of [L.today, L.tomorrow]) { const [yy, mm, dd] = f0.split("-").map(Number); const dim = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+      const day = Math.min(+f.dia || 1, dim); const mk = f0.slice(0, 7);
+      if (day === dd && !(f.pagado || {})[mk]) out.push({ n: f.nombre || "Pago", v: +f.valor || 0, when: when(f0) }); }
+  }
+  for (const d of a.deudas || []) { if (d.dir !== "debo") continue; const w = when(d.fecha || ""); const saldo = (+d.total || 0) - (d.abonos || []).reduce((s: number, z: any) => s + (+z.valor || 0), 0);
+    if (w && saldo > 0) out.push({ n: "Deuda con " + (d.quien || "alguien"), v: saldo, when: w }); }
+  return out.sort((x, z) => (x.when === "hoy" ? 0 : 1) - (z.when === "hoy" ? 0 : 1));
+}
+async function once(user: string, key: string) {
+  const { error } = await SB.from("push_log").insert({ user_id: user, item_id: key, at: 0 });
+  return !error;
+}
+async function daily() {
+  const { data: subs } = await SB.from("push_subs").select("endpoint,p256dh,auth,user_id,tz");
+  const byUser = new Map<string, any[]>(); for (const s of subs || []) { if (!byUser.has(s.user_id)) byUser.set(s.user_id, []); byUser.get(s.user_id)!.push(s); }
+  const msgs: Msg[] = []; let users = 0;
+  for (const [user, list] of byUser) {
+    const L = localParts(list[0].tz || "America/Bogota");
+    if (L.hh < 7 || L.hh >= 21) continue;
+    const { data: doc } = await SB.from("items").select("data").eq("user_id", user).eq("col", "doc").eq("id", "app").maybeSingle();
+    const a = (doc && doc.data) || {}; const nf = a.notif || {}; users++;
+    if (nf.pagos !== false && L.hh >= 8) {
+      const dues = duesOf(a, L);
+      if (dues.length && await once(user, "aviso:pagos:" + L.today)) {
+        const hoy = dues.some((x) => x.when === "hoy");
+        const body = dues.slice(0, 3).map((x) => x.n + (x.v ? " " + money(x.v) : "") + " · " + x.when).join("\n") + (dues.length > 3 ? "\ny " + (dues.length - 3) + " más" : "");
+        for (const s of list) msgs.push({ ...s, title: hoy ? "💸 Hoy toca pagar" : "💸 Mañana toca pagar", body, tag: "pagos-" + L.today, url: "/#plata" });
+      }
+    }
+    if (nf.verso && L.hm >= (nf.versoHora || "07:00") && await once(user, "aviso:verso:" + L.today)) {
+      const v = a.versoFijo && a.versoFijo.t ? [a.versoFijo.t, a.versoFijo.ref] : VERSOS[L.doy % VERSOS.length];
+      for (const s of list) msgs.push({ ...s, title: "📖 " + v[1], body: "«" + v[0] + "»", tag: "verso-" + L.today, url: "/" });
+    }
+  }
+  return { users, ...(await send(msgs)) };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -50,6 +107,7 @@ Deno.serve(async (req) => {
     if (cron) {
       if (cron !== c.cron_secret) return json({ error: "forbidden" }, 403);
       const body = await req.json().catch(() => ({}));
+      if (body.mode === "daily") return json(await daily());
       const msgs: Msg[] = Array.isArray(body.msgs) ? body.msgs.slice(0, 500) : [];
       return json(await send(msgs));
     }

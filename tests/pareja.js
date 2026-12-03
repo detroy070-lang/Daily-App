@@ -8,7 +8,7 @@ const STEP = () => {};
   await A.login('daniel@x.co', 'secreta123', 'up');
   out.gateGone = !A.$('#gate'); out.onboard = A.txt('#sheet').slice(0, 30);
   for (const k of ['plata', 'agenda', 'nosotros', 'vehiculo']) A.click(A.d.querySelector('[data-a=toggleNeed][data-v=' + k + ']'));
-  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30);
+  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30); await A.slow();
   await A.say('Gasté 12 mil en empanadas'); A.click(A.d.querySelector('[data-a=savePend]')); await sleep(30);
   await A.say('el SOAT vence el 20 de diciembre'); A.click(A.d.querySelector('[data-a=savePend]')); await sleep(30);
   await A.say('Pagué 60 mil del mercado, mitad y mitad'); A.click(A.d.querySelector('[data-a=savePend]')); await sleep(30);
@@ -18,7 +18,7 @@ const STEP = () => {};
   // Laura entra en otro teléfono y se une con el código de Daniel
   const B = await open('laura');
   await B.login('laura@x.co', 'otra1234', 'up');
-  B.click(B.d.querySelector('[data-a=toggleNeed][data-v=nosotros]')); B.click(B.d.querySelector('[data-a=applyNeeds]')); await sleep(30);
+  B.click(B.d.querySelector('[data-a=toggleNeed][data-v=nosotros]')); B.click(B.d.querySelector('[data-a=applyNeeds]')); await sleep(30); await B.slow();
   await B.go('nosotros'); out.lauraBefore = B.txt().slice(0, 260);
   const code = BE.couples.find(c => c.id === BE.members['uid_daniel']).code;
   let jf = B.d.querySelector('form[data-form=joinCode]'); jf.querySelector('[name=code]').value = 'mal'; jf.dispatchEvent(new B.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(30); out.badCode = B.txt('#joinMsg');
@@ -59,7 +59,7 @@ const STEP = () => {};
   STEP('amigo');
   // Un amigo: cuenta propia, no ve nada de la pareja
   const C = await open('amigo'); await C.login('pedro@x.co', 'pedro1234', 'up'); await sleep(40);
-  C.click(C.d.querySelector('[data-a=toggleNeed][data-v=nosotros]')); C.click(C.d.querySelector('[data-a=applyNeeds]')); await sleep(30);
+  C.click(C.d.querySelector('[data-a=toggleNeed][data-v=nosotros]')); C.click(C.d.querySelector('[data-a=applyNeeds]')); await sleep(30); await C.slow();
   await C.go('nosotros'); out.amigoNos = C.txt().slice(0, 200); out.amigoSeesCine = /Cine|Mercado/.test(C.txt());
   // Pedro intenta usar el código de la pareja completa
   const cf = C.d.querySelector('form[data-form=joinCode]'); cf.querySelector('[name=code]').value = code; cf.dispatchEvent(new C.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(30); out.fullCode = C.txt('#joinMsg');

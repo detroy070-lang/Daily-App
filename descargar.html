@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Descargar Daily App</title>
+<meta name="description" content="Instala Daily App en tu celular: tu día, tu plata y tus planes en un solo lugar.">
+<meta name="theme-color" content="#07080C">
+<meta property="og:title" content="Daily App">
+<meta property="og:description" content="Tu día, tu plata y tus planes en un solo lugar. Toca para instalarla.">
+<meta property="og:image" content="https://dailyapp-murex.vercel.app/icons/icon-512.png">
+<meta property="og:url" content="https://dailyapp-murex.vercel.app/descargar">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--menta:94,230,176;--cielo:108,184,255;--lila:185,162,255;--coral:255,138,122;--ambar:255,200,107;--bg:#07080C;--ink:#F4F5F8;--mu:#A3A8B6;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;z-index:0;pointer-events:none}
+.o1{width:320px;height:320px;left:-120px;top:-100px;background:rgba(var(--coral),.55)}
+.o2{width:360px;height:360px;right:-150px;top:30vh;background:rgba(var(--cielo),.45)}
+.o3{width:300px;height:300px;left:-80px;bottom:-120px;background:rgba(var(--menta),.4)}
+main{position:relative;z-index:1;max-width:460px;margin:0 auto;padding:calc(28px + var(--sat)) 18px calc(40px + var(--sab))}
+.g{background:rgba(255,255,255,.07);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:24px}
+.hero{display:flex;gap:16px;align-items:center}
+.hero img{width:76px;height:76px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.45);flex:none}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.6px;margin:0}
+.sub{color:var(--mu);font-size:14px}
+.card{padding:18px;margin-top:16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:27px;border:0;font:inherit;font-weight:800;font-size:17px;text-decoration:none;cursor:pointer;width:100%}
+.pri{background:linear-gradient(145deg,rgb(var(--menta)),rgba(var(--cielo),.9));color:#0B0C10;box-shadow:0 10px 26px rgba(var(--cielo),.3)}
+.gl{background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--line);font-weight:700;font-size:15px;min-height:48px}
+ol{margin:0;padding:0;list-style:none;counter-reset:p}
+ol li{counter-increment:p;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+ol li:first-child{border-top:0}
+ol li::before{content:counter(p);flex:none;width:28px;height:28px;border-radius:14px;background:rgba(var(--menta),.18);color:rgb(var(--menta));font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.k{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:8px;background:rgba(255,255,255,.12);font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:rgb(var(--menta))}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.feat div{padding:12px;border-radius:18px;font-size:14px}
+.feat b{display:block;font-size:15px}
+.note{font-size:13px;color:var(--mu);margin:10px 2px 0}
+.tabs{display:flex;gap:8px;margin-top:18px}
+.tabs button{flex:1;min-height:42px;border-radius:21px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.tabs button[aria-pressed=true]{background:rgba(255,255,255,.14)}
+[hidden]{display:none!important}
+#qr{display:flex;justify-content:center;margin-top:12px}
+#qr img{width:180px;height:180px;border-radius:14px;background:#fff;padding:8px}
+a{color:rgb(var(--cielo))}
+@media (max-width:350px){h1{font-size:25px}.feat{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+<main>
+  <div class="hero"><img src="/icons/icon-512.png" alt="Ícono de Daily App"><div><span class="tag">Gratis</span><h1>Daily App</h1><div class="sub">Tu día, tu plata y tus planes en un solo lugar.</div></div></div>
+
+  <div class="feat">
+    <div class="g"><b>Habla y listo</b><span class="sub">«gasté 10K en almuerzo»</span></div>
+    <div class="g"><b>Te avisa</b><span class="sub">Recordatorios y pagos</span></div>
+    <div class="g"><b>Tu plata clara</b><span class="sub">Gastos, deudas, Excel</span></div>
+    <div class="g"><b>Solo tuya</b><span class="sub">Tus datos, privados</span></div>
+  </div>
+
+  <div class="tabs" role="group" aria-label="Tu celular">
+    <button type="button" data-os="android" aria-pressed="false">Android</button>
+    <button type="button" data-os="ios" aria-pressed="false">iPhone</button>
+  </div>
+
+  <section id="android" hidden>
+    <div class="g card">
+      <a class="btn pri" id="apkBtn" href="/apk/DailyApp.apk" download="DailyApp.apk">Descargar para Android</a>
+      <p class="note" style="text-align:center">Archivo de 2 MB · Android 7 o más nuevo</p>
+      <ol style="margin-top:8px">
+        <li><span>Toca <b>Descargar para Android</b>.</span></li>
+        <li><span>Abre el archivo <span class="k">DailyApp.apk</span> desde la notificación de descarga.</span></li>
+        <li><span>Si te lo pide, toca <b>Configuración</b> y activa <b>«Permitir de esta fuente»</b>. Vuelve atrás.</span></li>
+        <li><span>Toca <b>Instalar</b> y luego <b>Abrir</b>. Ya queda el ícono en tu celular.</span></li>
+      </ol>
+      <p class="note">Si Google Play Protect dice que la app es nueva, toca <b>«Más detalles» › «Instalar de todas formas»</b>. Pasa con las apps que aún no están en Play Store.</p>
+    </div>
+    <div class="g card">
+      <b>¿Sin descargar archivos?</b>
+      <p class="sub" style="margin:6px 0 12px">Instálala directo desde Chrome: queda igual con su ícono y avisos.</p>
+      <a class="btn gl" href="/?instalar=1">Instalar desde Chrome</a>
+    </div>
+  </section>
+
+  <section id="ios" hidden>
+    <div class="g card">
+      <ol>
+        <li><span>Toca <b>Abrir Daily App</b> (abajo). Se abre en Safari.</span></li>
+        <li><span>Toca <span class="k">Compartir ⬆︎</span>: el cuadrito con la flecha, abajo en el centro.</span></li>
+        <li><span>Baja y toca <span class="k">Agregar a pantalla de inicio ⊞</span>.</span></li>
+        <li><span>Toca <b>Agregar</b>. Abre Daily App desde el ícono nuevo, crea tu cuenta y activa los avisos.</span></li>
+      </ol>
+      <a class="btn pri" style="margin-top:12px" href="/?instalar=1">Abrir Daily App</a>
+      <p class="note">Apple no deja instalar apps fuera de la App Store, así que en iPhone se agrega desde Safari. Queda con su ícono, a pantalla completa y con avisos (iOS 16.4 o más nuevo).</p>
+    </div>
+  </section>
+
+  <section id="desk" hidden>
+    <div class="g card" style="text-align:center">
+      <b>Abre este enlace en tu celular</b>
+      <div id="qr" aria-label="Código QR para abrir en el celular"></div>
+      <p class="sub" style="margin:10px 0 12px">Escanéalo con la cámara o envíate el enlace:<br><b style="color:var(--ink)">dailyapp-murex.vercel.app/descargar</b></p>
+      <button class="btn gl" type="button" id="copy">Copiar enlace</button>
+    </div>
+  </section>
+
+  <p class="note" style="text-align:center;margin-top:22px">¿Ya la tienes? <a href="/">Entrar a Daily App</a></p>
+</main>
+<script src="/vendor/qrcode.js"></script>
+<script src="/descargar.js"></script>
+</body>
+</html>

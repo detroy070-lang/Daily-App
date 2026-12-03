@@ -15,10 +15,10 @@ function val(el) {
 async function main() {
   const A = await open('daniel'); await A.login('daniel@x.co', 'secreta123', 'up');
   for (const k of ['plata', 'movimiento', 'agenda', 'nosotros', 'hogar', 'vehiculo', 'aprender', 'mascota']) A.click(A.d.querySelector('[data-a=toggleNeed][data-v=' + k + ']'));
-  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30);
-  const B = await open('laura'); await B.login('laura@x.co', 'otra12345', 'up'); B.click(B.d.querySelector('[data-a=applyNeeds]')); await sleep(10);
+  A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30); await A.slow();
+  const B = await open('laura'); await B.login('laura@x.co', 'otra12345', 'up'); B.click(B.d.querySelector('[data-a=applyNeeds]')); await sleep(10); await B.slow();
   const code = BE.couples.find(c => c.id === BE.members['uid_daniel']).code;
-  B.w.location.reload = () => {}; B.click(B.d.querySelector('[data-a=toggleNeed][data-v=nosotros]')); B.click(B.d.querySelector('[data-a=applyNeeds]')); await sleep(20);
+  B.w.location.reload = () => {}; B.click(B.d.querySelector('[data-a=toggleNeed][data-v=nosotros]')); B.click(B.d.querySelector('[data-a=applyNeeds]')); await sleep(20); await B.slow();
   await B.go('nosotros'); const jf = B.d.querySelector('form[data-form=joinCode]'); jf.querySelector('[name=code]').value = code; jf.dispatchEvent(new B.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(40);
   // Datos de ejemplo por captura
   const P = await open('daniel', { user: { id: 'uid_daniel', email: 'daniel@x.co' } }); await sleep(1300);

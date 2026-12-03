@@ -68,7 +68,8 @@ function client(storageKey) {
 }
 async function open(name, existingSession) {
   const errors = [];
-  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://sd.vercel.app/', pretendToBeVisual: true,
+  const vc = new (require('jsdom').VirtualConsole)(); vc.on('jsdomError', e => /Not implemented/.test(String(e && e.message)) ? 0 : errors.push('JS: ' + (e && (e.detail && e.detail.stack || e.message) || e).toString().slice(0, 300)));
+  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://sd.vercel.app/', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { const c = client(name); if (existingSession) c._setSession(existingSession); w.supabase = { createClient: () => c }; w._c = c;
       w.matchMedia = () => ({ matches: false, addEventListener() {} }); w.scrollTo = () => {}; w.HTMLElement.prototype.focus = function () {};
       w.addEventListener('error', e => errors.push(e.message + ' @' + e.lineno)); } });
@@ -77,6 +78,8 @@ async function open(name, existingSession) {
   const $ = s => d.querySelector(s);
   const h = { w, d, $, errors,
     click: el => { if (!el) throw new Error('missing'); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); },
+    // Pide confirmación siempre (apaga «guardar al instante») para probar la tarjeta de revisión
+    slow: async () => { const i = d.createElement('input'); i.type = 'checkbox'; i.checked = false; i.dataset.f = 'homeOpt'; i.dataset.k = 'rapido'; d.body.appendChild(i); i.dispatchEvent(new w.Event('change', { bubbles: true })); i.remove(); await sleep(20); },
     say: async t => { $('#capIn').value = t; $('#capForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await sleep(20); },
     txt: s => (s ? $(s) : $('#main')).textContent.replace(/\s+/g, ' '),
     go: async hh => { w.location.hash = hh; w.dispatchEvent(new w.HashChangeEvent('hashchange')); await sleep(15); },

@@ -41,7 +41,7 @@
       ]
     },
     {
-      "source": "/(index.html|config.js|sd-cloud.js|version.js|logic.js|app.js)?",
+      "source": "/(index.html|config.js|sd-cloud.js|version.js|logic.js|app.js|descargar|descargar.html|descargar.js)?",
       "headers": [
         {
           "key": "Cache-Control",
