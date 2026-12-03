@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.dailyapp.da",
+      "sha256_cert_fingerprints": ["07:32:92:21:CB:64:AD:34:75:24:F6:2E:84:D5:F3:7B:C7:E9:87:10:47:DD:7D:53:3E:95:10:15:8A:83:55:79"]
+    }
+  }
+]
