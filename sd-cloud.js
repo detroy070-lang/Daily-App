@@ -159,7 +159,9 @@
   /* ---------- Registro automático de errores (para corregirlos rápido) ---------- */
   const seenErr = new Set(); let errCount = 0;
   function reportError(msg, stack) {
-    try { if (!session || !SB) return; msg = String(msg || 'Error').slice(0, 500); const k = msg + '|' + String(stack || '').slice(0, 120);
+    try { if (!session || !SB) return; msg = String(msg || 'Error').slice(0, 500);
+      // Ruido de extensiones y navegadores (billeteras de Brave, etc.): no es de la app
+      if (/ethereum|solana|__gCrWeb|webkit\.messageHandlers/i.test(msg) || (msg === 'Script error.' && !stack) || /(chrome|moz|safari)-extension|^CSP bloqueó \S+ (?:inline|eval)?\s*$/i.test(msg + ' ' + (stack || '')) && /extension/.test(String(stack))) return; const k = msg + '|' + String(stack || '').slice(0, 120);
       if (seenErr.has(k) || errCount >= 15) return; seenErr.add(k); errCount++;
       SB.from('client_errors').insert({ user_id: session.user.id, version: window.APP_VERSION || '', route: location.hash.slice(0, 60), msg, stack: String(stack || '').slice(0, 2000), ua: navigator.userAgent.slice(0, 200) }).then(() => {}, () => {}); } catch (e) {}
   }
