@@ -18,6 +18,10 @@
     try { var q = qrcode(0, 'M'); q.addData('https://dailyapp-murex.vercel.app/descargar'); q.make();
       var img = new Image(); img.alt = 'Código QR'; img.src = q.createDataURL(6, 2); document.getElementById('qr').appendChild(img); } catch (e) {}
   }
+  if (ios && /CriOS|FxiOS|EdgiOS|Brave|OPiOS/.test(ua)) document.getElementById('notSafari').hidden = false;
+  var ci = document.getElementById('copyIos');
+  if (ci) ci.addEventListener('click', function () { var u = 'https://dailyapp-murex.vercel.app/descargar';
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { ci.textContent = '¡Copiado! Ahora ábrelo en Safari'; }, function () { ci.textContent = u; }); });
   var c = document.getElementById('copy');
   if (c) c.addEventListener('click', function () {
     var u = 'https://dailyapp-murex.vercel.app/descargar';

@@ -78,5 +78,22 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/android",
+      "destination": "/apk/DailyApp.apk",
+      "permanent": false
+    },
+    {
+      "source": "/apk",
+      "destination": "/apk/DailyApp.apk",
+      "permanent": false
+    },
+    {
+      "source": "/app",
+      "destination": "/descargar",
+      "permanent": false
+    }
   ]
 }

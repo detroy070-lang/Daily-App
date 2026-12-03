@@ -358,19 +358,21 @@ addEventListener('appinstalled', () => { INSTALL_EVT = null; lsSet('da-inst', '1
 const installed = () => isStandalone() || lsGet('da-inst') === '1';
 function firstRows() { let h = '';
   if (!S.app.helpSeen) h += '<a class="hoy g" href="#ayuda" style="margin-top:10px;text-decoration:none"><span class="mini lila">' + ic('help') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">¿Primera vez?</span><span style="display:block;font-weight:600">Aprende a usar Daily App en 2 minutos</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></a>';
-  if (!installed() && lsGet('da-inst-no') !== '1') h += '<button class="hoy g" data-a="installSheet" style="margin-top:10px"><span class="mini cielo">' + ic('phone') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Tenla como app</span><span style="display:block;font-weight:600">Instala Daily App en tu pantalla de inicio</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></button>';
+  if (!installed() && lsGet('da-inst-no') !== '1') h += '<button class="hoy g" data-a="installSheet" style="margin-top:10px"><span class="mini cielo">' + ic('phone') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Tenla como app</span><span style="display:block;font-weight:600">' + (/Android/.test(navigator.userAgent) ? 'Descarga la app para Android' : 'Instala Daily App en tu pantalla de inicio') + '</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></button>';
   return h; }
-function installSheet() {
-  if (INSTALL_EVT) { const ev = INSTALL_EVT; ev.prompt(); ev.userChoice.then(r => { if (r && r.outcome === 'accepted') { INSTALL_EVT = null; lsSet('da-inst', '1'); render(); } }).catch(() => {}); return; }
-  const ios = isIOS(), ua = navigator.userAgent, samsung = /SamsungBrowser/.test(ua), android = /Android/.test(ua);
+function installSheet(viaChrome) {
+  if (viaChrome === true && INSTALL_EVT) { const ev = INSTALL_EVT; ev.prompt(); ev.userChoice.then(r => { if (r && r.outcome === 'accepted') { INSTALL_EVT = null; lsSet('da-inst', '1'); render(); } }).catch(() => {}); return; }
+  const ios = isIOS(), ua = navigator.userAgent, samsung = /SamsungBrowser/.test(ua), android = /Android/.test(ua), iosOtro = ios && /CriOS|FxiOS|EdgiOS|Brave|OPiOS/.test(ua);
   const steps = installed() ? ['Ya la tienes instalada en este celular. Ábrela desde el ícono de Daily App.']
-    : ios ? ['Toca <b>Compartir</b> (el cuadrito con la flecha hacia arriba ⬆︎). En Safari está abajo en el centro; en Chrome, arriba a la derecha.', 'Baja y toca <b>«Agregar a pantalla de inicio»</b>. Si no aparece, toca «Editar acciones» y agrégalo.', 'Toca <b>«Agregar»</b>.', 'Abre Daily App desde el ícono nuevo e inicia sesión una vez. Desde ahí también funcionan los avisos.']
-    : samsung ? ['Toca el menú <b>≡</b> abajo a la derecha.', 'Toca <b>«Agregar página a» › «Pantalla de inicio»</b>.', 'Abre Daily App desde el ícono nuevo e inicia sesión una vez.']
-    : android ? ['Toca el menú <b>⋮</b> arriba a la derecha de Chrome.', 'Toca <b>«Instalar app»</b> o <b>«Agregar a la pantalla principal»</b>.', 'Confirma con «Instalar». Ábrela desde el ícono e inicia sesión una vez.', 'O descarga la app para Android: <a href="/apk/DailyApp.apk" download="DailyApp.apk">DailyApp.apk</a> (2 MB).']
+    : android ? ['Toca <b>Descargar la app</b> (arriba). Si el navegador pregunta, toca <b>«Descargar de todas formas»</b>.', 'Abre <b>DailyApp.apk</b> desde la notificación o la carpeta Descargas.', 'Si te lo pide, activa <b>«Permitir de esta fuente»</b> y vuelve atrás.', 'Toca <b>Instalar</b> y <b>Abrir</b>. Inicia sesión una vez y listo.']
+    : ios ? [(iosOtro ? '<b>Importante:</b> en iPhone hazlo desde <b>Safari</b>. Copia el enlace (botón de arriba), ábrelo en Safari y sigue estos pasos.' : 'Estás en Safari: perfecto.'), 'Toca <b>Compartir</b> (el cuadrito con la flecha hacia arriba ⬆︎), abajo en el centro.', 'Baja y toca <b>«Agregar a pantalla de inicio»</b>. Si no aparece, toca «Editar acciones» y agrégalo.', 'Toca <b>«Agregar»</b>.', 'Abre Daily App desde el ícono nuevo e inicia sesión una vez. Desde ahí también funcionan los avisos.']
     : ['En la barra de direcciones toca el ícono de instalar (una pantalla con flecha) o el menú del navegador › «Instalar Daily App».', 'Ábrela desde el ícono e inicia sesión una vez.'];
   openSheet(sheetHead('Instalar Daily App', 'Queda como ícono en tu pantalla de inicio') +
     '<div class="g card" style="margin-top:14px;display:flex;gap:14px;align-items:center"><img src="/icons/logo-96.png" width="56" height="56" alt="" style="border-radius:16px"><div><b>Daily App</b><div class="sub">Se abre a pantalla completa, sin barra del navegador, y te puede mandar avisos.</div></div></div>' +
+    (android && !installed() ? '<a class="btn pri" style="width:100%;margin-top:12px;min-height:54px;font-size:17px" href="/apk/DailyApp.apk" download="DailyApp.apk">' + ic('phone', '#0B0C10') + 'Descargar la app (APK · 2 MB)</a>' : '') +
+    (ios && iosOtro && !installed() ? '<button class="btn pri" style="width:100%;margin-top:12px" data-a="copyLink">Copiar enlace para abrir en Safari</button>' : '') +
     '<ol class="g card" style="margin:12px 0 0;padding:16px 16px 16px 36px;line-height:1.6;font-size:15px">' + steps.map(x => '<li style="margin-bottom:6px">' + x + '</li>').join('') + '</ol>' +
+    (android && INSTALL_EVT && !installed() ? '<button class="btn gl" style="width:100%;margin-top:10px" data-a="installChrome">O instalar sin APK (desde el navegador)</button>' : '') +
     '<h2>Invita a alguien</h2><div class="g card"><p style="margin:0 0 10px;font-size:14px">Mándale el enlace: crea su cuenta con su correo y sus datos quedan solo para esa persona.</p><button class="btn gl" style="width:100%" data-a="shareApp">Compartir Daily App</button></div>' +
     '<div style="display:flex;gap:8px;margin-top:16px"><button class="btn gl" style="flex:1" data-a="installNo">Ahora no</button><button class="btn pri" style="flex:1" data-a="closeSheet">Entendido</button></div>'); }
 async function shareApp() { const url = location.origin + '/descargar'; const tx = 'Te invito a Daily App: tu día, tu plata y tus planes en un solo lugar. Ábrelo, crea tu cuenta y agrégalo a tu pantalla de inicio.';
@@ -963,7 +965,8 @@ const A = {
   versoFijar: () => { const v = VERSOS[dayIdx() % VERSOS.length]; setApp(a => { a.versoFijo = { t: v[0], ref: v[1], nota: v[2] }; }); closeSheet(); render(); toast('📌 Versículo fijado en tu inicio'); },
   versoSoltar: () => { setApp(a => { a.versoFijo = null; }); closeSheet(); render(); toast('Vuelve la palabra de cada día'); },
   goHash: (id, v) => { closeSheet(); location.hash = v || ''; },
-  installSheet: () => installSheet(), shareApp: () => shareApp(),
+  installSheet: () => installSheet(), installChrome: () => installSheet(true), shareApp: () => shareApp(),
+  copyLink: async () => { const u = location.origin + '/descargar'; try { await navigator.clipboard.writeText(u); toast('Enlace copiado: pégalo en Safari'); } catch (e) { toast(u); } },
   installNo: () => { lsSet('da-inst-no', '1'); closeSheet(); render(); toast('Lo encuentras luego en Cómo usar Daily App'); },
   tryPhrase: (id, v) => { closeSheet(); const i = $('#capIn'); if (!i || i.disabled) return; i.value = v; $('#capForm').requestSubmit(); },
   vStart: () => { VPREF.guia = true; vSave(); closeSheet(); kbStart(); },

@@ -74,10 +74,10 @@ a{color:rgb(var(--cielo))}
   <section id="android" hidden>
     <div class="g card">
       <a class="btn pri" id="apkBtn" href="/apk/DailyApp.apk" download="DailyApp.apk">Descargar para Android</a>
-      <p class="note" style="text-align:center">Archivo de 2 MB · Android 7 o más nuevo</p>
+      <p class="note" style="text-align:center">Archivo de 2 MB · Android 7 o más nuevo · enlace directo: <b style="color:var(--ink)">dailyapp-murex.vercel.app/android</b></p>
       <ol style="margin-top:8px">
-        <li><span>Toca <b>Descargar para Android</b>.</span></li>
-        <li><span>Abre el archivo <span class="k">DailyApp.apk</span> desde la notificación de descarga.</span></li>
+        <li><span>Toca <b>Descargar para Android</b>. Si el navegador (Chrome, Brave) avisa del archivo, toca <b>«Descargar de todas formas»</b>.</span></li>
+        <li><span>Abre <span class="k">DailyApp.apk</span> desde la notificación o desde la app <b>Archivos › Descargas</b>.</span></li>
         <li><span>Si te lo pide, toca <b>Configuración</b> y activa <b>«Permitir de esta fuente»</b>. Vuelve atrás.</span></li>
         <li><span>Toca <b>Instalar</b> y luego <b>Abrir</b>. Ya queda el ícono en tu celular.</span></li>
       </ol>
@@ -91,9 +91,14 @@ a{color:rgb(var(--cielo))}
   </section>
 
   <section id="ios" hidden>
+    <div class="g card" id="notSafari" hidden style="border-color:rgba(var(--ambar),.5)">
+      <b>Ábrelo en Safari</b>
+      <p class="sub" style="margin:6px 0 12px">Desde Brave o Chrome el iPhone no siempre deja agregarla. Copia el enlace, abre <b>Safari</b>, pégalo y sigue los pasos.</p>
+      <button class="btn pri" type="button" id="copyIos">Copiar enlace</button>
+    </div>
     <div class="g card">
       <ol>
-        <li><span>Toca <b>Abrir Daily App</b> (abajo). Se abre en Safari.</span></li>
+        <li><span>Abre este enlace en <b>Safari</b> y toca <b>Abrir Daily App</b> (abajo).</span></li>
         <li><span>Toca <span class="k">Compartir ⬆︎</span>: el cuadrito con la flecha, abajo en el centro.</span></li>
         <li><span>Baja y toca <span class="k">Agregar a pantalla de inicio ⊞</span>.</span></li>
         <li><span>Toca <b>Agregar</b>. Abre Daily App desde el ícono nuevo, crea tu cuenta y activa los avisos.</span></li>
