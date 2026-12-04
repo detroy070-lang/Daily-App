@@ -1,0 +1,78 @@
+// Prueba la API de Siri/Atajos/calendario (api/_lib/core.mjs) con una base de datos de mentiras en memoria
+// que imita las funciones api_load / api_write / api_internal de Supabase. Imprime JSON con los chequeos.
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const root = new URL('..', import.meta.url).pathname;
+// logic.mjs generado debe estar al día con logic.js
+const gen = readFileSync(root + 'api/_lib/logic.mjs', 'utf8');
+const fresh = gen.includes(readFileSync(root + 'logic.js', 'utf8'));
+const { handle, setRpc } = await import(root + 'api/_lib/core.mjs');
+
+const sha = (s) => createHash('sha256').update(s).digest('hex');
+const U = '11111111-1111-1111-1111-111111111111', KEY = 'da_' + 'A'.repeat(32), CAL = 'dc_' + 'B'.repeat(24), SECRET = 'cron-secreto';
+const keys = { [sha(KEY)]: { user_id: U, tz: 'America/Bogota', scope: 'all' }, [sha(CAL)]: { user_id: U, tz: 'America/Bogota', scope: 'read' } };
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+const items = new Map(); const shared = new Map(); let couple = true;
+const it = (col, id) => items.get(col + '/' + id);
+items.set('doc/app', { ingresoMensual: 3000000, plan: { fijos: 50, libre: 30, ahorro: 20 }, tasks: [{ id: 't0', texto: 'Llevar el carro', fecha: today, hora: '16:00', hecho: false }], pagos: [{ id: 'p0', nombre: 'Arriendo', valor: 1200000, fecha: today, hecho: false }], fijos: [], deudas: [] });
+const data = (since, rems, plans) => ({ app: it('doc', 'app') || {}, movs: since ? [...items].filter(([k, v]) => k.startsWith('movs/') && v.fecha >= since).map(([, v]) => v) : [],
+  rems: rems ? [...items].filter(([k]) => k.startsWith('rem/')).map(([k, v]) => ({ ...v, id: k.slice(4) })) : [], plans: plans && couple ? [...shared.values()].filter((x) => x.kind === 'plan') : [], couple });
+const who = (k) => keys[sha(k || '')] || null;
+setRpc(async (fn, a) => {
+  if (fn === 'api_load') { const w = who(a.p_key); if (!w) return { error: 'key' }; return { ...w, ...data(a.p_since, a.p_rems, a.p_plans) }; }
+  if (fn === 'api_internal') { if (a.p_secret !== SECRET) return { error: 'forbidden' }; return data(a.p_since, true, true); }
+  if (fn === 'api_write') { const w = who(a.p_key); if (!w) return { error: 'key' }; if (w.scope !== 'all') return { error: 'scope' };
+    for (const r of a.p_rows) { if (!['movs', 'rem'].includes(r.col)) return { error: 'row' }; items.set(r.col + '/' + r.id, r.data); }
+    if (couple) for (const s of a.p_shared) shared.set(s.id, { ...s.data, by: w.user_id });
+    const doc = it('doc', 'app'); for (const op of a.p_ops) { if (op.push) doc[op.push] = (doc[op.push] || []).concat([op.item]); else doc.habits = { ...(doc.habits || {}), [op.habit]: { ...((doc.habits || {})[op.habit] || {}), ...op.val } }; }
+    const lg = it('doc', 'log') || { items: [] }; lg.items = a.p_log.concat(lg.items); items.set('doc/log', lg); return { ok: true }; }
+  throw new Error('rpc ' + fn);
+});
+const call = (route, { method = 'GET', query = {}, headers = {}, body } = {}) => new Promise((ok) => {
+  const res = { h: {}, code: 200, setHeader(k, v) { this.h[k.toLowerCase()] = v; }, status(c) { this.code = c; return this; }, send(t) { ok({ status: this.code, type: this.h['content-type'] || '', text: String(t) }); }, end() { ok({ status: this.code, text: '' }); } };
+  handle(route, { method, query, headers, body }, res);
+});
+const say = (t, k = KEY) => call('anotar', { method: 'POST', headers: { authorization: 'Bearer ' + k }, body: { texto: t } });
+const out = { errors: [] }; const chk = (k, v) => { out[k] = !!v; };
+try {
+  chk('logicAlDia', fresh);
+  const g = await say('gasté 20 mil en almuerzo');
+  chk('gasto', g.status === 200 && /Gasto \$\s20\.000 · Almuerzo · Comida/.test(g.text) && [...items.keys()].some((k) => k.startsWith('movs/')));
+  const r = await say('recuérdame en 10 minutos sacar la ropa');
+  const rem = [...items].find(([k]) => k.startsWith('rem/'));
+  chk('recordatorio', /Te recuerdo «Sacar la ropa» hoy/.test(r.text) && rem && Math.abs(rem[1].at - (Date.now() + 600000)) < 5000);
+  const r2 = await say('recuérdame mañana a las 3 pm llamar a mamá');
+  const rem2 = [...items].filter(([k]) => k.startsWith('rem/')).map(([, v]) => v).find((v) => v.texto === 'Llamar a mamá');
+  chk('recordatorioHoraColombia', rem2 && new Date(rem2.at).getUTCHours() === 20 && /mañana a las 3:00 p\. m\./.test(r2.text));
+  chk('pago', /Por pagar: Internet \$\s90\.000/.test((await say('pagar internet el 10 por 90 mil')).text) && it('doc', 'app').pagos.length === 2);
+  chk('deuda', /Le debes a Juan/.test((await say('le debo 50 mil a juan')).text) && it('doc', 'app').deudas.length === 1);
+  await say('tomé 3 vasos de agua'); const h2 = await say('tomé 2 vasos de agua');
+  chk('aguaSuma', /5 vasos/.test(h2.text) && it('doc', 'app').habits[today].agua === 5);
+  chk('tarea', /Tarea: Comprar leche/.test((await say('comprar leche')).text));
+  chk('planPareja', /Plan de los dos: cine/.test((await say('plan con mi amor el sábado cine')).text) && [...shared.values()].some((x) => x.kind === 'plan' && x.by === U));
+  chk('dosCosas', /Movimiento: 8000 pasos\. Gasto \$\s5\.000 · Tinto/.test((await say('caminé 8000 pasos y gasté 5 mil en tinto')).text));
+  chk('sinDoblePunto', !/\.\./.test(r2.text));
+  chk('preguntaMes', /^Este mes gastaste \$\s25\.000 \(2 movimientos\)/.test((await say('¿cuánto gasté este mes?')).text));
+  chk('preguntaManana', /^Mañana, /.test((await say('qué tengo mañana')).text));
+  chk('preguntaDeudas', /Debes \$\s50\.000/.test((await say('a quién le debo')).text));
+  chk('comoVoy', /libres esta semana/.test((await say('cómo voy')).text));
+  const hoy = await call('hoy', { query: { k: KEY } });
+  chk('hoy', hoy.status === 200 && /^Hoy, /.test(hoy.text) && /Arriendo/.test(hoy.text) && /Llevar el carro a las 4:00 p\. m\./.test(hoy.text) && /Sacar la ropa/.test(hoy.text));
+  const hj = await call('hoy', { query: { k: CAL, f: 'json' } });
+  chk('hoyJsonConLlaveCalendario', hj.status === 200 && JSON.parse(hj.text).resumen.dues.length >= 1);
+  chk('calendarioNoEscribe', (await say('gasté 1 mil', CAL)).status === 403);
+  chk('sinLlave', (await call('anotar', { query: {} })).status === 401);
+  chk('llaveFalsa', (await call('anotar', { query: { k: 'da_' + 'C'.repeat(32) } })).status === 401);
+  const ics = await call('cal', { query: { k: CAL } });
+  chk('calendario', ics.status === 200 && /text\/calendar/.test(ics.type) && /BEGIN:VEVENT/.test(ics.text) && /SUMMARY:💸 Arriendo/.test(ics.text) && /DTSTART:\d{8}T200000Z/.test(ics.text) && ics.text.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
+  const vacio = await say('');
+  chk('vacio', /No me llegó nada/.test(vacio.text));
+  const txtBody = await call('anotar', { method: 'POST', query: { k: KEY }, body: 'gasté 3 mil en pan' });
+  chk('cuerpoTexto', /Gasto \$\s3\.000 · Pan/.test(txtBody.text));
+  const int = await call('interno', { method: 'POST', headers: { 'x-cron': SECRET }, body: { user: U, tz: 'America/Bogota' } });
+  const ij = JSON.parse(int.text);
+  chk('interno', int.status === 200 && ij.manana && /Hoy pagas Arriendo/.test(ij.manana.body) && ij.anotadoHoy >= 1);
+  chk('internoProtegido', (await call('interno', { method: 'POST', headers: { 'x-cron': 'malo' }, body: { user: U } })).status === 403);
+  chk('actividad', (it('doc', 'log').items || []).some((x) => /\(Siri\)/.test(x.tx)));
+} catch (e) { out.errors.push(String(e && e.stack || e).slice(0, 300)); }
+console.log(JSON.stringify(out));

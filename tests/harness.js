@@ -60,6 +60,9 @@ function client(storageKey) {
       if (n === 'my_sheet_links') { BE.keys = BE.keys || {}; BE.keys[tok().id] = BE.keys[tok().id] || 'k' + tok().id; const full = Object.values(BE.members).filter(v => v === BE.members[tok().id]).length === 2; return { data: { user: 'https://x/excel?k=' + BE.keys[tok().id], couple: full ? 'https://x/excel?k=' + BE.keys[tok().id] + '&t=pareja' : null }, error: null }; }
       if (n === 'rotate_sheet_link') { BE.keys[tok().id] = 'r' + Date.now(); return { data: null, error: null }; }
       if (n === 'my_sheets') return { data: [{ type: 'user', url: null, status: 'creating', pending: 1, errors: 0, last_error: 'not_configured: x' }].concat(Object.values(BE.members).filter(v => v === BE.members[tok().id]).length === 2 ? [{ type: 'couple', url: 'https://docs.google.com/x', status: 'ok', pending: 0, errors: 0, last_sync_at: new Date().toISOString() }] : []), error: null };
+      if (n === 'make_api_key') { BE.api = BE.api || {}; const k = { key: 'da_' + 'K'.repeat(28) + String(Date.now()).slice(-4), cal: 'dc_' + 'C'.repeat(24), tz: a.p_tz }; BE.api[tok().id] = k; return { data: { key: k.key, cal: k.cal }, error: null }; }
+      if (n === 'drop_api_key') { if (BE.api) delete BE.api[tok().id]; return { data: null, error: null }; }
+      if (n === 'api_key_info') return { data: BE.api && BE.api[tok().id] ? { created_at: 'x' } : null, error: null };
       if (n === 'request_sheet_rebuild') { BE.rebuilds = (BE.rebuilds || 0) + 1; return { data: null, error: null }; }
       return { data: null, error: { message: 'unknown rpc ' + n } }; },
     channel: () => { const c = { hs: [], user: null }; const api = { on: (_, o, cb) => { c.hs.push({ table: o.table, filter: o.filter, cb }); if (o.filter) c.user = o.filter.split('=eq.')[1]; return api; }, subscribe: () => { BE.chans.push(c); return api; } }; return api; },

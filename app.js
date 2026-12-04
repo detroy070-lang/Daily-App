@@ -70,7 +70,7 @@ const isCore = sp => !!CORE[sp.tpl];
 const DEF = () => ({ v: 2, theme: 'auto', name: '', ingresoMensual: 0, plan: { fijos: 50, libre: 30, ahorro: 20 }, topes: { Hogar: 900000, Servicios: 250000, Transporte: 200000, Comida: 400000, Gustos: 200000, Salud: 100000, Deudas: 300000, Otros: 100000 },
   tasks: [], habits: {}, metas: [], fijos: [], pagos: [], deudas: [], msg: { on: true, visto: '' }, sheet: { id: '', on: false }, movMeta: 'fuerza', aguaMeta: 8, pasosMeta: 8000,
   spaces: null, dismissedSp: [], onboarded: false,
-  prefs: { rapido: true }, home: { hoy: true, rec: true, atajos: true, compacto: false, color: 'menta' }, notif: { pagos: true, verso: false, versoHora: '07:00' }, versoFijo: null });
+  prefs: { rapido: true }, home: { hoy: true, rec: true, atajos: true, compacto: false, color: 'menta' }, notif: { pagos: true, verso: false, versoHora: '07:00', resumen: true, resumenHora: '07:00', cierre: true, cierreHora: '20:00' }, versoFijo: null });
 const S = { rems: [], pushSub: false, app: DEF(), movs: [], recs: [], shared: [], log: [], uid: null, myName: '', names: {}, mode: 'memory', pend: [], sheetErr: '', loaded: false, notice: '', lastSaved: 0, q: '', qf: 'todo' };
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -157,7 +157,7 @@ async function init() {
 async function maybeOwner() { try { if (USER && await USER.isOwner() && !S.app.sheet.id) { S.app.sheet.id = OWNER_SHEET; S.app.sheet.on = true; saveApp(); render(); } } catch (e) {} }
 async function resolveNames() { if (!USER || !USER.profiles) return; const ids = [...new Set(S.shared.map(x => x.by).filter(Boolean))].filter(i => !(i in S.names)); if (!ids.length) return;
   try { const ps = await USER.profiles(ids); for (const i of ids) S.names[i] = (ps[i] && ps[i].name) || ''; render(); } catch (e) {} }
-function ready() { if (S.loaded) return; S.loaded = true; if (/[?&]instalar=1/.test(location.search)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} setTimeout(() => { if (!installed()) installSheet(); }, 900); } setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o toca 🎙 para hablar'; applyTheme();
+function ready() { if (S.loaded) return; S.loaded = true; if (/[?&]instalar=1/.test(location.search)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} setTimeout(() => { if (!installed()) installSheet(); }, 900); } setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(goAnotar, 400); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o toca 🎙 para hablar'; applyTheme();
   if (!S.app.spaces) { const used = S.movs.length + S.app.tasks.length; if (used) { S.app.spaces = ['plata', 'agenda', 'movimiento', 'nosotros'].map(t => ({ id: t, tpl: t, on: true })); saveApp(); } }
   render(); if (!S.app.spaces) onboardSheet(); }
 
@@ -404,6 +404,7 @@ function vAyuda() {
   helpSec('Recordatorios y avisos', 'Que el celular te avise', P('Activa los avisos una vez en <b>Recordatorios › Activar avisos</b>. En iPhone primero instala la app en la pantalla de inicio.') + '<a class="btn gl sm" href="#recordatorios">Ir a Recordatorios</a>', 'menta') +
   helpSec('En pareja', 'Qué se comparte', P('En <b>Nosotros</b> uno comparte su código y el otro lo escribe. Se comparten planes, cuentas a medias y los gastos que marques «De los dos». Lo demás es solo tuyo.'), 'coral') +
   helpSec('Instala la app', 'Como ícono en tu celular', P('Se abre a pantalla completa y te manda avisos.') + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="installSheet">Cómo instalarla</button><button class="btn gl sm" data-a="shareApp">Invitar a alguien</button></div>', 'cielo') +
+  (S.mode === 'db' ? helpSec('Sin abrir la app', 'Siri, widget y calendario', P('En iPhone dile <b>«Oye Siri, anotar en Daily»</b> y dicta lo que gastaste, o <b>«Oye Siri, mi día»</b> para oír tus pendientes. Ponlo también como widget en tu pantalla de inicio.') + P('Tus pagos, recordatorios y planes pueden aparecer solos en el <b>calendario</b> de tu celular.') + '<button class="btn gl sm" data-a="siriSheet">' + ic('mic') + 'Configurarlo (5 min)</button>', 'cielo') : '') +
   helpSec('Hazla tuya', 'Personaliza y elige tus avisos', P('En el inicio toca <b>Personalizar</b>: deja solo lo que te sirve, cambia el color y usa el modo compacto. Toca la Palabra del día y <b>📌 Fíjala</b> si quieres verla siempre.') + P('Cuando la app entiende bien lo que dices, <b>lo guarda al instante</b> y te muestra qué guardó, con <b>Editar</b> y <b>Deshacer</b>. Si algo no está claro, te pregunta.') + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gl sm" data-a="homeSheet">Personalizar</button><button class="btn gl sm" data-a="notifSheet">Notificaciones</button></div>', 'menta') +
   helpSec('Tus datos', 'Seguros y solo tuyos', P('Solo tú ves lo tuyo. Todo se guarda en la nube con tu correo; si no hay señal, se guarda en el celular y se sube después.') + P('Guarda tu <b>código de recuperación</b>: con él recuperas la cuenta si olvidas la contraseña. En <b>Mis datos</b> puedes ver, editar, exportar o respaldar todo.') + '<button class="btn gl sm" data-a="goDatos">Abrir Mis datos</button>', 'lila') +
   '<div class="g card" style="margin-top:18px;text-align:center"><b>¿Algo no funciona o tienes una idea?</b><p class="sub" style="margin:6px 0 12px">Cada comentario se revisa y se mejora la app.</p><button class="btn gl" data-a="feedbackSheet">Opinar</button></div>' +
@@ -628,7 +629,10 @@ function render() {
   main.dataset.v = r; if (prev === r) window.scrollTo(0, y); else window.scrollTo(0, 0);
   const q = $('#qIn'); if (q && document.activeElement !== q && S._qf) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); S._qf = false; }
 }
-addEventListener('hashchange', () => { if ($('#shade').classList.contains('open')) closeSheet(); render(); });
+addEventListener('hashchange', () => { if (goAnotar()) return; if ($('#shade').classList.contains('open')) closeSheet(); render(); });
+// #anotar (desde el aviso de la noche o un atajo): deja la barra lista para dictar.
+function goAnotar() { if (location.hash !== '#anotar') return false; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if ($('#shade').classList.contains('open')) closeSheet(); render();
+  setTimeout(() => { const i = $('#capIn'); if (i && !i.disabled) i.focus(); const m = $('#micBtn'); if (m && !m.hidden) { m.classList.add('pulse'); setTimeout(() => m.classList.remove('pulse'), 4200); } }, 350); return true; }
 
 /* ================= Sheets ================= */
 function openSheet(html) { if (typeof savedHide === 'function') savedHide(); $('#sheet').innerHTML = html; $('#shade').classList.add('open'); document.documentElement.classList.add('lock'); $('#toast').classList.add('top'); const f = $('#sheet').querySelector('button,input,select,textarea'); if (f) f.focus(); }
@@ -731,7 +735,7 @@ function settingsSheet() {
   '<h2>Mensaje de la mañana</h2><div class="g card"><label class="chk"><input type="checkbox" data-f="msgOn"' + (a.msg.on ? ' checked' : '') + '>Mostrar la palabra del día en el inicio</label><p class="sub" style="margin:4px 0 0">Reina-Valera 1909, de dominio público.</p></div>' +
   (window.SD_CLOUD && S.mode === 'db' ? accountSection() : '<h2>Google Sheets</h2><div class="g card stack"><label class="chk"><input type="checkbox" data-f="sheetOn"' + (a.sheet.on ? ' checked' : '') + '>Copiar cada movimiento nuevo a mi hoja</label><label class="f">ID o enlace de la hoja<input data-f="sheetId" value="' + esc(a.sheet.id) + '" placeholder="Pega el enlace de la hoja"></label><p class="sub" style="margin:0">La hoja necesita una pestaña llamada Movimientos.' + (MCP ? '' : ' La conexión con la hoja aún no está activada en esta versión.') + '</p></div>') +
   (S.mode === 'db' ? '<h2>Tu opinión</h2><div class="g card"><p style="margin:0 0 10px;font-size:14px">Cuéntanos qué mejorar. Cada comentario se revisa.</p><button class="btn gl" data-a="feedbackSheet">Enviar un comentario</button></div>' : '') +
-  '<h2>Avisos y app</h2><div class="g card stack"><p style="margin:0;font-size:14px">Activa los avisos de recordatorios en este celular e instala Daily App como ícono.</p><button class="btn gl" data-a="notifSheet">Notificaciones</button><button class="btn gl" data-a="homeSheet">Personalizar inicio</button><button class="btn gl" data-a="goHash" data-v="recordatorios">Recordatorios</button><button class="btn gl" data-a="installSheet">Instalar en este celular</button><button class="btn gl" data-a="vHelp">Cómo usar el micrófono</button><button class="btn gl" data-a="goHash" data-v="ayuda">Cómo usar Daily App</button></div>' +
+  '<h2>Avisos y app</h2><div class="g card stack"><p style="margin:0;font-size:14px">Activa los avisos de recordatorios en este celular e instala Daily App como ícono.</p><button class="btn gl" data-a="notifSheet">Notificaciones</button>' + (S.mode === 'db' ? '<button class="btn gl" data-a="siriSheet">Siri, widgets y calendario</button>' : '') + '<button class="btn gl" data-a="homeSheet">Personalizar inicio</button><button class="btn gl" data-a="goHash" data-v="recordatorios">Recordatorios</button><button class="btn gl" data-a="installSheet">Instalar en este celular</button><button class="btn gl" data-a="vHelp">Cómo usar el micrófono</button><button class="btn gl" data-a="goHash" data-v="ayuda">Cómo usar Daily App</button></div>' +
   '<h2>Tus datos</h2><div class="g card stack"><button class="btn gl" data-a="goDatos">Abrir Mis datos</button><button class="btn gl" data-a="review">Revisión semanal</button><button class="btn gl" data-a="signOut">Cerrar sesión</button><button class="btn tx" style="color:var(--coral-t)" data-a="wipeAsk">Borrar todos mis datos</button><div id="wipeBox"></div></div>' +
   '<button class="btn pri" style="width:100%;margin-top:18px" data-a="closeSheet">Listo</button><p class="sub" style="text-align:center;margin:12px 0 0">Versión ' + esc(window.APP_VERSION || '') + '</p>');
 }
@@ -833,7 +837,14 @@ function savedPop(made, notes, undo) { const lines = savedLines(made); const el 
     lines.slice(0, 3).map(l => '<button class="srow" data-a="' + (l.k ? 'edit' : 'savedClose') + '" data-v="' + l.k + '" data-id="' + esc(l.id) + '"><span class="mini ' + l.c + '">' + ic(l.i) + '</span><span style="flex:1;min-width:0;text-align:left"><b>' + esc(l.t) + '</b><span class="sub">' + esc(l.s) + '</span></span>' + (l.k ? '<span class="sub">Editar</span>' : '') + '</button>').join('') +
     (lines.length > 3 ? '<p class="sub" style="margin:4px 0 0">y ' + (lines.length - 3) + ' más</p>' : '') + (extra.length ? '<p class="sub" style="margin:4px 0 0;color:var(--ambar-t)">No se guardó: ' + esc(extra[0]) + '</p>' : '') +
     '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn gl sm" style="flex:1" data-a="savedUndo">Deshacer</button><button class="btn pri sm" style="flex:1" data-a="savedClose">Listo</button></div>';
-  S.savedUndo = undo; el.hidden = false; el.classList.add('on'); clearTimeout(SAVED_T); SAVED_T = setTimeout(savedHide, 8000); }
+  const nudge = nudgeRow(); if (nudge) el.insertAdjacentHTML('beforeend', nudge);
+  S.savedUndo = undo; el.hidden = false; el.classList.add('on'); clearTimeout(SAVED_T); SAVED_T = setTimeout(savedHide, nudge ? 14000 : 8000); }
+// Empujón para activar avisos: después de guardar algo, máximo una vez cada 3 días, solo si este celular aún no los tiene.
+function nudgeRow() { const st = pushState(); if (st !== 'off' && st !== 'ios-install') return '';
+  let last = 0; try { last = +localStorage.getItem('da-nudge') || 0; } catch (e) {} if (Date.now() - last < 3 * 864e5) return '';
+  try { localStorage.setItem('da-nudge', String(Date.now())); } catch (e) {}
+  return st === 'off' ? '<button class="srow nudge" data-a="pushNudge"><span class="mini ambar">' + ic('bell') + '</span><span style="flex:1;min-width:0;text-align:left"><b>¿Te aviso cada mañana con tu día?</b><span class="sub">Pagos, recordatorios y cuánto te queda. Sin spam.</span></span><span class="btn pri sm" aria-hidden="true">Activar</span></button>'
+    : '<button class="srow nudge" data-a="installSheet"><span class="mini ambar">' + ic('bell') + '</span><span style="flex:1;min-width:0;text-align:left"><b>¿Quieres que el iPhone te avise?</b><span class="sub">Agrega Daily App a tu pantalla de inicio.</span></span><span class="btn pri sm" aria-hidden="true">Cómo</span></button>'; }
 function savedHide() { const el = $('#savedPop'); if (el) { el.classList.remove('on'); el.hidden = true; } S.savedUndo = null; }
 
 /* ================= Preguntas y búsqueda ================= */
@@ -894,14 +905,59 @@ function homeSheet() { const h = S.app.home, sw = (k, label, on) => '<label clas
     '<h2>Color principal</h2><div class="pills" role="group" aria-label="Color principal">' + cols.map(([k, n]) => '<button class="pill" data-a="setAccent" data-v="' + k + '" aria-pressed="' + ((h.color || 'menta') === k) + '"><span class="swatch" style="background:rgb(var(--' + k + '))"></span>' + n + '</button>').join('') + '</div>' +
     '<h2>Tus espacios</h2><div class="g card"><p class="sub" style="margin:0 0 10px">Agrega, quita u ordena los cuadros del inicio.</p><button class="btn gl" style="width:100%" data-a="openSettings">Mis espacios y tema</button></div>' +
     '<button class="btn pri" style="width:100%;margin-top:16px" data-a="closeSheet">Listo</button>'); }
+/* ================= Siri, widgets y calendario (sin abrir la app) ================= */
+// La llave se crea en el servidor (solo se guarda su huella); el texto se queda en este celular para poder copiarlo.
+const LLAVE_LS = 'da-llave';
+function llave() { try { const j = JSON.parse(localStorage.getItem(LLAVE_LS) || 'null'); return j && j.uid === S.uid && j.key ? j : null; } catch (e) { return null; } }
+const apiUrl = (p, k) => location.origin + '/api/' + p + '?k=' + k;
+async function newLlave() { const r = await window.SD_CLOUD.makeKey(); const j = { uid: S.uid, key: r.key, cal: r.cal, at: Date.now() }; try { localStorage.setItem(LLAVE_LS, JSON.stringify(j)); } catch (e) {} return j; }
+async function siriSheet() {
+  if (S.mode !== 'db' || !window.SD_CLOUD) { toast('Entra con tu cuenta para usar Siri y el calendario.'); return; }
+  const k = llave(); let otra = false;
+  if (!k) { try { otra = !!(await window.SD_CLOUD.keyInfo()); } catch (e) {} }
+  const step = (t) => '<li style="margin-bottom:6px">' + t + '</li>';
+  const copyB = (v, label) => '<button class="btn gl sm" data-a="siriCopy" data-v="' + v + '">' + ic('doc') + label + '</button>';
+  const head = sheetHead('Siri, widgets y calendario', 'Usa Daily App sin abrirla');
+  if (!k) { openSheet(head + '<div class="g card cielo tint" style="margin-top:14px"><b style="font-size:17px;display:block">Anota y consulta desde fuera de la app</b>' +
+    '<ul class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>«Oye Siri, anotar en Daily» → «gasté 20 mil en almuerzo»</li><li>«Oye Siri, mi día» → te lee pagos, recordatorios y tareas</li><li>Un botón en tu pantalla de inicio (widget)</li><li>Tus pagos y recordatorios en el calendario del celular</li></ul>' +
+    '<p class="sub" style="margin:10px 0 0">Para eso creas una <b>llave personal</b>: un código que deja a Siri y al calendario entrar solo a tu Daily App.' + (otra ? ' Ya tienes una llave creada en otro celular: si creas una aquí, la anterior deja de servir y toca cambiarla en esos atajos.' : '') + '</p>' +
+    '<button class="btn pri" style="width:100%;margin-top:12px" data-a="siriKey">' + (otra ? 'Crear llave nueva aquí' : 'Crear mi llave') + '</button></div>'); return; }
+  const mask = k.key.slice(0, 6) + '…' + k.key.slice(-4);
+  openSheet(head +
+    '<div class="g card cielo tint" style="margin-top:14px"><b style="font-size:17px;display:block">iPhone: Siri y widget</b>' +
+    '<p class="sub" style="margin:6px 0 10px">Se arma una sola vez en la app <b>Atajos</b> (ya viene en el iPhone). Luego dices <b>«Oye Siri, anotar en Daily»</b> y dictas.</p>' +
+    '<details open><summary><b>1. Atajo «Anotar en Daily»</b></summary><ol class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.5">' +
+    step('Abre <b>Atajos</b> y toca <b>+</b>.') + step('Busca y agrega <b>Dictar texto</b>.') +
+    step('Agrega <b>Obtener contenido de URL</b> y pega tu enlace para anotar: ' + copyB('anotar', 'Copiar enlace')) +
+    step('Toca la flechita de esa acción: <b>Método</b> → POST. <b>Cuerpo de la solicitud</b> → JSON. <b>Agregar campo</b> → Texto: clave <b>texto</b>, valor <b>Texto dictado</b>.') +
+    step('Agrega <b>Mostrar resultado</b> (así Siri te confirma lo que guardó).') + step('Arriba, ponle de nombre <b>Anotar en Daily</b> y toca OK.') + '</ol></details>' +
+    '<details style="margin-top:8px"><summary><b>2. Atajo «Mi día»</b></summary><ol class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.5">' +
+    step('Nuevo atajo → agrega <b>Obtener contenido de URL</b> con tu enlace de resumen: ' + copyB('hoy', 'Copiar enlace')) + step('Agrega <b>Mostrar resultado</b>.') + step('Ponle de nombre <b>Mi día</b>. Di «Oye Siri, mi día».') + '</ol></details>' +
+    '<details style="margin-top:8px"><summary><b>3. Ponlo en tu pantalla de inicio</b></summary><ul class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.5">' +
+    step('<b>Widget:</b> mantén presionado el fondo de la pantalla de inicio → <b>Editar</b> → <b>Agregar widget</b> → <b>Atajos</b> → tamaño mediano.') +
+    step('<b>Tocar atrás:</b> Ajustes → Accesibilidad → Tocar → <b>Tocar atrás</b> → Doble toque → Anotar en Daily.') +
+    step('¿Alguien ya armó el atajo? Que te lo comparta; al abrirlo cambia solo lo que va después de <b>k=</b> por tu llave.') + '</ul></details>' +
+    '<a class="btn gl" style="width:100%;margin-top:12px" href="shortcuts://">Abrir Atajos</a></div>' +
+    '<div class="g card menta tint" style="margin-top:12px"><b style="font-size:17px;display:block">Calendario del celular</b>' +
+    '<p class="sub" style="margin:6px 0 10px">Tus pagos, recordatorios, tareas y planes aparecen solos en tu calendario y en su widget. Se actualiza cada pocas horas; para avisos a la hora usa los recordatorios.</p>' +
+    '<a class="btn pri" style="width:100%" href="' + esc(apiUrl('cal', k.cal).replace(/^https?:/, 'webcal:')) + '">Agregar al Calendario del iPhone</a>' +
+    '<p class="sub" style="margin:10px 0 6px"><b>Android / Google Calendar:</b> desde un computador entra a calendar.google.com → Otros calendarios → + → <b>Desde URL</b> y pega este enlace. En el celular también sirve la app gratuita ICSx⁵.</p>' + copyB('cal', 'Copiar enlace del calendario') + '</div>' +
+    '<div class="g card" style="margin-top:12px"><b style="display:block">Android: widget</b><p class="sub" style="margin:6px 0 0">El widget de Daily App para la pantalla de inicio llega en la próxima versión de la app. Mientras tanto, mantén presionado el ícono de Daily App para ir directo a Recordatorios o Plata.</p></div>' +
+    '<div class="g card" style="margin-top:12px"><b style="display:block">Tu llave: ' + esc(mask) + '</b><p class="sub" style="margin:6px 0 10px">Deja anotar y leer tu Daily App. No la publiques. El enlace del calendario es aparte y solo sirve para ver.</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gl sm" data-a="siriRotate">Cambiar llave</button><button class="btn tx sm" style="color:var(--coral-t)" data-a="siriDrop">Quitar llave</button></div></div>' +
+    '<button class="btn pri" style="width:100%;margin-top:16px" data-a="closeSheet">Listo</button>'); }
 function notifSheet() { const nf = S.app.notif, st = pushState();
   const sw = (k, label, sub, on) => '<label class="chk" style="align-items:flex-start"><input type="checkbox" data-f="notifOpt" data-k="' + k + '"' + (on ? ' checked' : '') + '><span><b style="display:block">' + label + '</b><span class="sub">' + sub + '</span></span></label>';
   openSheet(sheetHead('Notificaciones', 'Solo lo útil, sin molestar') + (st === 'on' ? '' : pushCard()) +
     '<div class="g card" style="margin-top:14px"><label class="chk" style="align-items:flex-start"><input type="checkbox" checked disabled><span><b style="display:block">Tus recordatorios</b><span class="sub">A la hora exacta que pusiste. Siempre.</span></span></label>' +
-    sw('pagos', 'Pagos y deudas que vencen', 'Un solo aviso a las 8 a. m. el día antes y el mismo día.', nf.pagos !== false) +
+    sw('resumen', 'Buenos días con tu día', 'Un aviso con tus pagos, recordatorios, tareas y cuánto te queda libre. Solo si hay algo.', nf.resumen !== false) +
+    (nf.resumen !== false ? '<label class="f" style="margin:0 0 10px">Hora del resumen<select data-f="notifHoraK" data-k="resumenHora">' + opt(['06:00', '06:30', '07:00', '07:30', '08:00', '08:30', '09:00'].map(h => [h, h.replace(/^0/, '') + ' a. m.']), nf.resumenHora || '07:00') + '</select></label>' : sw('pagos', 'Pagos y deudas que vencen', 'Un solo aviso a las 8 a. m. el día antes y el mismo día.', nf.pagos !== false)) +
+    sw('cierre', '¿Gastaste algo hoy?', 'Por la noche, solo si ese día no anotaste nada. Un toque y lo dictas.', nf.cierre !== false) +
+    (nf.cierre !== false ? '<label class="f" style="margin:0 0 10px">Hora del aviso de la noche<select data-f="notifHoraK" data-k="cierreHora">' + opt([['19:00', '7 p. m.'], ['19:30', '7:30 p. m.'], ['20:00', '8 p. m.'], ['20:30', '8:30 p. m.']], nf.cierreHora || '20:00') + '</select></label>' : '') +
     sw('verso', 'Versículo cada mañana', S.app.versoFijo ? 'Tu versículo fijado (' + S.app.versoFijo.ref + ').' : 'La palabra del día. Puedes fijar uno desde el inicio.', !!nf.verso) +
     (nf.verso ? '<label class="f" style="margin-top:6px">Hora del versículo<select data-f="notifHora">' + opt(['06:00', '06:30', '07:00', '07:30', '08:00', '09:00'].map(h => [h, h.replace(/^0/, '') + ' a. m.']), nf.versoHora || '07:00') + '</select></label>' : '') +
     '</div><p class="sub" style="margin:10px 4px 0">Entre las 9 p. m. y las 7 a. m. no te mandamos nada, salvo los recordatorios que tú pusiste a esa hora.</p>' +
+    (S.mode === 'db' ? '<button class="btn gl" style="width:100%;margin-top:12px" data-a="siriSheet">' + ic('mic') + 'Siri, widgets y calendario</button>' : '') +
     (st === 'on' ? '<button class="btn gl" style="width:100%;margin-top:12px" data-a="pushTest">Mandar un aviso de prueba</button>' : '') +
     '<button class="btn pri" style="width:100%;margin-top:12px" data-a="closeSheet">Listo</button>'); }
 
@@ -960,7 +1016,12 @@ const A = {
   remClearDone: () => { const gone = S.rems.filter(r => r.hecho); S.rems = S.rems.filter(r => !r.hecho); for (const r of gone) del('rem', r.id); render(); toast(gone.length + (gone.length === 1 ? ' recordatorio borrado' : ' recordatorios borrados'), 'Deshacer', () => { for (const r of gone) { S.rems.push(r); put('rem', r); } render(); }); },
   pushOn: () => enablePush(), pushTest: () => pushTest(),
   savedUndo: () => { const u = S.savedUndo; savedHide(); if (u) { u(); toast('Deshecho'); } }, savedClose: () => savedHide(),
-  homeSheet: () => homeSheet(), notifSheet: () => notifSheet(),
+  homeSheet: () => homeSheet(), notifSheet: () => notifSheet(), siriSheet: () => siriSheet(),
+  siriKey: async () => { try { await newLlave(); toast('Llave creada'); siriSheet(); } catch (e) { toast('No se pudo crear la llave. Revisa tu conexión.'); } },
+  siriRotate: async () => { try { await newLlave(); toast('Llave nueva lista. Cambia el enlace en tus atajos y calendario.'); siriSheet(); } catch (e) { toast('No se pudo cambiar la llave. Revisa tu conexión.'); } },
+  siriDrop: async () => { try { await window.SD_CLOUD.dropKey(); try { localStorage.removeItem(LLAVE_LS); } catch (e) {} toast('Llave quitada: tus atajos y el calendario dejan de funcionar.'); siriSheet(); } catch (e) { toast('No se pudo quitar. Revisa tu conexión.'); } },
+  siriCopy: async (id, v) => { const k = llave(); if (!k) return; const u = v === 'cal' ? apiUrl('cal', k.cal) : apiUrl(v === 'hoy' ? 'hoy' : 'anotar', k.key); try { await navigator.clipboard.writeText(u); toast('Enlace copiado'); } catch (e) { toast(u); } },
+  pushNudge: () => { savedHide(); enablePush(); },
   setAccent: (id, v) => { setApp(a => { a.home.color = v; }); applyLook(); homeSheet(); },
   versoFijar: () => { const v = VERSOS[dayIdx() % VERSOS.length]; setApp(a => { a.versoFijo = { t: v[0], ref: v[1], nota: v[2] }; }); closeSheet(); render(); toast('📌 Versículo fijado en tu inicio'); },
   versoSoltar: () => { setApp(a => { a.versoFijo = null; }); closeSheet(); render(); toast('Vuelve la palabra de cada día'); },
@@ -1069,8 +1130,9 @@ const F = {
   spName: el => { const sp = ownSpaces().find(x => x.id === el.dataset.id); if (sp) { sp.nombre = el.value.trim().slice(0, 30) || undefined; saveApp(); if (isShared(sp.id)) put('shared', { id: 'space_' + sp.id, kind: 'space', sp: { id: sp.id, tpl: sp.tpl, nombre: sp.nombre || '' }, by: S.uid }); render(); } },
   spShare: el => { const sp = ownSpaces().find(x => x.id === el.dataset.id); if (!sp) return; if (el.checked) shareSpace(sp); else unshareSpace(sp); },
   homeOpt: el => { const k = el.dataset.k, on = el.checked; setApp(a => { if (k === 'msg') a.msg.on = on; else if (k === 'rapido') a.prefs.rapido = on; else a.home[k] = on; }); applyLook(); render(); },
-  notifOpt: el => { const k = el.dataset.k; setApp(a => { a.notif[k] = el.checked; }); if (k === 'verso') notifSheet(); },
+  notifOpt: el => { const k = el.dataset.k; setApp(a => { a.notif[k] = el.checked; }); if (k === 'verso' || k === 'resumen' || k === 'cierre') notifSheet(); },
   notifHora: el => { setApp(a => { a.notif.versoHora = el.value; }); },
+  notifHoraK: el => { const k = el.dataset.k; if (k === 'resumenHora' || k === 'cierreHora') setApp(a => { a.notif[k] = el.value; }); },
   vAuto: el => { VPREF.auto = el.checked; vSave(); },
   edChk: el => { if (S.edit) S.edit.draft[el.dataset.k] = el.checked; },
   import: el => { const f = el.files && el.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => importText(String(rd.result || '')); rd.readAsText(f); el.value = ''; }

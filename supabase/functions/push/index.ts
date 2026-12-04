@@ -1,6 +1,7 @@
-// Daily App · Avisos (Web Push): recordatorios, pagos que vencen y versículo de la mañana.
+// Daily App · Avisos (Web Push): recordatorios, resumen de buenos días, cierre del día, pagos que vencen y versículo.
 // - La base de datos la llama cada 30 s con los recordatorios que ya tocan (cabecera x-cron).
-// - Cada 15 min la base de datos la llama con mode=daily: avisos de pagos/deudas (8 a. m.) y versículo (hora elegida).
+// - Cada 15 min la base de datos la llama con mode=daily: resumen de buenos días (hora elegida, trae los pagos),
+//   cierre del día (solo si no anotaste nada hoy), pagos/deudas (8 a. m., si el resumen está apagado) y versículo.
 // - La app la llama con la sesión de la persona para «Probar aviso».
 // Las llaves VAPID viven en app_private.config y solo se leen con service_role.
 import webpush from "npm:web-push@3.6.7";
@@ -73,27 +74,49 @@ async function once(user: string, key: string) {
   const { error } = await SB.from("push_log").insert({ user_id: user, item_id: key, at: 0 });
   return !error;
 }
-async function daily() {
+// El resumen lo arma la API de la app en Vercel (tiene el cerebro de la app); aquí solo se pide con la clave interna.
+async function resumenDe(user: string, tz: string, c: Record<string, string>) {
+  const r = await fetch("https://dailyapp-murex.vercel.app/api/interno", { method: "POST", headers: { "Content-Type": "application/json", "x-cron": c.cron_secret }, body: JSON.stringify({ user, tz }) });
+  if (!r.ok) throw new Error("api interno " + r.status);
+  return await r.json() as { manana: { title: string; body: string } | null; anotadoHoy: number };
+}
+async function daily(c: Record<string, string>) {
   const { data: subs } = await SB.from("push_subs").select("endpoint,p256dh,auth,user_id,tz");
   const byUser = new Map<string, any[]>(); for (const s of subs || []) { if (!byUser.has(s.user_id)) byUser.set(s.user_id, []); byUser.get(s.user_id)!.push(s); }
   const msgs: Msg[] = []; let users = 0;
   for (const [user, list] of byUser) {
-    const L = localParts(list[0].tz || "America/Bogota");
-    if (L.hh < 7 || L.hh >= 21) continue;
+    const tz = list[0].tz || "America/Bogota";
+    const L0 = localParts(tz);
+    if (L0.hh < 7 || L0.hh >= 21) continue;
     const { data: doc } = await SB.from("items").select("data").eq("user_id", user).eq("col", "doc").eq("id", "app").maybeSingle();
     const a = (doc && doc.data) || {}; const nf = a.notif || {}; users++;
-    if (nf.pagos !== false && L.hh >= 8) {
-      const dues = duesOf(a, L);
-      if (dues.length && await once(user, "aviso:pagos:" + L.today)) {
+    let d: any = null; const data = async () => (d || (d = await resumenDe(user, tz, c)));
+    try {
+    // Buenos días: un solo aviso con lo de hoy (pagos incluidos). Encendido por defecto.
+    const resumenOn = nf.resumen !== false;
+    if (resumenOn && L0.hm >= (nf.resumenHora || "07:00") && L0.hh < 12 && await once(user, "aviso:resumen:" + L0.today)) {
+      await once(user, "aviso:pagos:" + L0.today);
+      const m = (await data()).manana;
+      if (m) for (const s of list) msgs.push({ ...s, title: m.title, body: m.body, tag: "resumen-" + L0.today, url: "/" });
+    }
+    // Pagos (8 a. m.) solo si el resumen está apagado.
+    if (!resumenOn && nf.pagos !== false && L0.hh >= 8) {
+      const dues = duesOf(a, L0);
+      if (dues.length && await once(user, "aviso:pagos:" + L0.today)) {
         const hoy = dues.some((x) => x.when === "hoy");
         const body = dues.slice(0, 3).map((x) => x.n + (x.v ? " " + money(x.v) : "") + " · " + x.when).join("\n") + (dues.length > 3 ? "\ny " + (dues.length - 3) + " más" : "");
-        for (const s of list) msgs.push({ ...s, title: hoy ? "💸 Hoy toca pagar" : "💸 Mañana toca pagar", body, tag: "pagos-" + L.today, url: "/#plata" });
+        for (const s of list) msgs.push({ ...s, title: hoy ? "💸 Hoy toca pagar" : "💸 Mañana toca pagar", body, tag: "pagos-" + L0.today, url: "/#plata" });
       }
     }
-    if (nf.verso && L.hm >= (nf.versoHora || "07:00") && await once(user, "aviso:verso:" + L.today)) {
-      const v = a.versoFijo && a.versoFijo.t ? [a.versoFijo.t, a.versoFijo.ref] : VERSOS[L.doy % VERSOS.length];
-      for (const s of list) msgs.push({ ...s, title: "📖 " + v[1], body: "«" + v[0] + "»", tag: "verso-" + L.today, url: "/" });
+    // Cierre del día: solo si hoy no anotaste ningún movimiento. Encendido por defecto.
+    if (nf.cierre !== false && L0.hm >= (nf.cierreHora || "20:00") && await once(user, "aviso:cierre:" + L0.today)) {
+      if (!(await data()).anotadoHoy) for (const s of list) msgs.push({ ...s, title: "🌙 ¿Gastaste algo hoy?", body: "Dímelo en un toque y queda anotado. Si no, ignora este aviso.", tag: "cierre-" + L0.today, url: "/#anotar" });
     }
+    if (nf.verso && L0.hm >= (nf.versoHora || "07:00") && await once(user, "aviso:verso:" + L0.today)) {
+      const v = a.versoFijo && a.versoFijo.t ? [a.versoFijo.t, a.versoFijo.ref] : VERSOS[L0.doy % VERSOS.length];
+      for (const s of list) msgs.push({ ...s, title: "📖 " + v[1], body: "«" + v[0] + "»", tag: "verso-" + L0.today, url: "/" });
+    }
+    } catch (e) { console.error("daily", user, e); }
   }
   return { users, ...(await send(msgs)) };
 }
@@ -107,7 +130,7 @@ Deno.serve(async (req) => {
     if (cron) {
       if (cron !== c.cron_secret) return json({ error: "forbidden" }, 403);
       const body = await req.json().catch(() => ({}));
-      if (body.mode === "daily") return json(await daily());
+      if (body.mode === "daily") return json(await daily(c));
       const msgs: Msg[] = Array.isArray(body.msgs) ? body.msgs.slice(0, 500) : [];
       return json(await send(msgs));
     }

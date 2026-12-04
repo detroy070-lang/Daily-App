@@ -65,12 +65,25 @@ const { open, BE, sleep } = require('./harness.js');
 
   // 7. Avisos
   A.click($('[data-a=openSettings]')); await sleep(20); A.click($('#sheet [data-a=notifSheet]')); await sleep(20);
-  out.hojaAvisos = /Pagos y deudas que vencen/.test(A.txt('#sheet')) && /Versículo cada mañana/.test(A.txt('#sheet'));
+  out.hojaAvisos = /Buenos días con tu día/.test(A.txt('#sheet')) && /¿Gastaste algo hoy\?/.test(A.txt('#sheet')) && /Versículo cada mañana/.test(A.txt('#sheet')) && !!$('#sheet [data-f=notifHoraK][data-k=resumenHora]');
+  out.siriBoton = !!$('#sheet [data-a=siriSheet]');
   const v = $('#sheet [data-f=notifOpt][data-k=verso]'); v.checked = true; v.dispatchEvent(new A.w.Event('change', { bubbles: true })); await sleep(700);
   out.versoHora = !!$('#sheet [data-f=notifHora]');
+  const rs = $('#sheet [data-f=notifOpt][data-k=resumen]'); rs.checked = false; rs.dispatchEvent(new A.w.Event('change', { bubbles: true })); await sleep(700);
+  out.sinResumenMuestraPagos = /Pagos y deudas que vencen/.test(A.txt('#sheet')) && !$('#sheet [data-k=resumenHora]');
+  const ch = $('#sheet [data-f=notifHoraK][data-k=cierreHora]'); ch.value = '19:30'; ch.dispatchEvent(new A.w.Event('change', { bubbles: true })); await sleep(700);
   const doc = (BE.tables.items.find(r => r.col === 'doc' && r.id === 'app' && r.user_id === 'uid_rap') || {}).data || {};
-  out.guardaPrefs = doc.notif && doc.notif.verso === true && doc.home && doc.home.color === 'lila' && doc.versoFijo && !!doc.versoFijo.ref;
+  out.guardaPrefs = doc.notif && doc.notif.verso === true && doc.notif.resumen === false && doc.notif.cierreHora === '19:30' && doc.home && doc.home.color === 'lila' && doc.versoFijo && !!doc.versoFijo.ref;
 
+  // 8. Siri, widgets y calendario
+  A.click($('#sheet [data-a=siriSheet]')); await sleep(60);
+  out.siriSinLlave = /Crear mi llave/.test(A.txt('#sheet'));
+  A.click($('#sheet [data-a=siriKey]')); await sleep(120);
+  const ll = JSON.parse(A.w.localStorage.getItem('da-llave') || 'null');
+  const cal = $('#sheet a[href^="webcal:"]');
+  out.siriConLlave = !!ll && ll.key.startsWith('da_') && /Anotar en Daily/.test(A.txt('#sheet')) && !!cal && cal.getAttribute('href').includes('/api/cal?k=' + ll.cal) && !cal.getAttribute('href').includes(ll.key);
+  A.click($('#sheet [data-a=siriDrop]')); await sleep(120);
+  out.siriQuitar = !A.w.localStorage.getItem('da-llave') && /Crear mi llave/.test(A.txt('#sheet'));
   out.errors = A.errors;
   console.log(JSON.stringify(out, null, 1)); process.exit(0);
 })().catch(e => { console.error('FAIL', e); process.exit(1); });
