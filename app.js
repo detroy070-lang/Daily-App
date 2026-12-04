@@ -928,10 +928,10 @@ async function siriSheet() {
     '<p class="sub" style="margin:6px 0 10px">Se arma una sola vez en la app <b>Atajos</b> (ya viene en el iPhone). Luego dices <b>«Oye Siri, apunta esto»</b>, Siri te pregunta «¿Qué anoto?» y le respondes hablando.</p>' +
     '<details open><summary><b>1. Atajo «Apunta esto»</b></summary><ol class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.5">' +
     step('Abre <b>Atajos</b> y toca <b>+</b>.') +
-    step('Busca y agrega <b>Solicitar entrada</b>. Toca <b>Solicitar</b> y escribe: <b>¿Qué anoto?</b>') +
-    step('Busca y agrega <b>Obtener contenido de URL</b>. Toca la palabra azul <b>URL</b> y pega tu enlace (si ahí aparece «Entrada proporcionada», bórrala primero):' + copyB('anotar', 'Copiar enlace')) +
-    step('Toca la flechita <b>›</b> de esa acción: <b>Método</b> → POST · <b>Cuerpo de la solicitud</b> → JSON · <b>Agregar nuevo campo</b> → Texto. Clave: <b>texto</b>. Valor: toca el campo y elige <b>Entrada proporcionada</b> (arriba del teclado).') +
-    step('Busca y agrega <b>Mostrar resultado</b>: así Siri te dice qué guardó.') +
+    step('Busca y agrega <b>Solicitar entrada</b> <i>(Ask for Input)</i>. Toca <b>Solicitar</b> <i>(Prompt)</i> y escribe: <b>¿Qué anoto?</b>') +
+    step('Busca y agrega <b>Obtener contenido de URL</b> <i>(Get Contents of URL)</i>. Toca la palabra azul <b>URL</b> y pega tu enlace (si ahí aparece «Entrada proporcionada» o «Provided Input», bórrala primero):' + copyB('anotar', 'Copiar enlace')) +
+    step('Toca la flechita <b>›</b> de esa acción: <b>Método</b> <i>(Method)</i> → POST · <b>Cuerpo de la solicitud</b> <i>(Request Body)</i> → JSON · <b>Agregar nuevo campo</b> <i>(Add new field)</i> → Texto <i>(Text)</i>. Clave <i>(Key)</i>: <b>texto</b>. Valor <i>(Value)</i>: toca el campo y elige <b>Entrada proporcionada</b> <i>(Provided Input)</i> arriba del teclado.') +
+    step('Busca y agrega <b>Mostrar resultado</b> <i>(Show Result)</i>: así Siri te dice qué guardó.') +
     step('Arriba, ponle de nombre <b>Apunta esto</b> y toca <b>OK</b>.') +
     step('Tócalo una vez para probar y, si pregunta, toca <b>Permitir siempre</b>. Desde ahí: <b>«Oye Siri, apunta esto»</b>.') + '</ol></details>' +
     '<details style="margin-top:8px"><summary><b>2. Atajo «Mi día»</b></summary><ol class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.5">' +
