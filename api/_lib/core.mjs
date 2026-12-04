@@ -86,14 +86,27 @@ async function anotar(raw, key, tzParam) {
   const rows = [], ops = [], shared = [], said = [], logs = [], notes = [];
   const fd = (f) => !f || f === hoy ? "" : f === L.ymd(L.addDays(W, 1)) ? " · mañana" : f === L.ymd(L.addDays(W, -1)) ? " · ayer" : " · " + L.shortDate(f);
   const habits = Object.assign({}, base.app.habits || {});
+  // Abonos: «le aboné 50 mil a mi mamá» descuenta de la deuda con esa persona (igual que en la app).
+  const deudas = (base.app.deudas || []).map((d) => Object.assign({}, d, { abonos: (d.abonos || []).slice() }));
+  const saldoD = (d) => (+d.total || 0) - (d.abonos || []).reduce((a, z) => a + (+z.valor || 0), 0);
+  const matchDeuda = (x) => { if (x.tipo !== "Gasto" && x.tipo !== "Ingreso") return null; const dir = x.tipo === "Gasto" ? "debo" : "meDeben"; const c = " " + L.norm(x.concepto || "") + " ";
+    return deudas.find((d) => d.dir === dir && saldoD(d) > 0 && L.norm(d.quien || "").split(/\s+/).filter((w) => w.length >= 3).some((w) => c.includes(" " + w + " "))) || null; };
+  const textN = L.norm(text);
   for (const x of parsed) {
     if (x.kind === "mov") {
       const v = num(x.valor); if (!v) { notes.push("faltó el valor"); continue; }
       const m = { id: uidGen("m"), at: now, fecha: x.fecha || hoy, concepto: String(x.concepto || x.cat || "Movimiento").trim().slice(0, 60), tipo: x.tipo || "Gasto", cat: x.cat || "Otros",
         bolsillo: x.tipo === "Ahorro" ? "Ahorro" : x.tipo === "Ingreso" ? "" : L.BOLSILLO[x.cat] || "Libre", medio: x.medio || "", valor: v, compartido: !!x.compartido && !!base.couple, sheet: "", via: "atajo" };
+      const md = matchDeuda(x); let abonoTxt = "";
+      if (md && (x.abono || L.norm(m.concepto) === L.norm(md.quien || "") || /\b(abon\w*|debia|debo|deuda|le debia|me debia|presto|prestamo)\b/.test(textN))) {
+        if (L.norm(m.concepto || "") === L.norm(md.quien || "") || /^(otros|movimiento)$/i.test(m.concepto)) m.concepto = (md.dir === "debo" ? "Abono a " : "Abono de ") + md.quien;
+        if (m.tipo === "Gasto") { m.cat = "Deudas"; m.bolsillo = "Fijos"; }
+        const a = { id: uidGen("a"), fecha: m.fecha, valor: v, mov: m.id }; md.abonos.push(a); ops.push({ abono: md.id, item: a });
+        const quedan = saldoD(md); abonoTxt = quedan > 0 ? " · abono a la deuda " + (md.dir === "debo" ? "con " : "de ") + md.quien + ", quedan " + money(quedan) : " · deuda " + (md.dir === "debo" ? "con " : "de ") + md.quien + " saldada";
+      }
       rows.push({ col: "movs", id: m.id, data: m });
       if (m.compartido && m.tipo === "Gasto") shared.push({ id: "gm_" + m.id, data: { id: "gm_" + m.id, kind: "gasto", concepto: m.concepto, valor: m.valor, fecha: m.fecha, at: now, saldado: false, mov: m.id } });
-      said.push(m.tipo + " " + money(v) + " · " + m.concepto + (m.cat && m.cat !== m.concepto ? " · " + m.cat : "") + fd(m.fecha) + (m.compartido ? " · de los dos" : ""));
+      said.push(m.tipo + " " + money(v) + " · " + m.concepto + (m.cat && m.cat !== m.concepto ? " · " + m.cat : "") + fd(m.fecha) + (m.compartido ? " · de los dos" : "") + abonoTxt);
       logs.push({ at: now, tx: (m.tipo === "Gasto" ? "Gasto " : m.tipo === "Ingreso" ? "Ingreso " : "Ahorro ") + m.concepto + " " + money(v) + " (Siri)" });
     } else if (x.kind === "rem") {
       const at = realMs(+x.at, tz); const r = { id: uidGen("r"), texto: String(x.texto || "Recordatorio").trim().slice(0, 160), at, hecho: false, creado: now, via: "atajo" };

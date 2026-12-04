@@ -24,7 +24,7 @@ const L = (() => {
     const rx = new RegExp('^(?:' + lead + ')\\b\\s*'); let g = 0; while (rx.test(n) && g++ < 6) { const k = n.match(rx)[0].length; o = o.slice(k); n = n.slice(k); }
     o = o.replace(/[\s,.;:]+$/, '').replace(/^[\s,.;:]+/, ''); for (let k = 0; k < 3; k++) o = o.replace(/\s+(?:por|de|del|en|para|con|a|al|y|el|la)$/i, ''); return o; };
 
-  const NW = { un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10, once:11, doce:12, trece:13, catorce:14, quince:15, dieciseis:16, diecisiete:17, dieciocho:18, diecinueve:19, veinte:20, veintiun:21, veintiuno:21, veintidos:22, veintitres:23, veinticuatro:24, veinticinco:25, veintiseis:26, veintisiete:27, veintiocho:28, veintinueve:29, treinta:30, cuarenta:40, cincuenta:50, sesenta:60, setenta:70, ochenta:80, noventa:90, cien:100, ciento:100, doscientos:200, trescientos:300, cuatrocientos:400, quinientos:500, seiscientos:600, setecientos:700, ochocientos:800, novecientos:900 };
+  const NW = { un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10, once:11, doce:12, trece:13, catorce:14, quince:15, dieciseis:16, diecisiete:17, dieciocho:18, diecinueve:19, veinte:20, veintiun:21, veintiuno:21, veintidos:22, veintitres:23, veinticuatro:24, veinticinco:25, veintiseis:26, veintisiete:27, veintiocho:28, veintinueve:29, treinta:30, cuarenta:40, cincuenta:50, sesenta:60, setenta:70, ochenta:80, noventa:90, cien:100, ciento:100, doscientos:200, trescientos:300, cuatrocientos:400, quinientos:500, seiscientos:600, setecientos:700, ochocientos:800, novecientos:900, doscientas:200, trescientas:300, cuatrocientas:400, quinientas:500, seiscientas:600, setecientas:700, ochocientas:800, novecientas:900 };
   const NWK = Object.keys(NW).sort((a, b) => b.length - a.length).join('|');
   const RX_AMT = [
     /\bmedio (?:millon|palo|melon)\b|\bmedia (?:luca|barra)\b/,
@@ -35,7 +35,7 @@ const L = (() => {
     /\b(\d{1,3}(?:\.\d{3})+|\d{3,})\b(?!\s*(?:pasos|vasos|km|kilometros|min|minutos|horas|metros|am|pm|calorias))/
   ];
   const escRx = s => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const RX_MILL = new RegExp('\\b(' + NWK + '|\\d+)\\s+millon(?:es)?\\s+(?:y\\s+)?(medio|(?:\\d+)|(?:(?:' + NWK + ')(?:\\s+y)?\\s+)*(?:' + NWK + '))(?:\\s+mil)?\\b');
+  const RX_MILL = new RegExp('\\b(' + NWK + '|\\d+)\\s+(?:millon(?:es)?|palos?|melon(?:es)?)\\s+(?:y\\s+)?(medio|(?:\\d+)|(?:(?:' + NWK + ')(?:\\s+y)?\\s+)*(?:' + NWK + '))(?:\\s+(?:mil|lucas))?\\b');
   // «diecisiete mil quinientos», «17 mil 500», «mil quinientos» → 17.500 / 1.500 (el resto, de 50 a 999)
   const NWS = '(?:(?:' + NWK + ')(?:\\s+y)?\\s+)*(?:' + NWK + ')';
   const RX_MILR = new RegExp('(?:\\b(\\d{1,3}|' + NWS + ')\\s+|(?:^|\\s))mil\\s+(?:y\\s+)?(\\d{2,3}|' + NWS + ')\\b(?:\\s+(?:pesos|pesitos)\\b)?(?!\\s*(?:mil|millon|millones|pasos|vasos|km|kilometros|min|minutos|horas|metros|am|pm|calorias|personas|cosas|veces)\\b)');

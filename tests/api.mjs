@@ -24,7 +24,7 @@ setRpc(async (fn, a) => {
   if (fn === 'api_write') { const w = who(a.p_key); if (!w) return { error: 'key' }; if (w.scope !== 'all') return { error: 'scope' };
     for (const r of a.p_rows) { if (!['movs', 'rem'].includes(r.col)) return { error: 'row' }; items.set(r.col + '/' + r.id, r.data); }
     if (couple) for (const s of a.p_shared) shared.set(s.id, { ...s.data, by: w.user_id });
-    const doc = it('doc', 'app'); for (const op of a.p_ops) { if (op.push) doc[op.push] = (doc[op.push] || []).concat([op.item]); else doc.habits = { ...(doc.habits || {}), [op.habit]: { ...((doc.habits || {})[op.habit] || {}), ...op.val } }; }
+    const doc = it('doc', 'app'); for (const op of a.p_ops) { if (op.push) doc[op.push] = (doc[op.push] || []).concat([op.item]); else if (op.abono) { const d = (doc.deudas || []).find(z => z.id === op.abono); if (d) d.abonos = (d.abonos || []).concat([op.item]); } else doc.habits = { ...(doc.habits || {}), [op.habit]: { ...((doc.habits || {})[op.habit] || {}), ...op.val } }; }
     const lg = it('doc', 'log') || { items: [] }; lg.items = a.p_log.concat(lg.items); items.set('doc/log', lg); return { ok: true }; }
   throw new Error('rpc ' + fn);
 });
@@ -48,13 +48,17 @@ try {
   chk('deuda', /Le debes a Juan/.test((await say('le debo 50 mil a juan')).text) && it('doc', 'app').deudas.length === 1);
   await say('tomé 3 vasos de agua'); const h2 = await say('tomé 2 vasos de agua');
   chk('aguaSuma', /5 vasos/.test(h2.text) && it('doc', 'app').habits[today].agua === 5);
+  const ab = await say('le aboné 20 mil a juan');
+  const dj = it('doc', 'app').deudas[0];
+  chk('abonoDeuda', /Abono a Juan/.test(ab.text) && /quedan \$\s30\.000/.test(ab.text) && dj.abonos.length === 1 && dj.abonos[0].valor === 20000);
+  chk('palo200', /Ingreso \$\s1\.200\.000/.test((await say('me pagaron la quincena 1 palo 200')).text));
   chk('tarea', /Tarea: Comprar leche/.test((await say('comprar leche')).text));
   chk('planPareja', /Plan de los dos: cine/.test((await say('plan con mi amor el sábado cine')).text) && [...shared.values()].some((x) => x.kind === 'plan' && x.by === U));
   chk('dosCosas', /Movimiento: 8000 pasos\. Gasto \$\s5\.000 · Tinto/.test((await say('caminé 8000 pasos y gasté 5 mil en tinto')).text));
   chk('sinDoblePunto', !/\.\./.test(r2.text));
-  chk('preguntaMes', /^Este mes gastaste \$\s25\.000 \(2 movimientos\)/.test((await say('¿cuánto gasté este mes?')).text));
+  chk('preguntaMes', /^Este mes gastaste \$\s45\.000 \(3 movimientos\)/.test((await say('¿cuánto gasté este mes?')).text));
   chk('preguntaManana', /^Mañana, /.test((await say('qué tengo mañana')).text));
-  chk('preguntaDeudas', /Debes \$\s50\.000/.test((await say('a quién le debo')).text));
+  chk('preguntaDeudas', /Debes \$\s30\.000/.test((await say('a quién le debo')).text));
   chk('comoVoy', /libres esta semana/.test((await say('cómo voy')).text));
   const hoy = await call('hoy', { query: { k: KEY } });
   chk('hoy', hoy.status === 200 && /^Hoy, /.test(hoy.text) && /Arriendo/.test(hoy.text) && /Llevar el carro a las 4:00 p\. m\./.test(hoy.text) && /Sacar la ropa/.test(hoy.text));

@@ -13,6 +13,8 @@ const C = [
   ['gasté 17 500 pesos en almuerzo', { kind: 'mov', tipo: 'Gasto', valor: 17500 }],
   ['gasté mil quinientos en un tinto', { kind: 'mov', tipo: 'Gasto', valor: 1500 }],
   ['gasté 2,5 millones en la moto', { kind: 'mov', tipo: 'Gasto', valor: 2500000 }],
+  ['me pagaron la quincena 1 palo 200', { kind: 'mov', tipo: 'Ingreso', valor: 1200000 }],
+  ['me gané un melón doscientas lucas', { kind: 'mov', tipo: 'Ingreso', valor: 1200000 }],
   ['le debo diecisiete mil quinientos pesos a Juan', { kind: 'deuda', dir: 'debo', valor: 17500, quien: 'Juan' }],
   ['pagué 85 mil de internet', { kind: 'mov', tipo: 'Gasto', valor: 85000, cat: 'Servicios' }],
   ['pague la luz 120 mil', { kind: 'mov', tipo: 'Gasto', valor: 120000, cat: 'Servicios' }],
