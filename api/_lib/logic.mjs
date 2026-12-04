@@ -24,7 +24,7 @@ const L = (() => {
     const rx = new RegExp('^(?:' + lead + ')\\b\\s*'); let g = 0; while (rx.test(n) && g++ < 6) { const k = n.match(rx)[0].length; o = o.slice(k); n = n.slice(k); }
     o = o.replace(/[\s,.;:]+$/, '').replace(/^[\s,.;:]+/, ''); for (let k = 0; k < 3; k++) o = o.replace(/\s+(?:por|de|del|en|para|con|a|al|y|el|la)$/i, ''); return o; };
 
-  const NW = { un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10, once:11, doce:12, trece:13, catorce:14, quince:15, dieciseis:16, diecisiete:17, dieciocho:18, diecinueve:19, veinte:20, veintiun:21, veintidos:22, veinticinco:25, treinta:30, cuarenta:40, cincuenta:50, sesenta:60, setenta:70, ochenta:80, noventa:90, cien:100, ciento:100, doscientos:200, trescientos:300, cuatrocientos:400, quinientos:500, seiscientos:600, setecientos:700, ochocientos:800, novecientos:900 };
+  const NW = { un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10, once:11, doce:12, trece:13, catorce:14, quince:15, dieciseis:16, diecisiete:17, dieciocho:18, diecinueve:19, veinte:20, veintiun:21, veintiuno:21, veintidos:22, veintitres:23, veinticuatro:24, veinticinco:25, veintiseis:26, veintisiete:27, veintiocho:28, veintinueve:29, treinta:30, cuarenta:40, cincuenta:50, sesenta:60, setenta:70, ochenta:80, noventa:90, cien:100, ciento:100, doscientos:200, trescientos:300, cuatrocientos:400, quinientos:500, seiscientos:600, setecientos:700, ochocientos:800, novecientos:900 };
   const NWK = Object.keys(NW).sort((a, b) => b.length - a.length).join('|');
   const RX_AMT = [
     /\bmedio (?:millon|palo|melon)\b|\bmedia (?:luca|barra)\b/,
@@ -36,11 +36,18 @@ const L = (() => {
   ];
   const escRx = s => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const RX_MILL = new RegExp('\\b(' + NWK + '|\\d+)\\s+millon(?:es)?\\s+(?:y\\s+)?(medio|(?:\\d+)|(?:(?:' + NWK + ')(?:\\s+y)?\\s+)*(?:' + NWK + '))(?:\\s+mil)?\\b');
+  // «diecisiete mil quinientos», «17 mil 500», «mil quinientos» → 17.500 / 1.500 (el resto, de 50 a 999)
+  const NWS = '(?:(?:' + NWK + ')(?:\\s+y)?\\s+)*(?:' + NWK + ')';
+  const RX_MILR = new RegExp('(?:\\b(\\d{1,3}|' + NWS + ')\\s+|(?:^|\\s))mil\\s+(?:y\\s+)?(\\d{2,3}|' + NWS + ')\\b(?:\\s+(?:pesos|pesitos)\\b)?(?!\\s*(?:mil|millon|millones|pasos|vasos|km|kilometros|min|minutos|horas|metros|am|pm|calorias|personas|cosas|veces)\\b)');
+  const wordsVal = w => /^\d+$/.test(w) ? +w : w.split(/\s+/).filter(x => x !== 'y').reduce((a, x) => a + (NW[x] || 0), 0);
   const MULT = u => /^(millon|millones|palos?|melon|melones)$/.test(u) ? 1e6 : /^gambas?$/.test(u) ? 1e5 : 1e3;
   function amountOf(n) {
     const mm = n.match(RX_MILL);
     if (mm) { const a = NW[mm[1]] !== undefined ? NW[mm[1]] : +mm[1]; const b = mm[2] === 'medio' ? 500 : /^\d+$/.test(mm[2]) ? +mm[2] : mm[2].split(/\s+/).filter(w => w !== 'y').reduce((s, w) => s + (NW[w] || 0), 0);
       if (a && b && b < 1000) return { v: a * 1e6 + b * 1e3, rx: escRx(mm[0]) }; }
+    const mr = n.match(RX_MILR);
+    if (mr) { const a = mr[1] ? wordsVal(mr[1]) : 1, b = wordsVal(mr[2]);
+      if (a >= 1 && a < 1000 && b >= 50 && b < 1000) return { v: a * 1e3 + b, rx: escRx(mr[0].trim()) }; }
     for (let i = 0; i < RX_AMT.length; i++) {
       const m = n.match(RX_AMT[i]); if (!m) continue;
       if (i === 0) return { v: /luca|barra/.test(m[0]) ? 500 : 500000, rx: RX_AMT[0] };
@@ -209,6 +216,7 @@ const L = (() => {
   function splitAmounts(part) {
     const n0 = P(part).n; if (!amountOf(n0) || RX.tarea.test(n0) || RX.plan.test(n0)) return [part];
     const mm = n0.match(RX_MILL); if (mm && /\sy\s/.test(mm[0])) return [part];
+    const mr = n0.match(RX_MILR); if (mr && /\sy\s/.test(mr[0])) return [part];
     const out = []; let rest = part, guard = 0;
     while (guard++ < 6) { const nn = P(rest).n; const m = nn.match(RX_YAMT); if (!m) break;
       const right = rest.slice(m.index + m[0].length); if (!amountOf(P(right).n)) break;
@@ -218,7 +226,10 @@ const L = (() => {
     return out.map((x, i) => i && verb && !P(x).n.match(VERBS) ? (VERBS.lastIndex = 0, verb + ' ' + x) : (VERBS.lastIndex = 0, x));
   }
   function parse(raw, today = new Date()) {
-    raw = String(raw).replace(/\b([ap])\.\s?m\.?/gi, '$1m');
+    raw = String(raw).replace(/\b([ap])\.\s?m\.?/gi, '$1m')
+      // Miles escritos con coma o espacio (dictado del celular): «17,500» / «17 500» → «17.500». «2,5» no cambia.
+      .replace(/\b\d{1,3}(?:,\d{3})+(?![\d,])/g, m => m.replace(/,/g, '.'))
+      .replace(/\b(\d{1,3})((?:\s\d{3})+)(?!\d)(?!\s*(?:pasos|vasos|metros|calorias))/g, (m, a, b) => a + b.replace(/\s/g, '.'));
     const p = P(raw); const parts = []; let last = 0, m; const r = new RegExp(SPLIT.source, 'g');
     while ((m = r.exec(p.n))) { parts.push(p.o.slice(last, m.index)); last = m.index + m[0].length; }
     parts.push(p.o.slice(last));

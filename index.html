@@ -22,11 +22,11 @@
    PICTURE: anillos y barras que muestran el día de un vistazo.
    COLOUR and TYPE: cristal translúcido, un color suave por espacio; Plus Jakarta Sans.
    LAYOUT: una columna de teléfono, barra de captura fija abajo. */
-:root{--capbg:rgba(16,18,24,.9);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--kb:0px;--bg:#07080C;--ink:#F4F5F8;--mu:#A3A6AF;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--hi:inset 0 1px 0 rgba(255,255,255,.16);--sh:0 12px 32px rgba(0,0,0,.35);--orb:.42;--ta:.24;--tb:.06;--field:rgba(255,255,255,.07);--dim:rgba(0,0,0,.55);color-scheme:dark;
+:root{--capbg:rgba(16,18,24,.97);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--kb:0px;--bg:#07080C;--ink:#F4F5F8;--mu:#A3A6AF;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--hi:inset 0 1px 0 rgba(255,255,255,.16);--sh:0 12px 32px rgba(0,0,0,.35);--orb:.42;--ta:.24;--tb:.06;--field:rgba(255,255,255,.07);--dim:rgba(0,0,0,.55);color-scheme:dark;
 --coral:255,138,122;--menta:94,230,176;--cielo:108,184,255;--lila:185,162,255;--ambar:255,203,107;
 --coral-t:#FF8A7A;--menta-t:#5EE6B0;--cielo-t:#6CB8FF;--lila-t:#B9A2FF;--ambar-t:#FFCB6B}
-[data-t=grafito]{--capbg:rgba(38,39,46,.92);--bg:#1C1D22;--muted:#AEB1B9;--mu:#AEB1B9;--glass:rgba(255,255,255,.08);--line:rgba(255,255,255,.12);--hi:inset 0 1px 0 rgba(255,255,255,.12);--sh:0 12px 30px rgba(0,0,0,.28);--orb:.28;--ta:.22}
-[data-t=niebla],[data-t=arena]{--capbg:rgba(255,255,255,.92);color-scheme:light;--bg:#EDF0F5;--ink:#14161B;--mu:#565B66;--glass:rgba(255,255,255,.58);--line:rgba(255,255,255,.95);--hi:inset 0 1px 0 #fff;--sh:0 10px 30px rgba(40,50,80,.10);--orb:.38;--ta:.30;--tb:.10;--field:rgba(255,255,255,.7);--dim:rgba(20,22,27,.35);
+[data-t=grafito]{--capbg:rgba(38,39,46,.97);--bg:#1C1D22;--muted:#AEB1B9;--mu:#AEB1B9;--glass:rgba(255,255,255,.08);--line:rgba(255,255,255,.12);--hi:inset 0 1px 0 rgba(255,255,255,.12);--sh:0 12px 30px rgba(0,0,0,.28);--orb:.28;--ta:.22}
+[data-t=niebla],[data-t=arena]{--capbg:rgba(255,255,255,.97);color-scheme:light;--bg:#EDF0F5;--ink:#14161B;--mu:#565B66;--glass:rgba(255,255,255,.58);--line:rgba(255,255,255,.95);--hi:inset 0 1px 0 #fff;--sh:0 10px 30px rgba(40,50,80,.10);--orb:.38;--ta:.30;--tb:.10;--field:rgba(255,255,255,.7);--dim:rgba(20,22,27,.35);
 --coral-t:#B8402F;--menta-t:#167A52;--cielo-t:#1F62AE;--lila-t:#6544B8;--ambar-t:#8A5B00}
 [data-t=arena]{--bg:#F4EEE6;--ink:#1E1A16;--mu:#5E564D;--glass:rgba(255,255,255,.55);--sh:0 10px 30px rgba(80,60,30,.10);--orb:.32}
 *{box-sizing:border-box;min-width:0}
@@ -89,7 +89,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:70
 html.kb .cap{padding-bottom:8px}
 .cap form{max-width:460px;margin:0 auto;display:flex;gap:8px;align-items:center;padding:6px;border-radius:30px}
 .cap input{border:0;background:transparent;min-height:46px;padding:0 12px}
-.mic.pulse{animation:micPulse 1s ease-in-out 4}@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--a1),.55)}50%{box-shadow:0 0 0 12px rgba(var(--a1),0)}}.srow.nudge{margin-top:8px;border-top:1px solid var(--line,rgba(127,127,127,.2));padding-top:10px}
+.mic.pulse{animation:micPulse 1s ease-in-out 4}@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--a1),.55)}50%{box-shadow:0 0 0 12px rgba(var(--a1),0)}}.cap::before{content:'';position:absolute;left:0;right:0;top:-22px;bottom:0;background:linear-gradient(to bottom,transparent,var(--bg) 26px);pointer-events:none;z-index:-1}.saved.g,.toast.g{background:var(--bg);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.45)}.srow.nudge b{white-space:normal}.srow.nudge{margin-top:8px;border-top:1px solid var(--line,rgba(127,127,127,.2));padding-top:10px}
 .mic{width:48px;height:48px;border-radius:24px;border:0;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;background:linear-gradient(145deg,rgb(var(--a1)),rgba(var(--a2),.85))}
 .mic svg{width:22px;height:22px;stroke:#0B0C10}
 .mic.on{animation:pulse 1.2s ease-in-out infinite}

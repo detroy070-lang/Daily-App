@@ -404,7 +404,7 @@ function vAyuda() {
   helpSec('Recordatorios y avisos', 'Que el celular te avise', P('Activa los avisos una vez en <b>Recordatorios › Activar avisos</b>. En iPhone primero instala la app en la pantalla de inicio.') + '<a class="btn gl sm" href="#recordatorios">Ir a Recordatorios</a>', 'menta') +
   helpSec('En pareja', 'Qué se comparte', P('En <b>Nosotros</b> uno comparte su código y el otro lo escribe. Se comparten planes, cuentas a medias y los gastos que marques «De los dos». Lo demás es solo tuyo.'), 'coral') +
   helpSec('Instala la app', 'Como ícono en tu celular', P('Se abre a pantalla completa y te manda avisos.') + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="installSheet">Cómo instalarla</button><button class="btn gl sm" data-a="shareApp">Invitar a alguien</button></div>', 'cielo') +
-  (S.mode === 'db' ? helpSec('Sin abrir la app', 'Siri, widget y calendario', P('En iPhone dile <b>«Oye Siri, anotar en Daily»</b> y dicta lo que gastaste, o <b>«Oye Siri, mi día»</b> para oír tus pendientes. Ponlo también como widget en tu pantalla de inicio.') + P('Tus pagos, recordatorios y planes pueden aparecer solos en el <b>calendario</b> de tu celular.') + '<button class="btn gl sm" data-a="siriSheet">' + ic('mic') + 'Configurarlo (5 min)</button>', 'cielo') : '') +
+  (S.mode === 'db' ? helpSec('Sin abrir la app', 'Siri, widget y calendario', P('En iPhone dile <b>«Oye Siri, apunta esto»</b> y dicta lo que gastaste, o <b>«Oye Siri, mi día»</b> para oír tus pendientes. Ponlo también como widget en tu pantalla de inicio.') + P('Tus pagos, recordatorios y planes pueden aparecer solos en el <b>calendario</b> de tu celular.') + '<button class="btn gl sm" data-a="siriSheet">' + ic('mic') + 'Configurarlo (5 min)</button>', 'cielo') : '') +
   helpSec('Hazla tuya', 'Personaliza y elige tus avisos', P('En el inicio toca <b>Personalizar</b>: deja solo lo que te sirve, cambia el color y usa el modo compacto. Toca la Palabra del día y <b>📌 Fíjala</b> si quieres verla siempre.') + P('Cuando la app entiende bien lo que dices, <b>lo guarda al instante</b> y te muestra qué guardó, con <b>Editar</b> y <b>Deshacer</b>. Si algo no está claro, te pregunta.') + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gl sm" data-a="homeSheet">Personalizar</button><button class="btn gl sm" data-a="notifSheet">Notificaciones</button></div>', 'menta') +
   helpSec('Tus datos', 'Seguros y solo tuyos', P('Solo tú ves lo tuyo. Todo se guarda en la nube con tu correo; si no hay señal, se guarda en el celular y se sube después.') + P('Guarda tu <b>código de recuperación</b>: con él recuperas la cuenta si olvidas la contraseña. En <b>Mis datos</b> puedes ver, editar, exportar o respaldar todo.') + '<button class="btn gl sm" data-a="goDatos">Abrir Mis datos</button>', 'lila') +
   '<div class="g card" style="margin-top:18px;text-align:center"><b>¿Algo no funciona o tienes una idea?</b><p class="sub" style="margin:6px 0 12px">Cada comentario se revisa y se mejora la app.</p><button class="btn gl" data-a="feedbackSheet">Opinar</button></div>' +
@@ -916,26 +916,29 @@ async function siriSheet() {
   const k = llave(); let otra = false;
   if (!k) { try { otra = !!(await window.SD_CLOUD.keyInfo()); } catch (e) {} }
   const step = (t) => '<li style="margin-bottom:6px">' + t + '</li>';
-  const copyB = (v, label) => '<button class="btn gl sm" data-a="siriCopy" data-v="' + v + '">' + ic('doc') + label + '</button>';
+  const copyB = (v, label) => '<span style="display:block;margin-top:6px"><button class="btn gl sm" data-a="siriCopy" data-v="' + v + '">' + ic('doc') + label + '</button></span>';
   const head = sheetHead('Siri, widgets y calendario', 'Usa Daily App sin abrirla');
   if (!k) { openSheet(head + '<div class="g card cielo tint" style="margin-top:14px"><b style="font-size:17px;display:block">Anota y consulta desde fuera de la app</b>' +
-    '<ul class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>«Oye Siri, anotar en Daily» → «gasté 20 mil en almuerzo»</li><li>«Oye Siri, mi día» → te lee pagos, recordatorios y tareas</li><li>Un botón en tu pantalla de inicio (widget)</li><li>Tus pagos y recordatorios en el calendario del celular</li></ul>' +
+    '<ul class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>«Oye Siri, apunta esto» → «gasté 20 mil en almuerzo»</li><li>«Oye Siri, mi día» → te lee pagos, recordatorios y tareas</li><li>Un botón en tu pantalla de inicio (widget)</li><li>Tus pagos y recordatorios en el calendario del celular</li></ul>' +
     '<p class="sub" style="margin:10px 0 0">Para eso creas una <b>llave personal</b>: un código que deja a Siri y al calendario entrar solo a tu Daily App.' + (otra ? ' Ya tienes una llave creada en otro celular: si creas una aquí, la anterior deja de servir y toca cambiarla en esos atajos.' : '') + '</p>' +
     '<button class="btn pri" style="width:100%;margin-top:12px" data-a="siriKey">' + (otra ? 'Crear llave nueva aquí' : 'Crear mi llave') + '</button></div>'); return; }
   const mask = k.key.slice(0, 6) + '…' + k.key.slice(-4);
   openSheet(head +
     '<div class="g card cielo tint" style="margin-top:14px"><b style="font-size:17px;display:block">iPhone: Siri y widget</b>' +
-    '<p class="sub" style="margin:6px 0 10px">Se arma una sola vez en la app <b>Atajos</b> (ya viene en el iPhone). Luego dices <b>«Oye Siri, anotar en Daily»</b> y dictas.</p>' +
-    '<details open><summary><b>1. Atajo «Anotar en Daily»</b></summary><ol class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.5">' +
-    step('Abre <b>Atajos</b> y toca <b>+</b>.') + step('Busca y agrega <b>Dictar texto</b>.') +
-    step('Agrega <b>Obtener contenido de URL</b> y pega tu enlace para anotar: ' + copyB('anotar', 'Copiar enlace')) +
-    step('Toca la flechita de esa acción: <b>Método</b> → POST. <b>Cuerpo de la solicitud</b> → JSON. <b>Agregar campo</b> → Texto: clave <b>texto</b>, valor <b>Texto dictado</b>.') +
-    step('Agrega <b>Mostrar resultado</b> (así Siri te confirma lo que guardó).') + step('Arriba, ponle de nombre <b>Anotar en Daily</b> y toca OK.') + '</ol></details>' +
+    '<p class="sub" style="margin:6px 0 10px">Se arma una sola vez en la app <b>Atajos</b> (ya viene en el iPhone). Luego dices <b>«Oye Siri, apunta esto»</b>, Siri te pregunta «¿Qué anoto?» y le respondes hablando.</p>' +
+    '<details open><summary><b>1. Atajo «Apunta esto»</b></summary><ol class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.5">' +
+    step('Abre <b>Atajos</b> y toca <b>+</b>.') +
+    step('Busca y agrega <b>Solicitar entrada</b>. Toca <b>Solicitar</b> y escribe: <b>¿Qué anoto?</b>') +
+    step('Busca y agrega <b>Obtener contenido de URL</b>. Toca la palabra azul <b>URL</b> y pega tu enlace (si ahí aparece «Entrada proporcionada», bórrala primero):' + copyB('anotar', 'Copiar enlace')) +
+    step('Toca la flechita <b>›</b> de esa acción: <b>Método</b> → POST · <b>Cuerpo de la solicitud</b> → JSON · <b>Agregar nuevo campo</b> → Texto. Clave: <b>texto</b>. Valor: toca el campo y elige <b>Entrada proporcionada</b> (arriba del teclado).') +
+    step('Busca y agrega <b>Mostrar resultado</b>: así Siri te dice qué guardó.') +
+    step('Arriba, ponle de nombre <b>Apunta esto</b> y toca <b>OK</b>.') +
+    step('Tócalo una vez para probar y, si pregunta, toca <b>Permitir siempre</b>. Desde ahí: <b>«Oye Siri, apunta esto»</b>.') + '</ol></details>' +
     '<details style="margin-top:8px"><summary><b>2. Atajo «Mi día»</b></summary><ol class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.5">' +
-    step('Nuevo atajo → agrega <b>Obtener contenido de URL</b> con tu enlace de resumen: ' + copyB('hoy', 'Copiar enlace')) + step('Agrega <b>Mostrar resultado</b>.') + step('Ponle de nombre <b>Mi día</b>. Di «Oye Siri, mi día».') + '</ol></details>' +
+    step('Nuevo atajo → agrega <b>Obtener contenido de URL</b> y pega tu enlace de resumen:' + copyB('hoy', 'Copiar enlace')) + step('Agrega <b>Mostrar resultado</b>.') + step('Ponle de nombre <b>Mi día</b>, tócalo una vez y luego di «Oye Siri, mi día».') + '</ol></details>' +
     '<details style="margin-top:8px"><summary><b>3. Ponlo en tu pantalla de inicio</b></summary><ul class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.5">' +
     step('<b>Widget:</b> mantén presionado el fondo de la pantalla de inicio → <b>Editar</b> → <b>Agregar widget</b> → <b>Atajos</b> → tamaño mediano.') +
-    step('<b>Tocar atrás:</b> Ajustes → Accesibilidad → Tocar → <b>Tocar atrás</b> → Doble toque → Anotar en Daily.') +
+    step('<b>Tocar atrás:</b> Ajustes → Accesibilidad → Tocar → <b>Tocar atrás</b> → Doble toque → Apunta esto.') +
     step('¿Alguien ya armó el atajo? Que te lo comparta; al abrirlo cambia solo lo que va después de <b>k=</b> por tu llave.') + '</ul></details>' +
     '<a class="btn gl" style="width:100%;margin-top:12px" href="shortcuts://">Abrir Atajos</a></div>' +
     '<div class="g card menta tint" style="margin-top:12px"><b style="font-size:17px;display:block">Calendario del celular</b>' +
