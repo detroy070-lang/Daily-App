@@ -394,7 +394,7 @@ function vAyuda() {
   const P = (t) => '<p style="margin:0 0 10px">' + t + '</p>';
   return header('Cómo usar Daily App', 'Guía rápida', 'lila') +
   '<div class="g card lila tint" style="margin-top:14px"><div style="display:flex;gap:12px;align-items:center"><img src="/icons/logo-96.png" width="52" height="52" alt="" style="border-radius:15px"><div><b style="font-size:18px">Dile las cosas como se las dirías a alguien</b><div class="sub">Daily App entiende, arma la tarjeta y tú solo confirmas.</div></div></div>' +
-  '<ol style="margin:14px 0 0;padding-left:20px;line-height:1.6"><li>Escribe o toca el <b>micrófono</b> en la barra de abajo.</li><li>Revisa la tarjeta que aparece (puedes corregir).</li><li>Toca <b>Guardar</b>. Si te equivocas, toca <b>Deshacer</b>.</li></ol>' +
+  '<ol style="margin:14px 0 0;padding-left:20px;line-height:1.6"><li>Escribe o toca el <b>micrófono</b> en la barra de abajo.</li><li>Revisa la tarjeta que aparece (puedes corregir).</li><li>Toca <b>Guardar</b>. Si te equivocas, toca <b>Cancelar</b>.</li></ol>' +
   '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn pri" style="flex:1 1 140px" data-a="tryPhrase" data-v="gasté 10K en almuerzo">Probar un ejemplo</button><button class="btn gl" style="flex:1 1 140px" data-a="vHelp">' + ic('mic') + 'Cómo hablarle</button></div></div>' +
   '<h2>Qué le puedes decir</h2><p class="sub" style="margin:-4px 4px 4px">Toca una frase para probarla. Siempre te muestra la tarjeta antes de guardar.</p>' +
   helpSec('Plata', 'Gastos, ingresos, pagos y deudas', '<div class="helpq">' + ['gasté 10K en almuerzo', 'me pagaron 2 palos', 'ahorré 100 mil', 'tengo que pagar el arriendo 900 mil el 5 cada mes', 'le debo 200 mil a mi mamá, se lo pago el 30', 'pagué 60 mil del mercado, mitad y mitad'].map(tryBtn).join('') + '</div>', 'ambar', true) +
@@ -413,7 +413,7 @@ function vAyuda() {
   helpSec('En pareja', 'Qué se comparte', P('En <b>Nosotros</b> uno comparte su código y el otro lo escribe. Se comparten planes, cuentas a medias y los gastos que marques «De los dos». Lo demás es solo tuyo.'), 'coral') +
   helpSec('Instala la app', 'Como ícono en tu celular', P('Se abre a pantalla completa y te manda avisos.') + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="installSheet">Cómo instalarla</button><button class="btn gl sm" data-a="shareApp">Invitar a alguien</button></div>', 'cielo') +
   (S.mode === 'db' ? helpSec('Sin abrir la app', 'Siri, widget y calendario', P('En iPhone dile <b>«Oye Siri, apunta esto»</b> y dicta lo que gastaste, o <b>«Oye Siri, mi día»</b> para oír tus pendientes. Ponlo también como widget en tu pantalla de inicio.') + P('Tus pagos, recordatorios y planes pueden aparecer solos en el <b>calendario</b> de tu celular.') + '<button class="btn gl sm" data-a="siriSheet">' + ic('mic') + 'Configurarlo (5 min)</button>', 'cielo') : '') +
-  helpSec('Hazla tuya', 'Personaliza y elige tus avisos', P('En el inicio toca <b>Personalizar</b>: deja solo lo que te sirve, cambia el color y usa el modo compacto. Toca la Palabra del día y <b>📌 Fíjala</b> si quieres verla siempre.') + P('Cuando la app entiende bien lo que dices, <b>lo guarda al instante</b> y te muestra qué guardó, con <b>Editar</b> y <b>Deshacer</b>. Si algo no está claro, te pregunta.') + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gl sm" data-a="homeSheet">Personalizar</button><button class="btn gl sm" data-a="notifSheet">Notificaciones</button></div>', 'menta') +
+  helpSec('Hazla tuya', 'Personaliza y elige tus avisos', P('En el inicio toca <b>Personalizar</b>: deja solo lo que te sirve, cambia el color y usa el modo compacto. Toca la Palabra del día y <b>📌 Fíjala</b> si quieres verla siempre.') + P('Cuando la app entiende bien lo que dices, <b>lo guarda al instante</b> y te muestra qué guardó, con <b>Editar</b> y <b>Cancelar</b>. Si algo no está claro, te pregunta.') + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gl sm" data-a="homeSheet">Personalizar</button><button class="btn gl sm" data-a="notifSheet">Notificaciones</button></div>', 'menta') +
   helpSec('Tus datos', 'Seguros y solo tuyos', P('Solo tú ves lo tuyo. Todo se guarda en la nube con tu correo; si no hay señal, se guarda en el celular y se sube después.') + P('Guarda tu <b>código de recuperación</b>: con él recuperas la cuenta si olvidas la contraseña. En <b>Mis datos</b> puedes ver, editar, exportar o respaldar todo.') + '<button class="btn gl sm" data-a="goDatos">Abrir Mis datos</button>', 'lila') +
   '<div class="g card" style="margin-top:18px;text-align:center"><b>¿Algo no funciona o tienes una idea?</b><p class="sub" style="margin:6px 0 12px">Cada comentario se revisa y se mejora la app.</p><button class="btn gl" data-a="feedbackSheet">Opinar</button></div>' +
   '<p class="sub" style="text-align:center;margin:14px 0 0">Daily App · versión ' + esc(window.APP_VERSION || '') + '</p>';
@@ -824,7 +824,7 @@ async function savePend() {
     for (const g of made.shared) { S.shared = S.shared.filter(z => z.id !== g.id); del('shared', g.id); }
     for (const [d, prev] of made.habits) S.app.habits[d] = prev;
     for (const r of made.recs) { if (r.prev) { const i = S.recs.findIndex(z => z.id === r.prev.id); if (i >= 0) { S.recs[i] = r.prev; put('recs', r.prev); } } else if (r.id) { S.recs = S.recs.filter(z => z.id !== r.id); del('recs', r.id); } else { const [a, b, d, pv] = r.daily; setDaily(a, b, d, pv); } }
-    logEv('Deshiciste el último registro'); saveApp(); render(); });
+    logEv('Cancelaste el último registro'); saveApp(); render(); });
   if (made.movs.length) sendToSheet(made.movs);
 }
 function savedLines(made) { const out = [], fd = f => !f || f === T() ? 'hoy' : f === L.ymd(L.addDays(today(), 1)) ? 'mañana' : f === L.ymd(L.addDays(today(), -1)) ? 'ayer' : L.shortDate(f);
@@ -841,7 +841,7 @@ function savedLines(made) { const out = [], fd = f => !f || f === T() ? 'hoy' : 
 let SAVED_T = 0;
 /* ===================== Racha 🔥 ===================== */
 // Un día cuenta si anotaste o hiciste algo (gasto, recordatorio, tarea, hábito, pago, plan…), en la app o por Siri.
-const RACHA_NO = /^(Borraste|Deshiciste|Exportaste|Descargaste|Cambiaste|Creaste un código|Quitaste|Dejaste de compartir|Importaste|Recuperaste)/;
+const RACHA_NO = /^(Borraste|Deshiciste|Cancelaste|Exportaste|Descargaste|Cambiaste|Creaste un código|Quitaste|Dejaste de compartir|Importaste|Recuperaste)/;
 const rachaActs = () => S.log.filter(e => e && e.at && !RACHA_NO.test(e.tx || ''));
 const rachaActivos = () => rachaActs().map(e => L.ymd(new Date(e.at)));
 function rachaCtx() { const acts = rachaActs(); const h = e => new Date(e.at).getHours();
@@ -948,10 +948,10 @@ function parejaInvite(code) { const C = coupleNow(); if (!C || C.partner_id || C
 { const m = location.search.match(/[?&]pareja=([A-Za-z0-9]{4,8})/); if (m) { lsSet('da-pareja', m[1].toUpperCase()); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} } }
 function savedPop(made, notes, undo) { const lines = savedLines(made); const el = $('#savedPop'); if (!el) return;
   const extra = notes.filter(z => z !== 'saldada');
-  el.innerHTML = '<div class="top" style="align-items:center"><b style="font-size:15px">' + (notes.includes('saldada') ? '¡Deuda saldada!' : lines.length > 1 ? lines.length + ' cosas guardadas' : 'Guardado') + '</b><button class="ib" data-a="savedClose" aria-label="Cerrar">' + ic('x') + '</button></div>' +
+  el.innerHTML = '<div class="top" style="align-items:center"><b style="font-size:15px">' + (notes.includes('saldada') ? '¡Deuda saldada!' : lines.length > 1 ? lines.length + ' cosas guardadas' : 'Guardado') + '</b><span class="sub" style="font-size:12px">¿No era? Toca Cancelar</span></div>' +
     lines.slice(0, 3).map(l => '<button class="srow" data-a="' + (l.k ? 'edit' : 'savedClose') + '" data-v="' + l.k + '" data-id="' + esc(l.id) + '"><span class="mini ' + l.c + '">' + ic(l.i) + '</span><span style="flex:1;min-width:0;text-align:left"><b>' + esc(l.t) + '</b><span class="sub">' + esc(l.s) + '</span></span>' + (l.k ? '<span class="sub">Editar</span>' : '') + '</button>').join('') +
     (lines.length > 3 ? '<p class="sub" style="margin:4px 0 0">y ' + (lines.length - 3) + ' más</p>' : '') + (extra.length ? '<p class="sub" style="margin:4px 0 0;color:var(--ambar-t)">No se guardó: ' + esc(extra[0]) + '</p>' : '') +
-    '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn gl sm" style="flex:1" data-a="savedUndo">Deshacer</button><button class="btn pri sm" style="flex:1" data-a="savedClose">Listo</button></div>';
+    '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn gl sm" style="flex:1" data-a="savedUndo">' + ic('x') + 'Cancelar</button><button class="btn pri sm" style="flex:1" data-a="savedClose">Listo</button></div>';
   const movs = made.movs || [];
   const otro = movs.filter(m => m.tipo === 'Gasto' && (m.cat || 'Otros') === 'Otros' && !/^abono/i.test(m.concepto || '')).slice(0, 2);
   const ing = !(+S.app.ingresoMensual) && lsGet('da-ing-no') !== '1' ? movs.find(m => m.tipo === 'Ingreso' && +m.valor >= 100000) : null;
@@ -1153,7 +1153,7 @@ const A = {
   remUndo: id => { const r = findRem(id); if (!r) return; r.hecho = false; delete r.hechoAt; if (r.at < Date.now()) r.at = Date.now() + 10 * 60000; put('rem', r); render(); toast('Reabierto: te aviso ' + fmtAt(r.at)); },
   remClearDone: () => { const gone = S.rems.filter(r => r.hecho); S.rems = S.rems.filter(r => !r.hecho); for (const r of gone) del('rem', r.id); render(); toast(gone.length + (gone.length === 1 ? ' recordatorio borrado' : ' recordatorios borrados'), 'Deshacer', () => { for (const r of gone) { S.rems.push(r); put('rem', r); } render(); }); },
   pushOn: () => enablePush(), pushTest: () => pushTest(),
-  savedUndo: () => { const u = S.savedUndo; savedHide(); if (u) { u(); toast('Deshecho'); } }, savedClose: () => savedHide(),
+  savedUndo: () => { const u = S.savedUndo; savedHide(); if (u) { u(); toast('Cancelado. No se guardó nada.'); } }, savedClose: () => savedHide(),
   homeSheet: () => homeSheet(), notifSheet: () => notifSheet(), siriSheet: () => siriSheet(),
   siriKey: async () => { try { await newLlave(); toast('Llave creada'); siriSheet(); } catch (e) { toast('No se pudo crear la llave. Revisa tu conexión.'); } },
   siriRotate: async () => { try { await newLlave(); toast('Llave nueva lista. Cambia el enlace en tus atajos y calendario.'); siriSheet(); } catch (e) { toast('No se pudo cambiar la llave. Revisa tu conexión.'); } },

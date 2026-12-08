@@ -15,6 +15,13 @@ const { open, BE, sleep } = require('./harness.js');
   // Deshacer desde la ventana
   A.click($('#savedPop [data-a=savedUndo]')); await sleep(80);
   out.deshacer = !movs().some(m => m.valor === 10000) && pop().hidden;
+  // La ventana no tiene una X que solo cierre: el botón con X es «Cancelar» y borra lo guardado
+  await A.say('gasté 7 mil en tinto'); await sleep(80);
+  const xs = [...pop().querySelectorAll('button')].filter(b => b.querySelector('svg') && !b.textContent.trim());
+  const cancel = $('#savedPop [data-a=savedUndo]');
+  out.sinXSolo = xs.length === 0 && /Cancelar/.test(cancel.textContent);
+  A.click(cancel); await sleep(80);
+  out.cancelarNoGuarda = !movs().some(m => m.valor === 7000) && pop().hidden;
   // Editar desde la ventana
   await A.say('me pagaron 2 palos'); await sleep(80);
   A.click($('#savedPop [data-a=edit]')); await sleep(30);
