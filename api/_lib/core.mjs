@@ -141,11 +141,14 @@ async function anotar(raw, key, tzParam) {
     }
   }
   if (!said.length) return { txt: "No entendí" + (notes.length ? " (" + notes[0] + ")" : "") + ". Prueba: «gasté 20 mil en almuerzo» o «recuérdame a las 5 llamar a mamá».", made: 0 };
+  // Racha: anotar por Siri también cuenta el día.
+  const rr = L.racha.sync(base.app.racha, [hoy], hoy); ops.push({ racha: rr.r }); const rv = rr.v;
+  const rachaTxt = rr.ev.hoyNuevo ? (rv.count === 1 ? " 🔥 ¡Racha encendida! Vuelve mañana." : " 🔥 ¡Día " + rv.count + " de racha!") + (rr.ev.prot ? " Ganaste un protector ❄️." : "") : " 🔥 Racha: " + rv.count + (rv.count === 1 ? " día." : " días.");
   const r = await rpc("api_write", { p_key: key, p_rows: rows, p_shared: shared, p_ops: ops, p_log: logs.reverse() });
   if (r.error === "limit") throw new Fail(429, "Demasiados pedidos seguidos. Espera un rato.", "limit");
   if (r.error === "key") throw new Fail(401, KEY_MSG, "key");
   if (r.error) throw new Error("api_write " + r.error);
-  return { txt: "Listo. " + said.map(dot).join(" ") + (notes.length ? " Ojo: " + notes[0] + "." : "") + (sinCat ? " Quedó sin categoría: la próxima vez di en qué fue, por ejemplo «20 mil en almuerzo». También lo puedes clasificar en la app." : ""), made: said.length };
+  return { txt: "Listo. " + said.map(dot).join(" ") + (notes.length ? " Ojo: " + notes[0] + "." : "") + (sinCat ? " Quedó sin categoría: la próxima vez di en qué fue, por ejemplo «20 mil en almuerzo». También lo puedes clasificar en la app." : "") + rachaTxt, made: said.length, racha: rv };
 }
 
 // ---------- Calendario (.ics) ----------
@@ -197,7 +200,7 @@ export async function handle(route, req, res) {
       const d = await rpc("api_internal", { p_secret: String(req.headers["x-cron"] || ""), p_user: String(b.user || ""), p_since: L.ymd(L.addDays(wall(tz), -70)) });
       if (d.error) return send(res, 403, "no", { error: "forbidden" }, true);
       const s = summary(d, tz, 0);
-      return send(res, 200, "", { manana: pushMorning(s), anotadoHoy: s.anotadoHoy }, true);
+      return send(res, 200, "", { manana: pushMorning(s), anotadoHoy: s.anotadoHoy || (s.racha.hoy ? 1 : 0), racha: { count: s.racha.count, estado: s.racha.estado, prot: s.racha.prot, hoy: s.racha.hoy } }, true);
     }
     const key = String(one(q.k) || String(req.headers.authorization || "").replace(/^Bearer\s+/i, "") || body.k || "").trim();
     if (!/^d[ac]_[A-Za-z0-9]{20,64}$/.test(key)) return send(res, 401, "Falta tu llave de Daily App. Créala en la app: Ajustes › Siri y widgets.", { error: "key" }, asJson);
@@ -214,7 +217,7 @@ export async function handle(route, req, res) {
       return send(res, 200, textLong(s, !manana), { resumen: s }, asJson);
     }
     const texto = String(body.texto ?? body.text ?? body.t ?? one(q.t) ?? one(q.texto) ?? "");
-    if (route === "anotar") { const r = await anotar(texto, key, tzParam); return send(res, 200, r.txt, { guardados: r.made }, asJson); }
+    if (route === "anotar") { const r = await anotar(texto, key, tzParam); return send(res, 200, r.txt, { guardados: r.made, racha: r.racha || null }, asJson); }
     if (route === "preguntar") { await load(key, { tzParam }); return send(res, 200, await answer(texto, key, tzParam), {}, asJson); }
     return send(res, 404, "Rutas: /api/anotar, /api/hoy, /api/preguntar, /api/cal", { error: "route" }, asJson);
   } catch (e) {

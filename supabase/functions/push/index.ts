@@ -1,7 +1,8 @@
 // Daily App · Avisos (Web Push): recordatorios, resumen de buenos días, cierre del día, pagos que vencen y versículo.
 // - La base de datos la llama cada 30 s con los recordatorios que ya tocan (cabecera x-cron).
-// - Cada 15 min la base de datos la llama con mode=daily: resumen de buenos días (hora elegida, trae los pagos),
-//   cierre del día (solo si no anotaste nada hoy), pagos/deudas (8 a. m., si el resumen está apagado) y versículo.
+// - Cada 15 min la base de datos la llama con mode=daily: resumen de buenos días (hora elegida, trae los pagos y la racha),
+//   cierre del día (solo si no usaste la app hoy: «tu racha está en peligro»), pagos/deudas (8 a. m., si el resumen está apagado) y versículo.
+//   Los avisos del día llevan el número de la racha para ponerlo en el ícono de la app.
 // - La app la llama con la sesión de la persona para «Probar aviso».
 // Las llaves VAPID viven en app_private.config y solo se leen con service_role.
 import webpush from "npm:web-push@3.6.7";
@@ -22,7 +23,7 @@ async function config() {
   return cfg;
 }
 
-type Msg = { endpoint: string; p256dh: string; auth: string; title?: string; body?: string; tag?: string; url?: string };
+type Msg = { endpoint: string; p256dh: string; auth: string; title?: string; body?: string; tag?: string; url?: string; badge?: number };
 
 async function send(msgs: Msg[]) {
   let sent = 0, gone = 0, failed = 0; const errs: string[] = [];
@@ -30,7 +31,7 @@ async function send(msgs: Msg[]) {
     try {
       await webpush.sendNotification(
         { endpoint: m.endpoint, keys: { p256dh: m.p256dh, auth: m.auth } },
-        JSON.stringify({ title: m.title || "⏰ Recordatorio", body: m.body || "", tag: m.tag || "", url: m.url || "/#recordatorios" }),
+        JSON.stringify({ title: m.title || "⏰ Recordatorio", body: m.body || "", tag: m.tag || "", url: m.url || "/#recordatorios", ...(typeof m.badge === "number" ? { badge: m.badge } : {}) }),
         { TTL: 3600, urgency: "high" },
       );
       sent++;
@@ -78,7 +79,7 @@ async function once(user: string, key: string) {
 async function resumenDe(user: string, tz: string, c: Record<string, string>) {
   const r = await fetch("https://dailyapp-murex.vercel.app/api/interno", { method: "POST", headers: { "Content-Type": "application/json", "x-cron": c.cron_secret }, body: JSON.stringify({ user, tz }) });
   if (!r.ok) throw new Error("api interno " + r.status);
-  return await r.json() as { manana: { title: string; body: string } | null; anotadoHoy: number };
+  return await r.json() as { manana: { title: string; body: string } | null; anotadoHoy: number; racha?: { count: number; estado: string; prot: number; hoy: boolean } };
 }
 async function daily(c: Record<string, string>) {
   const { data: subs } = await SB.from("push_subs").select("endpoint,p256dh,auth,user_id,tz");
@@ -96,8 +97,9 @@ async function daily(c: Record<string, string>) {
     const resumenOn = nf.resumen !== false;
     if (resumenOn && L0.hm >= (nf.resumenHora || "07:00") && L0.hh < 12 && await once(user, "aviso:resumen:" + L0.today)) {
       await once(user, "aviso:pagos:" + L0.today);
-      const m = (await data()).manana;
-      if (m) for (const s of list) msgs.push({ ...s, title: m.title, body: m.body, tag: "resumen-" + L0.today, url: "/" });
+      const dd = await data(); const m = dd.manana; const rc = dd.racha;
+      const badge = rc && rc.count > 0 && rc.estado !== "rota" ? rc.count : 0;
+      if (m) for (const s of list) msgs.push({ ...s, title: m.title, body: m.body, tag: "resumen-" + L0.today, url: "/", badge });
     }
     // Pagos (8 a. m.) solo si el resumen está apagado.
     if (!resumenOn && nf.pagos !== false && L0.hh >= 8) {
@@ -110,7 +112,11 @@ async function daily(c: Record<string, string>) {
     }
     // Cierre del día: solo si hoy no anotaste ningún movimiento. Encendido por defecto.
     if (nf.cierre !== false && L0.hm >= (nf.cierreHora || "20:00") && await once(user, "aviso:cierre:" + L0.today)) {
-      if (!(await data()).anotadoHoy) for (const s of list) msgs.push({ ...s, title: "🌙 ¿Gastaste algo hoy?", body: "Dímelo en un toque y queda anotado. Si no, ignora este aviso.", tag: "cierre-" + L0.today, url: "/#anotar" });
+      const dd = await data(); const rc = dd.racha;
+      if (!dd.anotadoHoy) {
+        if (rc && rc.count > 0) for (const s of list) msgs.push({ ...s, title: "🔥 Tu racha de " + rc.count + (rc.count === 1 ? " día" : " días") + " está en peligro", body: "Anota algo antes de medianoche y la salvas." + (rc.prot > 0 ? " Si no, se congela con un protector ❄️." : " Si no, se rompe 💔."), tag: "cierre-" + L0.today, url: "/#anotar", badge: rc.count });
+        else for (const s of list) msgs.push({ ...s, title: "🌙 ¿Gastaste algo hoy?", body: "Dímelo en un toque y queda anotado. Si no, ignora este aviso.", tag: "cierre-" + L0.today, url: "/#anotar" });
+      }
     }
     if (nf.verso && L0.hm >= (nf.versoHora || "07:00") && await once(user, "aviso:verso:" + L0.today)) {
       const v = a.versoFijo && a.versoFijo.t ? [a.versoFijo.t, a.versoFijo.ref] : VERSOS[L0.doy % VERSOS.length];

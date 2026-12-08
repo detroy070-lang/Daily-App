@@ -1,5 +1,5 @@
 // Service worker: la app abre aunque no haya señal (los datos se sincronizan al volver).
-const C = 'da-v10';
+const C = 'da-v11';
 const SHELL = ['/', '/index.html', '/version.js', '/config.js', '/vendor/supabase.js', '/sd-cloud.js', '/logic.js', '/app.js', '/manifest.webmanifest', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/logo-96.png', '/icons/favicon-48.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -14,6 +14,8 @@ self.addEventListener('fetch', e => {
 // Avisos de recordatorios (llegan aunque la app esté cerrada)
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
+  // Número de la racha en el ícono de la app (si el celular lo permite)
+  try { if (typeof d.badge === 'number' && self.navigator && self.navigator.setAppBadge) { if (d.badge > 0) self.navigator.setAppBadge(d.badge).catch(() => {}); else self.navigator.clearAppBadge().catch(() => {}); } } catch (x) {}
   e.waitUntil(self.registration.showNotification(d.title || '⏰ Recordatorio', {
     body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, requireInteraction: true,
     icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', vibrate: [200, 100, 200],

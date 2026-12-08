@@ -24,7 +24,7 @@ setRpc(async (fn, a) => {
   if (fn === 'api_write') { const w = who(a.p_key); if (!w) return { error: 'key' }; if (w.scope !== 'all') return { error: 'scope' };
     for (const r of a.p_rows) { if (!['movs', 'rem'].includes(r.col)) return { error: 'row' }; items.set(r.col + '/' + r.id, r.data); }
     if (couple) for (const s of a.p_shared) shared.set(s.id, { ...s.data, by: w.user_id });
-    const doc = it('doc', 'app'); for (const op of a.p_ops) { if (op.push) doc[op.push] = (doc[op.push] || []).concat([op.item]); else if (op.abono) { const d = (doc.deudas || []).find(z => z.id === op.abono); if (d) d.abonos = (d.abonos || []).concat([op.item]); } else doc.habits = { ...(doc.habits || {}), [op.habit]: { ...((doc.habits || {})[op.habit] || {}), ...op.val } }; }
+    const doc = it('doc', 'app'); for (const op of a.p_ops) { if (op.push) doc[op.push] = (doc[op.push] || []).concat([op.item]); else if (op.abono) { const d = (doc.deudas || []).find(z => z.id === op.abono); if (d) d.abonos = (d.abonos || []).concat([op.item]); } else if (op.racha) doc.racha = op.racha; else doc.habits = { ...(doc.habits || {}), [op.habit]: { ...((doc.habits || {})[op.habit] || {}), ...op.val } }; }
     const lg = it('doc', 'log') || { items: [] }; lg.items = a.p_log.concat(lg.items); items.set('doc/log', lg); return { ok: true }; }
   throw new Error('rpc ' + fn);
 });
@@ -37,6 +37,7 @@ const out = { errors: [] }; const chk = (k, v) => { out[k] = !!v; };
 try {
   chk('logicAlDia', fresh);
   const g = await say('gasté 20 mil en almuerzo');
+  chk('rachaEncendida', /🔥 ¡Racha encendida!/.test(g.text) && it('doc', 'app').racha && it('doc', 'app').racha.dias[today] === 1);
   chk('gasto', g.status === 200 && /Gasto \$\s20\.000 · Almuerzo · Comida/.test(g.text) && [...items.keys()].some((k) => k.startsWith('movs/')));
   const r = await say('recuérdame en 10 minutos sacar la ropa');
   const rem = [...items].find(([k]) => k.startsWith('rem/'));
@@ -78,6 +79,14 @@ try {
   const ij = JSON.parse(int.text);
   chk('interno', int.status === 200 && ij.manana && /Hoy pagas Arriendo/.test(ij.manana.body) && ij.anotadoHoy >= 1);
   chk('internoProtegido', (await call('interno', { method: 'POST', headers: { 'x-cron': 'malo' }, body: { user: U } })).status === 403);
+  chk('rachaSigue', /🔥 Racha: 1 día\./.test((await say('gasté 2 mil en pan')).text));
+  { const d = it('doc', 'app'); const ay = new Date(Date.now() - 864e5), ay2 = new Date(Date.now() - 2 * 864e5); const f = x => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(x);
+    d.racha = { dias: { [f(ay2)]: 1, [f(ay)]: 1 }, prot: 0, record: 2, rotas: [], med: {}, visto: {} };
+    const t3 = await say('gasté 3 mil en pan'); chk('rachaDia3', /🔥 ¡Día 3 de racha!/.test(t3.text));
+    const hoyTxt = await call('hoy', { query: { k: KEY } }); chk('rachaEnResumen', /🔥 Racha de 3 días/.test(hoyTxt.text));
+    d.racha = { dias: { [f(ay2)]: 1 }, prot: 0, record: 1, rotas: [], med: {}, visto: {} };
+    const intr = JSON.parse((await call('interno', { method: 'POST', headers: { 'x-cron': SECRET }, body: { user: U, tz: 'America/Bogota' } })).text);
+    chk('rachaRotaInterno', intr.racha && intr.racha.estado === 'rota' && /Se rompió tu racha de 1 días|💔/.test(intr.manana.body)); }
   chk('actividad', (it('doc', 'log').items || []).some((x) => /\(Siri\)/.test(x.tx)));
 } catch (e) { out.errors.push(String(e && e.stack || e).slice(0, 300)); }
 console.log(JSON.stringify(out));

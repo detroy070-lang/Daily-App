@@ -52,11 +52,16 @@ export function summary({ app, rems, movs, plans }, tz, dayOff = 0, now = Date.n
   const pl = (plans || []).filter((p) => !p.hecho && p.fecha === dia).map((p) => ({ t: (p.texto || "Plan").replace(/^Plan\s+/i, ""), h: hora12(p.hora) }));
   const b = L.budget(a, movs || [], W);
   const hoyMovs = (movs || []).filter((m) => m.fecha === L.ymd(W));
-  return { dia, label: (dayOff === 0 ? "Hoy, " : "Mañana, ") + L.longDate(D), dues, rems: rs, tasks, sinFecha, plans: pl, b, anotadoHoy: hoyMovs.length };
+  const racha = L.racha.sync(a.racha, [], L.ymd(W)).v; // solo para mostrar (no guarda)
+  return { dia, label: (dayOff === 0 ? "Hoy, " : "Mañana, ") + L.longDate(D), dues, rems: rs, tasks, sinFecha, plans: pl, b, anotadoHoy: hoyMovs.length, racha };
 }
 
 export const dot = (s) => (/[.!?]$/.test(s) ? s : s + ".");
 const list = (xs, n, f) => xs.slice(0, n).map(f).join("; ") + (xs.length > n ? "; y " + (xs.length - n) + " más" : "");
+export const rachaLinea = (v) => !v ? "" : v.estado === "encendida" ? "🔥 Racha de " + v.count + (v.count === 1 ? " día" : " días") + ". Hoy ya cumpliste."
+  : v.estado === "pendiente" ? "🔥 Racha de " + v.count + (v.count === 1 ? " día" : " días") + ": anota algo hoy para seguir."
+  : v.estado === "congelada" ? "❄️ Un protector salvó tu racha de " + v.count + (v.count === 1 ? " día" : " días") + ". Anota algo hoy."
+  : v.estado === "rota" ? "💔 Se rompió tu racha de " + (v.rota ? v.rota.len : 0) + " días. Hoy empiezas otra." : "";
 const plata = (b) => b.semanal ? (b.dispSemana >= 0 ? "Llevas " + money(b.hoy) + " gastados hoy y te quedan " + money(b.dispSemana) + " libres esta semana." : "Llevas " + money(b.hoy) + " gastados hoy. Esta semana te pasaste " + money(-b.dispSemana) + " del gasto libre.") : "Llevas " + money(b.hoy) + " gastados hoy.";
 
 // Texto para leer (Siri, Atajos, widget).
@@ -68,6 +73,7 @@ export function textLong(s, withMoney = true) {
   if (s.plans.length) out.push(dot("Planes: " + list(s.plans, 3, (x) => x.t + (x.h ? " a las " + x.h : ""))));
   if (out.length === 1) out.push(s.sinFecha ? "Nada con fecha para " + (s.label.startsWith("Hoy") ? "hoy" : "mañana") + ". Tienes " + s.sinFecha + (s.sinFecha === 1 ? " tarea" : " tareas") + " sin fecha." : "Nada pendiente. Día libre.");
   if (withMoney) out.push(plata(s.b));
+  if (withMoney && s.racha && rachaLinea(s.racha)) out.push(rachaLinea(s.racha));
   return out.join("\n");
 }
 
@@ -81,6 +87,7 @@ export function pushMorning(s) {
   if (s.tasks.length) bits.push("✅ " + s.tasks.length + (s.tasks.length === 1 ? " tarea" : " tareas"));
   if (s.plans.length) bits.push("💞 " + s.plans[0].t);
   if (bits.length) lines.push(bits.join(" · "));
+  const rl = s.racha && s.racha.estado !== "nueva" && s.racha.estado !== "encendida" ? rachaLinea(s.racha) : ""; if (rl) lines.unshift(rl);
   if (s.b.semanal) lines.push(s.b.dispSemana >= 0 ? "Te quedan " + money(s.b.dispSemana) + " libres esta semana" : "Esta semana vas pasado " + money(-s.b.dispSemana));
   if (!lines.length) return null;
   return { title: "☀️ " + s.label, body: lines.join("\n") };

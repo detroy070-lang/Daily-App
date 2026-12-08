@@ -298,5 +298,65 @@ const L = (() => {
   const when = (raw, today) => { const n = norm(String(raw)); const dt = dateOf(n, today); const tm = timeOf(n); return { fecha: dt ? ymd(dt.d) : '', hora: tm ? tm.h : '' }; };
   const firstNum = raw => { const m = norm(String(raw)).match(/(\d+(?:[.,]\d+)?)/); return m ? parseFloat(m[1].replace(',', '.')) : null; };
   const catGuess = t => { const n = norm(t || ''); for (const k in CATS) if (CATS[k].test(n)) return k; return 'Otros'; };
-  return { catGuess, when, firstNum, parse, parseOne, money, ymd, fromYmd, addDays, longDate, shortDate, norm, sums, budget, daily, streak, suggestions, review, nextDue, monthOf, prevMonth, weekStart, BOLSILLO, MESES };
+
+  /* ===================== Racha ===================== */
+  // Estado guardado en el documento de la persona (app.racha):
+  //   dias: { 'AAAA-MM-DD': 1 (usó la app) | 'f' (protector usado) | 'x' (ahí se rompió) }
+  //   prot: protectores ❄️ (0-2) · record · rotas: [{ fin, len }] · med: { id: fecha } · protDia · visto (lo que ya se celebró)
+  // Las mismas funciones corren en la app y en el servidor (Siri, avisos), así que dan el mismo resultado.
+  const RPROT_MAX = 2, RDIAS_MAX = 420;
+  const dPlus = (d, n) => ymd(addDays(fromYmd(d), n));
+  const rachaNorm = r => { r = r && typeof r === 'object' ? r : {}; const dias = {}; const keep = Object.keys(r.dias || {}).sort().slice(-RDIAS_MAX); for (const k of keep) dias[k] = r.dias[k];
+    return { dias, prot: Math.max(0, Math.min(RPROT_MAX, +r.prot || 0)), record: +r.record || 0, rotas: (r.rotas || []).slice(-30), med: Object.assign({}, r.med || {}), protDia: r.protDia || '', visto: Object.assign({}, r.visto || {}) }; };
+  // Días con 1 seguidos (los ❄️ no suman pero no cortan) terminando en «fin».
+  const rachaLen = (r, fin) => { let n = 0, d = fin, guard = 0; while ((r.dias[d] === 1 || r.dias[d] === 'f') && guard++ < 1000) { if (r.dias[d] === 1) n++; d = dPlus(d, -1); } return n; };
+  // Aplica protectores o rompe la racha por los días sin uso, hasta ayer.
+  const rachaProcess = (r, hoy) => { const past = Object.keys(r.dias).filter(d => d < hoy).sort(); if (!past.length) return false;
+    const last = past[past.length - 1]; if (r.dias[last] === 'x') return false; let d = dPlus(last, 1), ch = false, guard = 0;
+    while (d < hoy && guard++ < 800) { if (!r.dias[d]) { if (r.prot > 0) { r.prot--; r.dias[d] = 'f'; ch = true; } else { const len = rachaLen(r, dPlus(d, -1)); r.dias[d] = 'x'; if (len > 0) r.rotas.push({ fin: d, len }); ch = true; break; } } d = dPlus(d, 1); }
+    return ch; };
+  // Marca días con uso. Devuelve qué pasó (para celebrar).
+  const rachaSync = (r0, activos, hoy) => { const r = rachaNorm(r0); const ev = { hoyNuevo: false, prot: false, cambio: false };
+    const fix = d => { const v = r.dias[d]; if (v === 1) return; if (v === 'f') r.prot = Math.min(RPROT_MAX, r.prot + 1); if (v === 'x') r.rotas = r.rotas.filter(z => z.fin !== d); r.dias[d] = 1; ev.cambio = true; };
+    const act = [...new Set(activos || [])].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= hoy).sort();
+    for (const d of act) if (d < hoy && d >= dPlus(hoy, -RDIAS_MAX)) fix(d);
+    if (rachaProcess(r, hoy)) ev.cambio = true;
+    if (act.includes(hoy) && r.dias[hoy] !== 1) { r.dias[hoy] = 1; ev.hoyNuevo = true; ev.cambio = true; }
+    const v = rachaView(r, hoy);
+    if (v.hoy && v.count > 0 && v.count % 7 === 0 && r.protDia !== hoy && r.prot < RPROT_MAX) { r.prot++; r.protDia = hoy; ev.prot = true; ev.cambio = true; }
+    if (v.count > r.record) { r.record = v.count; ev.cambio = true; }
+    return { r, ev, v: rachaView(r, hoy) }; };
+  // Lo que se muestra: número, estado y la semana.
+  const rachaView = (r0, hoy) => { const r = r0 && r0.dias ? r0 : rachaNorm(r0); const ay = dPlus(hoy, -1); const hoyOn = r.dias[hoy] === 1;
+    const count = rachaLen(r, hoyOn ? hoy : ay); const ult = r.rotas[r.rotas.length - 1];
+    const estado = hoyOn ? 'encendida' : count > 0 ? (r.dias[ay] === 'f' ? 'congelada' : 'pendiente') : ult && ult.fin >= dPlus(hoy, -2) ? 'rota' : 'nueva';
+    const semana = []; for (let i = 6; i >= 0; i--) { const d = dPlus(hoy, -i); const v = r.dias[d]; semana.push({ d, v: v === 1 ? 'on' : v === 'f' ? 'hielo' : d === hoy ? 'hoy' : v === 'x' || (d < hoy && !v) ? 'off' : 'nada' }); }
+    const sig = RMED.filter(m => m.n).find(m => m.n > Math.max(count, 0));
+    return { count, hoy: hoyOn, estado, prot: r.prot, protMax: RPROT_MAX, record: Math.max(r.record, count), rota: estado === 'rota' ? ult : null, semana, sig: sig ? { id: sig.id, t: sig.t, e: sig.e, faltan: sig.n - count } : null }; };
+  // Medallas. n = días de racha; las demás se revisan con datos de la persona (ctx).
+  const RMED = [
+    { id: 'primer', e: '👣', t: 'Primer paso', d: 'Usaste Daily App por primera vez', ok: (r, c) => c.dias >= 1 },
+    { id: 'r3', n: 3, e: '🔥', t: 'Chispa', d: '3 días seguidos' },
+    { id: 'r7', n: 7, e: '🏅', t: 'Semana en llamas', d: '7 días seguidos' },
+    { id: 'r14', n: 14, e: '⚡', t: 'Imparable', d: '14 días seguidos' },
+    { id: 'r30', n: 30, e: '🏆', t: 'Un mes de fuego', d: '30 días seguidos' },
+    { id: 'r60', n: 60, e: '💎', t: 'Diamante', d: '60 días seguidos' },
+    { id: 'r100', n: 100, e: '💯', t: 'Centenario', d: '100 días seguidos' },
+    { id: 'r365', n: 365, e: '👑', t: 'Leyenda', d: 'Un año entero sin fallar' },
+    { id: 'hielo', e: '🧊', t: 'Salvado por el hielo', d: 'Un protector salvó tu racha', ok: r => Object.values(r.dias).includes('f') },
+    { id: 'fenix', e: '🌱', t: 'Volviste más fuerte', d: 'Rompiste una racha y lograste otra de 7 días', ok: (r, c) => r.rotas.length > 0 && c.count >= 7 },
+    { id: 'madrugador', e: '🌅', t: 'Madrugador', d: 'Anotaste algo antes de las 7 a. m.', ok: (r, c) => c.madrugo },
+    { id: 'buho', e: '🦉', t: 'Búho', d: 'Anotaste algo después de las 10 p. m.', ok: (r, c) => c.trasnocho },
+    { id: 'siri', e: '🎙️', t: 'Le hablas a Siri', d: '10 registros por voz con Siri', ok: (r, c) => c.siri >= 10 },
+    { id: 'alcancia', e: '🐷', t: 'Alcancía', d: 'Tu primer ahorro', ok: (r, c) => c.ahorros >= 1 },
+    { id: 'saldada', e: '🎉', t: 'Deuda saldada', d: 'Pagaste una deuda completa', ok: (r, c) => c.saldadas >= 1 },
+    { id: 'ordenado', e: '🗂️', t: 'Ordenado', d: '10 gastos y ninguno sin categoría', ok: (r, c) => c.gastos >= 10 && c.sinCat === 0 },
+    { id: 'pareja', e: '💞', t: 'En pareja', d: 'Conectaste a tu pareja', ok: (r, c) => c.pareja },
+    { id: 'cien', e: '📚', t: 'Cien registros', d: '100 movimientos anotados', ok: (r, c) => c.movs >= 100 }
+  ];
+  const rachaMedals = (r, ctx, hoy) => { const v = rachaView(r, hoy); const c = Object.assign({ dias: Object.values(r.dias).filter(x => x === 1).length, count: v.count }, ctx || {}); const nuevas = [];
+    for (const m of RMED) { if (r.med[m.id]) continue; const ok = m.n ? Math.max(r.record, v.count) >= m.n : m.ok(r, c); if (ok) { r.med[m.id] = hoy; nuevas.push(m); } }
+    return nuevas; };
+  const racha = { norm: rachaNorm, sync: rachaSync, view: rachaView, medals: rachaMedals, MED: RMED, process: rachaProcess, len: rachaLen };
+  return { catGuess, when, firstNum, parse, parseOne, money, ymd, fromYmd, addDays, longDate, shortDate, norm, sums, budget, daily, streak, racha, suggestions, review, nextDue, monthOf, prevMonth, weekStart, BOLSILLO, MESES };
 })();

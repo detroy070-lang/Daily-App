@@ -124,7 +124,7 @@ const saveApp = () => appSaver.save();
 const col = n => DB.doc('data/users/' + S.uid + '/app').collection(n);
 async function put(kind, x) { if (local()) { saveLocal(); return; } if (kind === 'recs' && x && isShared(x.sp)) { kind = 'shared'; x = { id: 'rec_' + x.id, kind: 'rec', rec: x, by: S.uid }; } try { await (kind === 'shared' ? DB.collection('pareja') : col(kind)).doc(x.id).set(JSON.parse(JSON.stringify(x))); S.lastSaved = Date.now(); } catch (e) { dbErr(e); } }
 async function del(kind, id) { if (local()) { saveLocal(); return; } if (kind === 'recs' && S.shared.some(z => z.id === 'rec_' + id)) { kind = 'shared'; id = 'rec_' + id; } try { await (kind === 'shared' ? DB.collection('pareja') : col(kind)).doc(id).delete(); S.lastSaved = Date.now(); } catch (e) { dbErr(e); } }
-function logEv(tx) { S.log.unshift({ at: Date.now(), tx: String(tx).slice(0, 140) }); if (S.log.length > 300) S.log.length = 300; logSaver.save(); }
+function logEv(tx) { S.log.unshift({ at: Date.now(), tx: String(tx).slice(0, 140) }); if (S.log.length > 300) S.log.length = 300; logSaver.save(); rachaSoon(); }
 function dbErr(e) { const c = e && e.code; S.notice = c === 'quota_exceeded' ? 'La base de datos está llena. Exporta un respaldo y borra registros viejos en Mis datos.' : c === 'invalid_argument' ? 'Tu cuenta no tiene permiso para guardar. Revisa que tu correo esté autorizado.' : c === 'revoked' ? 'Se perdió el acceso a los datos. Recarga la página.' : 'No se pudo guardar. Revisa tu conexión.'; render(); }
 
 async function init() {
@@ -148,7 +148,7 @@ async function init() {
   const appRef = DB.doc('data/users/' + S.uid + '/app');
   appRef.onSnapshot(snap => { if (snap.exists) { const j = JSON.stringify(snap.data()); if (!appSaver.pending() && j !== S.appSeen) { S.appSeen = j; S.app = merge(snap.data()); } } else if (!snap.metadata.fromCache) maybeOwner();
     if (!snap.metadata.fromCache) mark('app'); render(); }, e => { dbErr(e); mark('app'); });
-  DB.doc('data/users/' + S.uid + '/log').onSnapshot(snap => { if (snap.exists && !logSaver.pending()) S.log = (snap.data().items || []).slice(); if (!snap.metadata.fromCache) mark('log'); }, () => mark('log'));
+  DB.doc('data/users/' + S.uid + '/log').onSnapshot(snap => { if (snap.exists && !logSaver.pending()) { S.log = (snap.data().items || []).slice(); rachaSoon(); } if (!snap.metadata.fromCache) mark('log'); }, () => mark('log'));
   col('movs').orderBy('fecha', 'desc').limit(3000).onSnapshot(q => { S.movs = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (!q.metadata.fromCache) mark('movs'); render(); }, e => { dbErr(e); mark('movs'); });
   col('recs').limit(2000).onSnapshot(q => { S._recsPriv = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); recomputeRecs(); if (!q.metadata.fromCache) mark('recs'); render(); }, e => { dbErr(e); mark('recs'); });
   col('rem').limit(1000).onSnapshot(q => { S.rems = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); render(); }, () => {});
@@ -157,7 +157,7 @@ async function init() {
 async function maybeOwner() { try { if (USER && await USER.isOwner() && !S.app.sheet.id) { S.app.sheet.id = OWNER_SHEET; S.app.sheet.on = true; saveApp(); render(); } } catch (e) {} }
 async function resolveNames() { if (!USER || !USER.profiles) return; const ids = [...new Set(S.shared.map(x => x.by).filter(Boolean))].filter(i => !(i in S.names)); if (!ids.length) return;
   try { const ps = await USER.profiles(ids); for (const i of ids) S.names[i] = (ps[i] && ps[i].name) || ''; render(); } catch (e) {} }
-function ready() { if (S.loaded) return; S.loaded = true; if (/[?&]instalar=1/.test(location.search)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} setTimeout(() => { if (!installed()) installSheet(); }, 900); } setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(goAnotar, 400); setTimeout(() => { const pc = lsGet('da-pareja'); if (pc && S.mode === 'db') parejaInvite(pc); }, 1100); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o toca 🎙 para hablar'; applyTheme();
+function ready() { if (S.loaded) return; S.loaded = true; if (/[?&]instalar=1/.test(location.search)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} setTimeout(() => { if (!installed()) installSheet(); }, 900); } setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(goAnotar, 400); setTimeout(rachaRun, 1300); setTimeout(() => { const pc = lsGet('da-pareja'); if (pc && S.mode === 'db') parejaInvite(pc); }, 1100); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o toca 🎙 para hablar'; applyTheme();
   if (!S.app.spaces) { const used = S.movs.length + S.app.tasks.length; if (used) { S.app.spaces = ['plata', 'agenda', 'movimiento', 'nosotros'].map(t => ({ id: t, tpl: t, on: true })); saveApp(); } }
   render(); if (!S.app.spaces) onboardSheet(); }
 
@@ -269,7 +269,7 @@ const verse = () => S.app.versoFijo && S.app.versoFijo.t ? [S.app.versoFijo.t, S
 function vHome() {
   const t = T(), d = today(), sug = allSuggestions(), sps = spaces().filter(x => x.on !== false).slice(0, HOME_SP);
   const v = verse(), pasoOk = !!hab(t).paso, seen = S.app.msg.visto === t;
-  return '<div class="top"><button class="ib g" data-a="openSettings" aria-label="Menú y ajustes">' + ic('menu') + '</button><span style="display:flex;align-items:center;gap:10px"><a class="ib g" href="#ayuda" aria-label="Cómo usar Daily App">' + ic('help') + '</a><button class="av" data-a="goDatos" aria-label="Mis datos y perfil"><span>' + esc((myFirst() || 'D').charAt(0).toUpperCase()) + '</span></button></span></div>' +
+  return '<div class="top"><button class="ib g" data-a="openSettings" aria-label="Menú y ajustes">' + ic('menu') + '</button><span style="display:flex;align-items:center;gap:10px">' + rachaChip() + '<a class="ib g" href="#ayuda" aria-label="Cómo usar Daily App">' + ic('help') + '</a><button class="av" data-a="goDatos" aria-label="Mis datos y perfil"><span>' + esc((myFirst() || 'D').charAt(0).toUpperCase()) + '</span></button></span></div>' +
   '<div style="margin:16px 4px 0"><div class="eb">' + esc(L.longDate(d)) + '</div><h1 style="font-size:28px">' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1></div>' + noticeBar() +
   (S.app.msg.on ? '<button class="hoy g" data-a="openMsg" style="margin-top:14px" aria-label="Abrir la palabra del día"><span class="mini ambar">' + ic('sun') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">' + (S.app.versoFijo ? '📌 Tu versículo' : 'Palabra del día') + (pasoOk ? ' · paso hecho' : '') + '</span><span style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(v[1]) + ' · ' + esc(v[0]) + '</span></span>' + (seen ? '' : '<span class="dot"></span>') + '</button>' : '') +
   (sug.length && S.app.home.hoy !== false ? '<button class="hoy g" data-a="openSug" style="margin-top:10px"><span class="mini ' + sug[0].c + '">' + ic('chev') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Hoy' + (sug.length > 1 ? ' · ' + sug.length + ' cosas' : '') + '</span><span style="display:block;font-weight:600">' + esc(sug[0].tx) + '</span></span></button>' : '') +
@@ -839,6 +839,78 @@ function savedLines(made) { const out = [], fd = f => !f || f === T() ? 'hoy' : 
   for (const r of made.recs) { const id = r.id || (r.prev && r.prev.id); const x = id && S.recs.find(z => z.id === id); if (x) { const sp = findSp(x.sp); out.push({ c: sp ? spDef(sp).c : 'cielo', i: sp ? spDef(sp).icon : 'db', t: x.t || 'Registro', s: 'en ' + (sp ? sp.nombre || spDef(sp).nombre : 'tu espacio'), k: 'rec', id }); } else out.push({ c: 'cielo', i: 'db', t: 'Registro guardado', s: 'en tu espacio', k: '', id: '' }); }
   return out; }
 let SAVED_T = 0;
+/* ===================== Racha 🔥 ===================== */
+// Un día cuenta si anotaste o hiciste algo (gasto, recordatorio, tarea, hábito, pago, plan…), en la app o por Siri.
+const RACHA_NO = /^(Borraste|Deshiciste|Exportaste|Descargaste|Cambiaste|Creaste un código|Quitaste|Dejaste de compartir|Importaste|Recuperaste)/;
+const rachaActs = () => S.log.filter(e => e && e.at && !RACHA_NO.test(e.tx || ''));
+const rachaActivos = () => rachaActs().map(e => L.ymd(new Date(e.at)));
+function rachaCtx() { const acts = rachaActs(); const h = e => new Date(e.at).getHours();
+  const gastos = S.movs.filter(m => m.tipo === 'Gasto'); const C = coupleNow();
+  return { madrugo: acts.some(e => h(e) >= 4 && h(e) < 7), trasnocho: acts.some(e => h(e) >= 22 || h(e) < 2), siri: S.movs.filter(m => m.via === 'atajo').length + acts.filter(e => /\(Siri\)$/.test(e.tx || '')).length,
+    ahorros: S.movs.filter(m => m.tipo === 'Ahorro').length, saldadas: (S.app.deudas || []).filter(d => +d.total > 0 && saldoDeuda(d) <= 0).length, gastos: gastos.length, sinCat: sinCat().length, pareja: !!(C && C.partner_id), movs: S.movs.length }; }
+const rachaVista = () => L.racha.view(L.racha.norm(S.app.racha), T());
+let RACHA_T = 0, CELEB = [], CELEB_ON = false;
+function rachaSoon() { clearTimeout(RACHA_T); RACHA_T = setTimeout(rachaRun, 120); }
+function rachaRun() { if (!S.loaded || !S.app) return; const hoy = T(), ay = L.ymd(L.addDays(today(), -1)); const nuevo = !S.app.racha;
+  const before = JSON.stringify(S.app.racha || null); const { r, ev, v } = L.racha.sync(S.app.racha, rachaActivos(), hoy);
+  const meds = L.racha.medals(r, rachaCtx(), hoy); const q = [];
+  if (nuevo) { r.visto.dia = v.hoy ? hoy : ''; if (v.count > 0 || meds.length) q.push({ k: 'intro', v, meds }); }
+  else {
+    const ult = r.rotas[r.rotas.length - 1];
+    if (ult && ult.fin >= L.ymd(L.addDays(today(), -2)) && r.visto.rota !== ult.fin) { r.visto.rota = ult.fin; q.push({ k: 'rota', v: Object.assign({}, v, { rota: ult }) }); }
+    if (r.dias[ay] === 'f' && r.visto.hielo !== ay) { r.visto.hielo = ay; q.push({ k: 'hielo', v }); }
+    if (v.hoy && r.visto.dia !== hoy) { r.visto.dia = hoy; q.push({ k: 'dia', v }); }
+    if (ev.prot) q.push({ k: 'prot', v });
+    for (const m of meds.slice(0, 3)) q.push({ k: 'medalla', m, v });
+  }
+  if (JSON.stringify(r) !== before) { S.app.racha = r; saveApp(); }
+  rachaBadge(v); if (q.length) { CELEB = CELEB.concat(q); celebraNext(); }
+  const chip = $('#rachaChip'); if (chip) chip.outerHTML = rachaChip(); }
+function rachaBadge(v) { try { if (!('setAppBadge' in navigator)) return; if (v.count > 0 && v.estado !== 'rota') navigator.setAppBadge(v.count).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} }
+let FLAME_N = 0;
+function flame(estado, size) { const id = 'fg' + (++FLAME_N); const col = { encendida: ['#ff4d1a', '#ffb627', '#fff1a8'], pendiente: ['#6d717c', '#9aa0ab', '#d7dae0'], congelada: ['#2f8fe8', '#7fd3ff', '#e8f8ff'], rota: ['#5a5e67', '#7c818b', '#a7abb3'], nueva: ['#5a5e67', '#7c818b', '#a7abb3'] }[estado] || ['#6d717c', '#9aa0ab', '#d7dae0'];
+  return '<svg class="flame f-' + estado + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + col[0] + '"/><stop offset="1" stop-color="' + col[1] + '"/></linearGradient></defs>' +
+    '<path fill="url(#' + id + ')" d="M12 1.6c.7 3.2 3.4 5 5 7.8 1.9 3.3 1.4 7.6-1.6 9.9-1 .8-2.2 1.2-3.4 1.3-1.3 0-2.5-.4-3.5-1.1-2.8-2-3.6-5.8-2-8.9.6-1.2 1.5-2.2 2.3-3.4.2 1.5.9 2.7 2 3.2-.5-3.4.2-6.3 1.2-8.8z"/>' +
+    '<path fill="' + col[2] + '" opacity=".9" d="M12.3 11.3c.3 1.5 1.7 2.4 2.1 3.7.5 1.8-.6 3.6-2.5 3.8-1.8.2-3.4-1.2-3.3-3.1.1-1 .7-1.9 1.3-2.6.1.8.5 1.4 1.2 1.6-.2-1.3.3-2.5 1.2-3.4z"/>' +
+    (estado === 'rota' ? '<path d="M13.5 5l-2.2 4.3 2.4 1.6-2.6 4.6" fill="none" stroke="#1b1d22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>' : '') +
+    (estado === 'congelada' ? '<path d="M12 9.5v6M9.4 11l5.2 3M14.6 11l-5.2 3" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/>' : '') + '</svg>'; }
+function rachaChip() { if (!S.app) return ''; const v = rachaVista(); const showN = v.count > 1 || (v.estado !== 'encendida' && v.count > 0);
+  const lab = v.estado === 'encendida' ? 'Racha de ' + v.count + (v.count === 1 ? ' día' : ' días') : v.estado === 'pendiente' ? 'Racha de ' + v.count + ' días: anota algo hoy' : v.estado === 'congelada' ? 'Racha congelada' : v.estado === 'rota' ? 'Racha rota' : 'Empieza tu racha';
+  return '<button class="racha-chip r-' + v.estado + '" id="rachaChip" data-a="rachaSheet" aria-label="' + esc(lab) + '">' + flame(v.estado, 26) + (showN ? '<b>' + v.count + '</b>' : '') + '</button>'; }
+const DSEM = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+function semanaHtml(v) { return '<div class="rsem">' + v.semana.map(x => '<span class="rd r-' + x.v + '"><i>' + (x.v === 'on' ? flame('encendida', 18) : x.v === 'hielo' ? '❄️' : x.v === 'off' ? '✕' : '') + '</i><small>' + DSEM[L.fromYmd(x.d).getDay()] + '</small></span>').join('') + '</div>'; }
+function rachaTitulo(v) { return v.estado === 'encendida' ? (v.count === 1 ? '¡Racha encendida!' : '¡' + v.count + ' días seguidos!') : v.estado === 'pendiente' ? 'Tu racha de ' + v.count + (v.count === 1 ? ' día' : ' días') + ' te espera' : v.estado === 'congelada' ? 'Tu racha de ' + v.count + ' días está congelada' : v.estado === 'rota' ? 'Se rompió tu racha de ' + (v.rota ? v.rota.len : 0) + ' días' : 'Empieza tu racha hoy'; }
+function rachaSub(v) { return v.estado === 'encendida' ? (v.count === 1 ? 'Vuelve mañana para el día 2.' : 'Hoy ya cumpliste. Vuelve mañana para el día ' + (v.count + 1) + '.') : v.estado === 'pendiente' ? 'Anota cualquier cosa hoy: un gasto, un recordatorio, un hábito. A medianoche se apaga.' : v.estado === 'congelada' ? 'Ayer un protector ❄️ la salvó. Anota algo hoy para encenderla otra vez.' : v.estado === 'rota' ? 'Todo récord empieza con un día. ¡Hoy empiezas otra!' : 'Anota un gasto, un recordatorio o un hábito y se enciende el fuego.'; }
+function rachaSheet() { const r = L.racha.norm(S.app.racha), v = L.racha.view(r, T());
+  const med = L.racha.MED.map(m => { const on = !!r.med[m.id]; return '<div class="medal' + (on ? ' on' : '') + '" title="' + esc(m.d) + '"><span class="me">' + (on ? m.e : '🔒') + '</span><b>' + esc(m.t) + '</b><small>' + esc(on ? 'Ganada el ' + L.shortDate(r.med[m.id]) : m.d) + '</small></div>'; }).join('');
+  const nOn = L.racha.MED.filter(m => r.med[m.id]).length;
+  openSheet(sheetHead('Tu racha', 'Días seguidos usando Daily App') +
+    '<div class="rhero r-' + v.estado + '">' + flame(v.estado, 96) + (v.count > 1 || (v.count > 0 && v.estado !== 'encendida') ? '<div class="rnum">' + v.count + '</div>' : '') + '<h3>' + esc(rachaTitulo(v)) + '</h3><p class="sub">' + esc(rachaSub(v)) + '</p></div>' +
+    semanaHtml(v) +
+    '<div class="grid2" style="margin-top:12px"><div class="g card"><div class="lbl">Récord</div><div class="num">' + v.record + (v.record === 1 ? ' día' : ' días') + '</div></div><div class="g card"><div class="lbl">Protectores</div><div class="num">' + ('❄️'.repeat(v.prot) || '—') + '</div><div class="sub">' + v.prot + ' de ' + v.protMax + '</div></div></div>' +
+    (v.sig ? '<div class="g card ambar tint" style="margin-top:12px;display:flex;align-items:center;gap:12px"><span style="font-size:30px">' + v.sig.e + '</span><span><b>Próxima medalla: ' + esc(v.sig.t) + '</b><span class="sub" style="display:block">Te ' + (v.sig.faltan === 1 ? 'falta 1 día' : 'faltan ' + v.sig.faltan + ' días') + '</span></span></div>' : '') +
+    '<details class="g card" style="margin-top:12px"><summary><b>¿Cómo funciona?</b></summary><ul class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.55"><li>Cada día que anotas o haces algo en Daily App (también por Siri) tu fuego suma 1.</li><li>Si el día se acaba sin usarla, el fuego se apaga: si tienes un <b>protector ❄️</b>, tu racha se congela y sigue viva; si no, se rompe.</li><li>Cada 7 días seguidos ganas un protector (máximo ' + v.protMax + ').</li><li>El número de tu racha aparece en el ícono de la app cuando el celular lo permite.</li></ul></details>' +
+    '<h2>Medallas <span class="sub">' + nOn + ' de ' + L.racha.MED.length + '</span></h2><div class="medals">' + med + '</div>' +
+    '<button class="btn pri" style="width:100%;margin-top:16px" data-a="closeSheet">Listo</button>'); }
+// Celebraciones (una a la vez)
+function confetti() { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return ''; const cs = ['#ff5a1f', '#ffc02e', '#5fe3b0', '#6fb6ff', '#c79bff', '#ff7aa2']; let h = '<div class="confetti" aria-hidden="true">';
+  for (let i = 0; i < 36; i++) h += '<i style="left:' + Math.round(Math.random() * 100) + '%;background:' + cs[i % cs.length] + ';animation-delay:' + (Math.random() * 0.6).toFixed(2) + 's;animation-duration:' + (1.6 + Math.random() * 1.2).toFixed(2) + 's;transform:rotate(' + Math.round(Math.random() * 360) + 'deg)"></i>';
+  return h + '</div>'; }
+function celebraNext() { if (CELEB_ON || !CELEB.length) return; const c = CELEB.shift(); CELEB_ON = true; let el = $('#celebra');
+  if (!el) { el = document.createElement('div'); el.id = 'celebra'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  const v = c.v; let body = '', big = v.count >= 7 && v.count % 7 === 0;
+  if (c.k === 'dia' || c.k === 'intro') { big = big || c.k === 'intro';
+    body = '<div class="cflame">' + flame('encendida', 120) + (v.count > 1 ? '<div class="cnum" data-to="' + v.count + '">' + (c.k === 'dia' ? v.count - 1 : v.count) + '</div>' : '') + '</div>' +
+      '<h2>' + (c.k === 'intro' ? (v.count > 1 ? '¡Llevas ' + v.count + ' días seguidos!' : '¡Llegó la racha 🔥!') : v.count === 1 ? '¡Racha encendida!' : '¡Día ' + v.count + '!') + '</h2>' +
+      '<p>' + (c.k === 'intro' ? 'Cada día que uses Daily App tu fuego crece. Si un día se te olvida, se apaga.' : v.count === 1 ? 'Vuelve mañana y empieza a contar.' : v.count % 7 === 0 ? '¡Semana completa! Ganaste un protector ❄️.' : ['¡Vas con toda, parce!', 'Así se hace. Mañana por el día ' + (v.count + 1) + '.', 'Tu yo del futuro te lo agradece.', 'Nadie te para. 💪', 'Constancia pura.'][v.count % 5]) + '</p>' + semanaHtml(v); }
+  else if (c.k === 'medalla') { big = true; body = '<div class="cmedal">' + c.m.e + '</div><div class="eb">Nueva medalla</div><h2>' + esc(c.m.t) + '</h2><p>' + esc(c.m.d) + '</p>'; }
+  else if (c.k === 'prot') { body = '<div class="cmedal">🧊</div><h2>¡Ganaste un protector!</h2><p>Si un día se te olvida usar la app, el protector congela tu racha para que no se rompa. Tienes ' + v.prot + ' de ' + v.protMax + '.</p>'; }
+  else if (c.k === 'hielo') { body = '<div class="cflame">' + flame('congelada', 120) + '</div><h2>Tu protector salvó la racha</h2><p>Ayer no usaste Daily App, pero tu racha de ' + v.count + (v.count === 1 ? ' día' : ' días') + ' sigue viva. Te quedan ' + v.prot + ' protectores.</p>'; }
+  else if (c.k === 'rota') { body = '<div class="cflame shake">' + flame('rota', 120) + '</div><h2>Se rompió tu racha de ' + (v.rota ? v.rota.len : 0) + ' días 💔</h2><p>Tu récord es ' + v.record + ' días. Anota algo hoy y empieza una nueva.</p>'; }
+  el.className = 'on k-' + c.k; el.innerHTML = (big ? confetti() : '') + '<div class="cbox">' + body + '<button class="btn pri" style="width:100%;margin-top:18px" data-a="celebraOk">' + (c.k === 'rota' ? 'Empezar otra' : c.k === 'medalla' ? '¡Genial!' : 'Seguir') + '</button>' + (c.k === 'medalla' || c.k === 'intro' ? '<button class="btn tx sm" style="width:100%;margin-top:4px" data-a="celebraRacha">Ver mis medallas</button>' : '') + '</div>';
+  const n = el.querySelector('.cnum'); if (n && +n.dataset.to !== +n.textContent) setTimeout(() => { n.textContent = n.dataset.to; n.classList.add('pop'); }, 650);
+  if (navigator.vibrate) try { navigator.vibrate(big ? [30, 40, 30] : 20); } catch (e) {} }
+function celebraClose() { const el = $('#celebra'); if (el) { el.className = ''; el.innerHTML = ''; } CELEB_ON = false; setTimeout(celebraNext, 250); }
 /* ===== Que cada gasto quede con su «en qué» ===== */
 const CAT_CHIPS = [['Comida', '🍔'], ['Transporte', '🛵'], ['Hogar', '🏠'], ['Servicios', '💡'], ['Gustos', '🎉'], ['Salud', '💊']];
 const sinCat = () => S.movs.filter(m => m.tipo === 'Gasto' && (m.cat || 'Otros') === 'Otros' && !/^abono/i.test(m.concepto || '') && m.fecha >= L.ymd(L.addDays(today(), -60)));
@@ -1073,6 +1145,9 @@ const A = {
   siriDrop: async () => { try { await window.SD_CLOUD.dropKey(); try { localStorage.removeItem(LLAVE_LS); } catch (e) {} toast('Llave quitada: tus atajos y el calendario dejan de funcionar.'); siriSheet(); } catch (e) { toast('No se pudo quitar. Revisa tu conexión.'); } },
   siriCopy: async (id, v) => { const k = llave(); if (!k) return; const u = v === 'cal' ? apiUrl('cal', k.cal) : apiUrl(v === 'hoy' ? 'hoy' : 'anotar', k.key); try { await navigator.clipboard.writeText(u); toast('Enlace copiado'); } catch (e) { toast(u); } },
   pushNudge: () => { savedHide(); enablePush(); },
+  rachaSheet: () => rachaSheet(),
+  celebraOk: () => celebraClose(),
+  celebraRacha: () => { CELEB = []; celebraClose(); rachaSheet(); },
   catFix: (id, v) => { const m = S.movs.find(z => z.id === id); if (!m || !CATS.includes(v)) return; const old = m.cat || 'Otros';
     m.cat = v; if (!m.concepto || m.concepto === old || L.norm(m.concepto) === 'otros') m.concepto = v; if (m.tipo === 'Gasto') m.bolsillo = L.BOLSILLO[v] || 'Libre'; put('movs', m);
     const q = document.querySelector('[data-catq="' + id + '"]'); if (q) { q.outerHTML = '<p class="sub" style="margin:10px 0 0">✓ Quedó en <b>' + esc(v) + '</b></p>'; clearTimeout(SAVED_T); SAVED_T = setTimeout(savedHide, 3500); }
