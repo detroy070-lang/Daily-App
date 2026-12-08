@@ -83,6 +83,11 @@ const { open, BE, sleep } = require('./harness.js');
   const cal = $('#sheet a[href^="webcal:"]');
   out.siriWidgetBoton = !!$('#sheet [data-a=siriWidget]') && /Scriptable/.test(A.txt('#sheet'));
   out.siriConLlave = !!ll && ll.key.startsWith('da_') && /Apunta esto/.test(A.txt('#sheet')) && !!cal && cal.getAttribute('href').includes('/api/cal?k=' + ll.cal) && !cal.getAttribute('href').includes(ll.key);
+  A.w.localStorage.removeItem('da-llave'); A.click($('#sheet [data-a=closeSheet]')); await sleep(20); A.click($('[data-a=openSettings]')); await sleep(30); A.click($('#sheet [data-a=siriSheet]')); await sleep(80);
+  out.siriOtroCel = !!$('#sheet [data-a=siriCal]');
+  A.click($('#sheet [data-a=siriCal]')); await sleep(120);
+  const ll2 = JSON.parse(A.w.localStorage.getItem('da-llave') || 'null');
+  out.siriSoloLectura = !!ll2 && !ll2.key && ll2.cal === 'dc_' + 'D'.repeat(24) && !!$('#sheet [data-a=siriWidget]') && /ya tiene su llave/.test(A.txt('#sheet')) && !$('#sheet [data-a=siriCopy][data-v=anotar]');
   A.click($('#sheet [data-a=siriDrop]')); await sleep(120);
   out.siriQuitar = !A.w.localStorage.getItem('da-llave') && /Crear mi llave/.test(A.txt('#sheet'));
   // 9. Gasto sin «en qué» → botones de categoría en «Guardado»

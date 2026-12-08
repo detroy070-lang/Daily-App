@@ -183,6 +183,7 @@
     vapid: () => CFG.vapidPublic || '',
     async savePush(sub) { const j = sub && sub.toJSON ? sub.toJSON() : sub; if (!j || !j.endpoint || !j.keys) throw new Error('sub'); const r = await SB.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 200) }); if (r.error) throw new Error(rpcErr(r.error)); return true; },
     async makeKey() { let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {} const r = await SB.rpc('make_api_key', { p_tz: tz }); if (r.error || !r.data || !r.data.key) throw new Error('llave'); return r.data; },
+    async makeCalKey() { const r = await SB.rpc('make_cal_key'); if (r.error) throw new Error('llave'); return r.data; },
     async dropKey() { const r = await SB.rpc('drop_api_key'); if (r.error) throw new Error('llave'); },
     async keyInfo() { const r = await SB.rpc('api_key_info'); return r.error ? null : r.data; },
     async setTz() { try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) await SB.rpc('set_push_tz', { p_tz: tz }); } catch (e) {} },

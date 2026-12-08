@@ -1028,7 +1028,7 @@ function homeSheet() { const h = S.app.home, sw = (k, label, on) => '<label clas
 /* ================= Siri, widgets y calendario (sin abrir la app) ================= */
 // La llave se crea en el servidor (solo se guarda su huella); el texto se queda en este celular para poder copiarlo.
 const LLAVE_LS = 'da-llave';
-function llave() { try { const j = JSON.parse(localStorage.getItem(LLAVE_LS) || 'null'); return j && j.uid === S.uid && j.key ? j : null; } catch (e) { return null; } }
+function llave() { try { const j = JSON.parse(localStorage.getItem(LLAVE_LS) || 'null'); return j && j.uid === S.uid && (j.key || j.cal) ? j : null; } catch (e) { return null; } }
 const apiUrl = (p, k) => location.origin + '/api/' + p + '?k=' + k;
 async function newLlave() { const r = await window.SD_CLOUD.makeKey(); const j = { uid: S.uid, key: r.key, cal: r.cal, at: Date.now() }; try { localStorage.setItem(LLAVE_LS, JSON.stringify(j)); } catch (e) {} return j; }
 let WIDGET_TPL = '';
@@ -1044,9 +1044,12 @@ async function siriSheet() {
   if (!k) { openSheet(head + '<div class="g card cielo tint" style="margin-top:14px"><b style="font-size:17px;display:block">Anota y consulta desde fuera de la app</b>' +
     '<ul class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>«Oye Siri, apunta esto» → «gasté 20 mil en almuerzo»</li><li>«Oye Siri, mi día» → te lee pagos, recordatorios y tareas</li><li>Un botón en tu pantalla de inicio (widget)</li><li>Tus pagos y recordatorios en el calendario del celular</li></ul>' +
     '<p class="sub" style="margin:10px 0 0">Para eso creas una <b>llave personal</b>: un código que deja a Siri y al calendario entrar solo a tu Daily App.' + (otra ? ' Ya tienes una llave creada en otro celular: si creas una aquí, la anterior deja de servir y toca cambiarla en esos atajos.' : '') + '</p>' +
-    '<button class="btn pri" style="width:100%;margin-top:12px" data-a="siriKey">' + (otra ? 'Crear llave nueva aquí' : 'Crear mi llave') + '</button></div>'); return; }
-  const mask = k.key.slice(0, 6) + '…' + k.key.slice(-4);
+    (otra ? '<button class="btn pri" style="width:100%;margin-top:12px" data-a="siriCal">Activar widget y calendario aquí</button><p class="sub" style="margin:8px 0 0">Tu atajo de Siri sigue funcionando igual.</p>' +
+      '<button class="btn tx sm" style="width:100%;margin-top:8px" data-a="siriKey">Crear llave completa nueva (toca cambiarla en tus atajos)</button>'
+      : '<button class="btn pri" style="width:100%;margin-top:12px" data-a="siriKey">Crear mi llave</button>') + '</div>'); return; }
+  const mask = k.key ? k.key.slice(0, 6) + '…' + k.key.slice(-4) : '';
   openSheet(head +
+    (k.key ? (
     '<div class="g card cielo tint" style="margin-top:14px"><b style="font-size:17px;display:block">iPhone: Siri y widget</b>' +
     '<p class="sub" style="margin:6px 0 10px">Se arma una sola vez en la app <b>Atajos</b> (ya viene en el iPhone). Luego dices <b>«Oye Siri, apunta esto»</b>, Siri te pregunta «¿Qué anoto?» y le respondes hablando.</p>' +
     '<details open><summary><b>1. Atajo «Apunta esto»</b></summary><ol class="sub" style="margin:8px 0 0;padding-left:20px;line-height:1.5">' +
@@ -1063,7 +1066,7 @@ async function siriSheet() {
     step('<b>Widget:</b> mantén presionado el fondo de la pantalla de inicio → <b>Editar</b> → <b>Agregar widget</b> → <b>Atajos</b> → tamaño mediano.') +
     step('<b>Tocar atrás:</b> Ajustes → Accesibilidad → Tocar → <b>Tocar atrás</b> → Doble toque → Apunta esto.') +
     step('¿Alguien ya armó el atajo? Que te lo comparta; al abrirlo cambia solo lo que va después de <b>k=</b> por tu llave.') + '</ul></details>' +
-    '<a class="btn gl" style="width:100%;margin-top:12px" href="shortcuts://">Abrir Atajos</a></div>' +
+    '<a class="btn gl" style="width:100%;margin-top:12px" href="shortcuts://">Abrir Atajos</a></div>') : '<div class="g card cielo tint" style="margin-top:14px"><b style="font-size:17px;display:block">iPhone: Siri</b><p class="sub" style="margin:6px 0 0">Tu atajo de Siri ya tiene su llave y sigue funcionando. Si necesitas armarlo en otro iPhone, crea una llave completa nueva abajo (y cambia el enlace en tus atajos).</p></div>') +
     '<div class="g card ambar tint" style="margin-top:12px"><b style="font-size:17px;display:block">iPhone: tu racha 🔥 en la pantalla de inicio</b>' +
     '<p class="sub" style="margin:6px 0 10px">Un widget con tu fueguito, tu número de racha y lo de hoy. Al tocarlo abre <b>Apunta esto</b> para dictar.</p>' +
     '<ol class="sub" style="margin:0;padding-left:20px;line-height:1.5">' +
@@ -1078,7 +1081,7 @@ async function siriSheet() {
     '<a class="btn pri" style="width:100%" href="' + esc(apiUrl('cal', k.cal).replace(/^https?:/, 'webcal:')) + '">Agregar al Calendario del iPhone</a>' +
     '<p class="sub" style="margin:10px 0 6px"><b>Android / Google Calendar:</b> desde un computador entra a calendar.google.com → Otros calendarios → + → <b>Desde URL</b> y pega este enlace. En el celular también sirve la app gratuita ICSx⁵.</p>' + copyB('cal', 'Copiar enlace del calendario') + '</div>' +
     '<div class="g card" style="margin-top:12px"><b style="display:block">Android: widget</b><p class="sub" style="margin:6px 0 0">El widget de Daily App para la pantalla de inicio llega en la próxima versión de la app. Mientras tanto, mantén presionado el ícono de Daily App para ir directo a Recordatorios o Plata.</p></div>' +
-    '<div class="g card" style="margin-top:12px"><b style="display:block">Tu llave: ' + esc(mask) + '</b><p class="sub" style="margin:6px 0 10px">Deja anotar y leer tu Daily App. No la publiques. El enlace del calendario es aparte y solo sirve para ver.</p>' +
+    '<div class="g card" style="margin-top:12px"><b style="display:block">' + (k.key ? 'Tu llave: ' + esc(mask) : 'Llave de solo lectura activa') + '</b><p class="sub" style="margin:6px 0 10px">' + (k.key ? 'Deja anotar y leer tu Daily App. No la publiques. El enlace del calendario es aparte y solo sirve para ver.' : 'Este celular tiene la llave del widget y el calendario (solo sirve para ver).') + '</p>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gl sm" data-a="siriRotate">Cambiar llave</button><button class="btn tx sm" style="color:var(--coral-t)" data-a="siriDrop">Quitar llave</button></div></div>' +
     '<button class="btn pri" style="width:100%;margin-top:16px" data-a="closeSheet">Listo</button>'); }
 function notifSheet() { const nf = S.app.notif, st = pushState();
@@ -1155,6 +1158,7 @@ const A = {
   siriKey: async () => { try { await newLlave(); toast('Llave creada'); siriSheet(); } catch (e) { toast('No se pudo crear la llave. Revisa tu conexión.'); } },
   siriRotate: async () => { try { await newLlave(); toast('Llave nueva lista. Cambia el enlace en tus atajos y calendario.'); siriSheet(); } catch (e) { toast('No se pudo cambiar la llave. Revisa tu conexión.'); } },
   siriDrop: async () => { try { await window.SD_CLOUD.dropKey(); try { localStorage.removeItem(LLAVE_LS); } catch (e) {} toast('Llave quitada: tus atajos y el calendario dejan de funcionar.'); siriSheet(); } catch (e) { toast('No se pudo quitar. Revisa tu conexión.'); } },
+  siriCal: async () => { try { const cal = await window.SD_CLOUD.makeCalKey(); if (!cal) { toast('No encontré tu llave. Crea una nueva.'); return; } try { localStorage.setItem(LLAVE_LS, JSON.stringify({ uid: S.uid, key: '', cal, at: Date.now() })); } catch (e) {} toast('Listo: widget y calendario activados'); siriSheet(); } catch (e) { toast('No se pudo. Revisa tu conexión.'); } },
   siriWidget: async () => { const k = llave(); if (!k) return; const code = widgetCode(k); if (!code) { toast('Un segundo… vuelve a tocar'); return; }
     try { await navigator.clipboard.writeText(code); toast('Código copiado. Ahora ábrelo en Scriptable'); } catch (e) { toast('No se pudo copiar. Intenta otra vez'); } },
   siriCopy: async (id, v) => { const k = llave(); if (!k) return; const u = v === 'cal' ? apiUrl('cal', k.cal) : apiUrl(v === 'hoy' ? 'hoy' : 'anotar', k.key); try { await navigator.clipboard.writeText(u); toast('Enlace copiado'); } catch (e) { toast(u); } },
