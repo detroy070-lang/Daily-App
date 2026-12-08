@@ -81,6 +81,7 @@ const { open, BE, sleep } = require('./harness.js');
   A.click($('#sheet [data-a=siriKey]')); await sleep(120);
   const ll = JSON.parse(A.w.localStorage.getItem('da-llave') || 'null');
   const cal = $('#sheet a[href^="webcal:"]');
+  out.siriWidgetBoton = !!$('#sheet [data-a=siriWidget]') && /Scriptable/.test(A.txt('#sheet'));
   out.siriConLlave = !!ll && ll.key.startsWith('da_') && /Apunta esto/.test(A.txt('#sheet')) && !!cal && cal.getAttribute('href').includes('/api/cal?k=' + ll.cal) && !cal.getAttribute('href').includes(ll.key);
   A.click($('#sheet [data-a=siriDrop]')); await sleep(120);
   out.siriQuitar = !A.w.localStorage.getItem('da-llave') && /Crear mi llave/.test(A.txt('#sheet'));

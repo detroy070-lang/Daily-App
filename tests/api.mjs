@@ -87,6 +87,7 @@ try {
     d.racha = { dias: { [f(ay2)]: 1 }, prot: 0, record: 1, rotas: [], med: {}, visto: {} };
     const intr = JSON.parse((await call('interno', { method: 'POST', headers: { 'x-cron': SECRET }, body: { user: U, tz: 'America/Bogota' } })).text);
     chk('rachaRotaInterno', intr.racha && intr.racha.estado === 'rota' && /Se rompió tu racha de 1 días|💔/.test(intr.manana.body)); }
+  { const wj = JSON.parse((await call('widget', { query: { k: CAL } })).text); chk('widget', wj.ok && wj.racha && typeof wj.racha.count === 'number' && wj.hoy && 'libre' in wj.hoy); }
   chk('actividad', (it('doc', 'log').items || []).some((x) => /\(Siri\)/.test(x.tx)));
 } catch (e) { out.errors.push(String(e && e.stack || e).slice(0, 300)); }
 console.log(JSON.stringify(out));

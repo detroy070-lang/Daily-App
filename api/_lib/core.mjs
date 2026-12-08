@@ -210,6 +210,15 @@ export async function handle(route, req, res) {
       res.setHeader("Content-Type", "text/calendar; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); res.setHeader("Content-Disposition", "inline; filename=daily-app.ics");
       return res.status(200).send(ics);
     }
+    if (route === "widget") {
+      // Para el widget de la pantalla de inicio (Scriptable en iPhone, widget de Android): racha y lo de hoy, en poco.
+      const d = await load(key, { movs: 70, rems: true, plans: true, tzParam }); const s = summary(d, d.tz, 0); const v = s.racha;
+      const prox = s.rems[0] ? s.rems[0].h + " · " + s.rems[0].t : s.tasks[0] ? s.tasks[0].t : s.plans[0] ? s.plans[0].t : "";
+      const hoyDues = s.dues.filter((x) => x.when !== "mañana");
+      return send(res, 200, "", { racha: { count: v.count, estado: v.estado, prot: v.prot, hoy: v.hoy, record: v.record, rota: v.rota ? v.rota.len : 0 },
+        hoy: { pagos: hoyDues.length, pago: hoyDues[0] ? hoyDues[0].n : "", rems: s.rems.length, tareas: s.tasks.length, proximo: prox.slice(0, 60), libre: s.b.semanal ? s.b.dispSemana : null, gastado: s.b.hoy },
+        nombre: String((d.app && d.app.name) || "").split(/\s+/)[0] || "", at: Date.now() }, true);
+    }
     if (route === "hoy") {
       const d = await load(key, { movs: 70, rems: true, plans: true, tzParam });
       const manana = /^ma/.test(one(q.dia) || "");
@@ -219,7 +228,7 @@ export async function handle(route, req, res) {
     const texto = String(body.texto ?? body.text ?? body.t ?? one(q.t) ?? one(q.texto) ?? "");
     if (route === "anotar") { const r = await anotar(texto, key, tzParam); return send(res, 200, r.txt, { guardados: r.made, racha: r.racha || null }, asJson); }
     if (route === "preguntar") { await load(key, { tzParam }); return send(res, 200, await answer(texto, key, tzParam), {}, asJson); }
-    return send(res, 404, "Rutas: /api/anotar, /api/hoy, /api/preguntar, /api/cal", { error: "route" }, asJson);
+    return send(res, 404, "Rutas: /api/anotar, /api/hoy, /api/preguntar, /api/cal, /api/widget", { error: "route" }, asJson);
   } catch (e) {
     if (e instanceof Fail) return send(res, e.status, e.message, { error: e.code }, asJson);
     console.error(e);

@@ -1031,7 +1031,10 @@ const LLAVE_LS = 'da-llave';
 function llave() { try { const j = JSON.parse(localStorage.getItem(LLAVE_LS) || 'null'); return j && j.uid === S.uid && j.key ? j : null; } catch (e) { return null; } }
 const apiUrl = (p, k) => location.origin + '/api/' + p + '?k=' + k;
 async function newLlave() { const r = await window.SD_CLOUD.makeKey(); const j = { uid: S.uid, key: r.key, cal: r.cal, at: Date.now() }; try { localStorage.setItem(LLAVE_LS, JSON.stringify(j)); } catch (e) {} return j; }
+let WIDGET_TPL = '';
+const widgetCode = k => WIDGET_TPL ? WIDGET_TPL.split('__LLAVE__').join(k.cal).split('__ORIGEN__').join(location.origin) : '';
 async function siriSheet() {
+  if (!WIDGET_TPL && typeof fetch === 'function') fetch('/widget/scriptable.js', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { WIDGET_TPL = t; }).catch(() => {});
   if (S.mode !== 'db' || !window.SD_CLOUD) { toast('Entra con tu cuenta para usar Siri y el calendario.'); return; }
   const k = llave(); let otra = false;
   if (!k) { try { otra = !!(await window.SD_CLOUD.keyInfo()); } catch (e) {} }
@@ -1061,6 +1064,15 @@ async function siriSheet() {
     step('<b>Tocar atrás:</b> Ajustes → Accesibilidad → Tocar → <b>Tocar atrás</b> → Doble toque → Apunta esto.') +
     step('¿Alguien ya armó el atajo? Que te lo comparta; al abrirlo cambia solo lo que va después de <b>k=</b> por tu llave.') + '</ul></details>' +
     '<a class="btn gl" style="width:100%;margin-top:12px" href="shortcuts://">Abrir Atajos</a></div>' +
+    '<div class="g card ambar tint" style="margin-top:12px"><b style="font-size:17px;display:block">iPhone: tu racha 🔥 en la pantalla de inicio</b>' +
+    '<p class="sub" style="margin:6px 0 10px">Un widget con tu fueguito, tu número de racha y lo de hoy. Al tocarlo abre <b>Apunta esto</b> para dictar.</p>' +
+    '<ol class="sub" style="margin:0;padding-left:20px;line-height:1.5">' +
+    step('Instala <b>Scriptable</b> (gratis): <a href="https://apps.apple.com/app/id1405459188" target="_blank" rel="noopener">abrir App Store</a>.') +
+    step('Copia tu código (ya trae tu llave de solo lectura):' + '<span style="display:block;margin-top:6px"><button class="btn pri sm" data-a="siriWidget">' + ic('doc') + 'Copiar código del widget</button></span>') +
+    step('Abre Scriptable → toca <b>+</b> (arriba a la derecha) → mantén presionado → <b>Paste</b>. Arriba toca <b>Untitled Script</b>, ponle <b>Daily App</b> y toca <b>Done</b>.') +
+    step('Mantén presionado el fondo de tu pantalla de inicio → <b>Edit</b> → <b>Add Widget</b> → <b>Scriptable</b> → tamaño pequeño o mediano → <b>Add Widget</b>.') +
+    step('Mantén presionado el widget nuevo → <b>Edit Widget</b> → en <b>Script</b> elige <b>Daily App</b>. ¡Listo!') + '</ol>' +
+    '<p class="sub" style="margin:8px 0 0">El iPhone lo actualiza solo más o menos cada 30–60 minutos.</p></div>' +
     '<div class="g card menta tint" style="margin-top:12px"><b style="font-size:17px;display:block">Calendario del celular</b>' +
     '<p class="sub" style="margin:6px 0 10px">Tus pagos, recordatorios, tareas y planes aparecen solos en tu calendario y en su widget. Se actualiza cada pocas horas; para avisos a la hora usa los recordatorios.</p>' +
     '<a class="btn pri" style="width:100%" href="' + esc(apiUrl('cal', k.cal).replace(/^https?:/, 'webcal:')) + '">Agregar al Calendario del iPhone</a>' +
@@ -1143,6 +1155,8 @@ const A = {
   siriKey: async () => { try { await newLlave(); toast('Llave creada'); siriSheet(); } catch (e) { toast('No se pudo crear la llave. Revisa tu conexión.'); } },
   siriRotate: async () => { try { await newLlave(); toast('Llave nueva lista. Cambia el enlace en tus atajos y calendario.'); siriSheet(); } catch (e) { toast('No se pudo cambiar la llave. Revisa tu conexión.'); } },
   siriDrop: async () => { try { await window.SD_CLOUD.dropKey(); try { localStorage.removeItem(LLAVE_LS); } catch (e) {} toast('Llave quitada: tus atajos y el calendario dejan de funcionar.'); siriSheet(); } catch (e) { toast('No se pudo quitar. Revisa tu conexión.'); } },
+  siriWidget: async () => { const k = llave(); if (!k) return; const code = widgetCode(k); if (!code) { toast('Un segundo… vuelve a tocar'); return; }
+    try { await navigator.clipboard.writeText(code); toast('Código copiado. Ahora ábrelo en Scriptable'); } catch (e) { toast('No se pudo copiar. Intenta otra vez'); } },
   siriCopy: async (id, v) => { const k = llave(); if (!k) return; const u = v === 'cal' ? apiUrl('cal', k.cal) : apiUrl(v === 'hoy' ? 'hoy' : 'anotar', k.key); try { await navigator.clipboard.writeText(u); toast('Enlace copiado'); } catch (e) { toast(u); } },
   pushNudge: () => { savedHide(); enablePush(); },
   rachaSheet: () => rachaSheet(),
