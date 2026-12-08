@@ -1,10 +1,11 @@
 // Daily App · Widget de racha 🔥 para iPhone (app Scriptable)
-// Muestra tu racha y lo de hoy en la pantalla de inicio. Al tocarlo abre tu atajo «Apunta esto» para dictar.
+// Muestra tu racha y lo de hoy en la pantalla de inicio. Al tocarlo abre Daily App (con el atajo «Abrir Daily App»).
 // Cópialo desde Daily App › Ajustes › Siri, widgets y calendario (ya viene con tu llave de solo lectura).
 
 const LLAVE = "__LLAVE__";            // llave de calendario (dc_…): solo sirve para ver, no para anotar
 const API = "__ORIGEN__/api/widget?k=" + LLAVE;
-const AL_TOCAR = "shortcuts://run-shortcut?name=" + encodeURIComponent("Apunta esto"); // o "__ORIGEN__" para abrir la app
+// Al tocar: corre tu atajo «Abrir Daily App» (abre la app del ícono). Si prefieres dictar, cambia el nombre por "Apunta esto".
+const AL_TOCAR = "shortcuts://run-shortcut?name=" + encodeURIComponent("Abrir Daily App");
 
 const fm = FileManager.local();
 const CACHE = fm.joinPath(fm.documentsDirectory(), "daily-app-widget.json");

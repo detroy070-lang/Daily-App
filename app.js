@@ -1068,7 +1068,7 @@ async function siriSheet() {
     step('¿Alguien ya armó el atajo? Que te lo comparta; al abrirlo cambia solo lo que va después de <b>k=</b> por tu llave.') + '</ul></details>' +
     '<a class="btn gl" style="width:100%;margin-top:12px" href="shortcuts://">Abrir Atajos</a></div>') : '<div class="g card cielo tint" style="margin-top:14px"><b style="font-size:17px;display:block">iPhone: Siri</b><p class="sub" style="margin:6px 0 0">Tu atajo de Siri ya tiene su llave y sigue funcionando. Si necesitas armarlo en otro iPhone, crea una llave completa nueva abajo (y cambia el enlace en tus atajos).</p></div>') +
     '<div class="g card ambar tint" style="margin-top:12px"><b style="font-size:17px;display:block">iPhone: tu racha 🔥 en la pantalla de inicio</b>' +
-    '<p class="sub" style="margin:6px 0 10px">Un widget con tu fueguito, tu número de racha y lo de hoy. Al tocarlo abre <b>Apunta esto</b> para dictar.</p>' +
+    '<p class="sub" style="margin:6px 0 10px">Un widget con tu fueguito, tu número de racha y lo de hoy. Al tocarlo abre Daily App (necesita el atajo <b>Abrir Daily App</b>: en Atajos, nuevo atajo con la acción <b>URL</b> = <b>webapp://</b> y luego <b>Abrir URL</b>).</p>' +
     '<ol class="sub" style="margin:0;padding-left:20px;line-height:1.5">' +
     step('Instala <b>Scriptable</b> (gratis): <a href="https://apps.apple.com/app/id1405459188" target="_blank" rel="noopener">abrir App Store</a>.') +
     step('Copia tu código (ya trae tu llave de solo lectura):' + '<span style="display:block;margin-top:6px"><button class="btn pri sm" data-a="siriWidget">' + ic('doc') + 'Copiar código del widget</button></span>') +

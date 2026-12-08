@@ -23,7 +23,7 @@ async function run(json, family = 'medium', fail = false, pre) {
 const base = (r, h = {}) => ({ ok: true, racha: Object.assign({ count: 5, estado: 'encendida', prot: 1, hoy: true, record: 9, rota: 0 }, r), hoy: Object.assign({ pagos: 1, pago: 'Arriendo', rems: 1, tareas: 2, proximo: '3:00 p. m. · Llamar a mamá', libre: 120000, gastado: 15000 }, h), at: 1 });
 try {
   let r = await run(base({}));
-  out.encendida = r.texts.includes('5') && r.texts.includes('días seguidos') && r.texts.some(t => /Arriendo/.test(t)) && r.texts.some(t => /Libre semana: \$120/.test(t)) && /api\/widget\?k=dc_TEST/.test(r.url) && /run-shortcut\?name=Apunta%20esto/.test(r.widget.url);
+  out.encendida = r.texts.includes('5') && r.texts.includes('días seguidos') && r.texts.some(t => /Arriendo/.test(t)) && r.texts.some(t => /Libre semana: \$120/.test(t)) && /api\/widget\?k=dc_TEST/.test(r.url) && /run-shortcut\?name=Abrir%20Daily%20App/.test(r.widget.url);
   r = await run(base({ estado: 'pendiente', hoy: false }), 'small');
   out.pendientePequeno = r.texts.includes('5') && r.texts.includes('¡Anota algo hoy!') && !r.texts.some(t => /Arriendo/.test(t));
   r = await run(base({ estado: 'congelada', hoy: false })); out.congelada = r.texts.includes('Congelada ❄️');
