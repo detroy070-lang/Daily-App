@@ -42,6 +42,7 @@ const STEP = () => {};
   out.gmDoc = BE.tables.shared.filter(r => /^gm_/.test(r.id)).map(r => r.data.concepto);
   STEP('ajustes');
   // Ajustes: cuenta, hojas, correo de Google, cambio de contraseña y reparar
+  A3.w.location.hash = ''; await sleep(40);
   A3.click(A3.d.querySelector('[data-a=openSettings]')); await sleep(40); 
   out.settingsExcel = A3.txt('#sheet').match(/Tu hoja de Excel.{0,200}/)?.[0];
   const k0 = BE.keys['uid_daniel']; A3.click(A3.d.querySelector('[data-a=rotateLink]')); await sleep(60); out.linkRotated = BE.keys['uid_daniel'] !== k0;

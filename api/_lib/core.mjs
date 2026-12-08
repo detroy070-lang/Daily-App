@@ -91,7 +91,7 @@ async function anotar(raw, key, tzParam) {
   const saldoD = (d) => (+d.total || 0) - (d.abonos || []).reduce((a, z) => a + (+z.valor || 0), 0);
   const matchDeuda = (x) => { if (x.tipo !== "Gasto" && x.tipo !== "Ingreso") return null; const dir = x.tipo === "Gasto" ? "debo" : "meDeben"; const c = " " + L.norm(x.concepto || "") + " ";
     return deudas.find((d) => d.dir === dir && saldoD(d) > 0 && L.norm(d.quien || "").split(/\s+/).filter((w) => w.length >= 3).some((w) => c.includes(" " + w + " "))) || null; };
-  const textN = L.norm(text);
+  const textN = L.norm(text); let sinCat = false;
   for (const x of parsed) {
     if (x.kind === "mov") {
       const v = num(x.valor); if (!v) { notes.push("faltó el valor"); continue; }
@@ -104,6 +104,7 @@ async function anotar(raw, key, tzParam) {
         const a = { id: uidGen("a"), fecha: m.fecha, valor: v, mov: m.id }; md.abonos.push(a); ops.push({ abono: md.id, item: a });
         const quedan = saldoD(md); abonoTxt = quedan > 0 ? " · abono a la deuda " + (md.dir === "debo" ? "con " : "de ") + md.quien + ", quedan " + money(quedan) : " · deuda " + (md.dir === "debo" ? "con " : "de ") + md.quien + " saldada";
       }
+      if (m.tipo === "Gasto" && m.cat === "Otros" && !abonoTxt) sinCat = true;
       rows.push({ col: "movs", id: m.id, data: m });
       if (m.compartido && m.tipo === "Gasto") shared.push({ id: "gm_" + m.id, data: { id: "gm_" + m.id, kind: "gasto", concepto: m.concepto, valor: m.valor, fecha: m.fecha, at: now, saldado: false, mov: m.id } });
       said.push(m.tipo + " " + money(v) + " · " + m.concepto + (m.cat && m.cat !== m.concepto ? " · " + m.cat : "") + fd(m.fecha) + (m.compartido ? " · de los dos" : "") + abonoTxt);
@@ -144,7 +145,7 @@ async function anotar(raw, key, tzParam) {
   if (r.error === "limit") throw new Fail(429, "Demasiados pedidos seguidos. Espera un rato.", "limit");
   if (r.error === "key") throw new Fail(401, KEY_MSG, "key");
   if (r.error) throw new Error("api_write " + r.error);
-  return { txt: "Listo. " + said.map(dot).join(" ") + (notes.length ? " Ojo: " + notes[0] + "." : ""), made: said.length };
+  return { txt: "Listo. " + said.map(dot).join(" ") + (notes.length ? " Ojo: " + notes[0] + "." : "") + (sinCat ? " Quedó sin categoría: la próxima vez di en qué fue, por ejemplo «20 mil en almuerzo». También lo puedes clasificar en la app." : ""), made: said.length };
 }
 
 // ---------- Calendario (.ics) ----------

@@ -62,12 +62,12 @@ const L = (() => {
   const MEDIOS = [[/\bnequi\b/, 'Nequi'], [/\bdaviplata\b/, 'Daviplata'], [/\bbre-?\s?b\b|\bllave\b|\bqr\b/, 'Bre-B'], [/\befectivo\b/, 'Efectivo'], [/\bcredito\b/, 'Tarjeta crédito'], [/\bdebito\b|\btarjeta\b/, 'Tarjeta débito'], [/\btransferencia\b|\bbanco\b|\bbancolombia\b/, 'Banco']];
   const RX_MEDIO = /\b(?:con|por|en|via|desde|pague con)?\s*(?:la\s+|el\s+)?(?:nequi|daviplata|bre-?\s?b|llave|qr|efectivo|tarjeta(?:\s+de)?(?:\s+(?:credito|debito))?|credito|debito|transferencia|bancolombia)\b/g;
   const CATS = {
-    Comida: /\b(empanadas?|almuerzos?|desayunos?|comidas?|cafe|tinto|pan|arepas?|pizza|hamburguesa|domicilios?|rappi|restaurante|onces|frutas?|helados?|gaseosa|mecato|cena|pollo|corrientazo|bandeja|chocolatina|perro|salchipapa|jugo|buñuelos?|bunuelos?)\b/,
-    Hogar: /\b(arriendo|mercado|aseo|supermercado|d1|ara|exito|olimpica|jumbo|jabon|papel|muebles|casa|administracion|ferreteria)\b/,
-    Servicios: /\b(luz|gas|internet|celular|plan de datos|epm|netflix|spotify|suscripcion|recarga|claro|movistar|tigo|servicios?)\b/,
-    Transporte: /\b(bus|metro|taxi|uber|didi|indriver|pasajes?|gasolina|parqueadero|peaje|moto|soat|tecnomecanica|civica|aceite|llantas?|transporte)\b/,
-    Salud: /\b(drogueria|medicinas?|medicamentos?|eps|examen(?:es)?|odontologo|dentista|medico|farmacia)\b/,
-    Gustos: /\b(cine|salida|ropa|zapatos|juegos?|rumba|cervezas?|tragos?|regalos?|concierto|viaje|videojuego|steam|ps|xbox|partido)\b/
+    Comida: /\b(empanadas?|almuerzos?|desayunos?|comidas?|cafe|tinto|pan|arepas?|pizza|hamburguesa|domicilios?|rappi|restaurante|onces|frutas?|helados?|gaseosa|mecato|cena|pollo|corrientazo|bandeja|chocolatina|perros? calientes?|salchipapa|jugo|buñuelos?|bunuelos?|comida rapida|sushi|tacos?|burrito|crepes?|postres?|torta|ponque|galletas?|snacks?|paquete|papitas|cerveceria|panaderia|cafeteria|restaurantes?|almorce|desayune|comi|cene|merienda|asado|carne|polla|picada|chorizo|frisoles|sancocho|ajiaco|mondongo|bebidas?)\b/,
+    Hogar: /\b(arriendo|mercado|aseo|supermercado|d1|ara|exito|olimpica|jumbo|jabon|papel|muebles|casa|administracion|ferreteria|carulla|metro mercado|tienda|surtimax|colsubsidio|verduras|huevos|leche|arroz|lavanderia|detergente|cocina|electrodomesticos?|plantas?|mascotas?|gato|veterinario|concentrado)\b/,
+    Servicios: /\b(luz|gas|internet|celular|plan de datos|epm|netflix|spotify|suscripcion|recarga|claro|movistar|tigo|servicios?|wom|el agua|recibo del agua|acueducto|agua y luz|factura|disney|hbo|max|prime|youtube premium|icloud|chatgpt|claude|apple music|deezer|seguro|television|tv)\b/,
+    Transporte: /\b(bus|metro|taxi|uber|didi|indriver|pasajes?|gasolina|parqueadero|peaje|moto|soat|tecnomecanica|civica|aceite|llantas?|transporte|tanqueo|tanquear|tanquee|lavada|lavadero|mecanico|taller|repuestos?|pico y placa|cabify|picap|mototaxi|vuelo|tiquetes?|avion|terminal|carro|bicicleta|patineta)\b/,
+    Salud: /\b(drogueria|medicinas?|medicamentos?|eps|examen(?:es)?|odontologo|dentista|medico|farmacia|consulta|cita medica|terapia|psicologo|vitaminas?|proteina|creatina|gafas|lentes|optica|laboratorio|vacuna|pastillas?|acetaminofen|ibuprofeno)\b/,
+    Gustos: /\b(cine|salida|ropa|zapatos|juegos?|rumba|cervezas?|tragos?|regalos?|concierto|viaje|videojuego|steam|ps|xbox|partido|tenis|camisa|camiseta|jean|pantalon|vestido|chaqueta|gorra|accesorios?|corte|peluqueria|barberia|barbero|unas|manicure|maquillaje|perfume|gym|gimnasio|futbol|cancha|bolos|billar|discoteca|bar|licor|aguardiente|ron|vino|fiesta|cumpleanos|libros?|amazon|temu|shein|mercadolibre|juguetes?|airpods|audifonos|celular nuevo|plan con|salida con|cita|motel|hotel|paseo|finca|piscina|netflix party)\b/
   };
   const CAT_ING = [[/\b(quincena|sueldo|salario|nomina|prima|cesantias)\b/, 'Salario'], [/\b(diseno|cliente|freelance|proyecto|trabajo|venta|vendi|clips?|tiktok)\b/, 'Trabajo extra']];
   const BOLSILLO = { Hogar: 'Fijos', Servicios: 'Fijos', Transporte: 'Fijos', Salud: 'Fijos', Deudas: 'Fijos', Comida: 'Libre', Gustos: 'Libre', Otros: 'Libre' };
@@ -193,7 +193,8 @@ const L = (() => {
       if (tipo === 'Gasto') { for (const k in CATS) if (CATS[k].test(n)) { cat = k; break; } }
       else if (tipo === 'Ingreso') { cat = 'Otros ingresos'; for (const [r, v] of CAT_ING) if (r.test(n)) { cat = v; break; } }
       else cat = 'Ahorro';
-      let concepto = clean(p0, [am.rx, VERBS, RX_MEDIO, RX_SHARED, /\bpesos\b|\bcop\b/, dt && dt.rx, /\b(?:hoy|ayer|antier)\b/], LEAD_MOV);
+      let concepto = clean(p0, [am.rx, VERBS, RX_MEDIO, RX_SHARED, /\b(?:pesos?\s+)?colombianos?\b|\bpesos\b|\bcop\b/, dt && dt.rx, /\b(?:hoy|ayer|antier)\b/], LEAD_MOV);
+      if (concepto && !/[a-záéíóúñü]/i.test(concepto)) concepto = '';
       if (!concepto || /^\d+$/.test(concepto)) concepto = tipo === 'Gasto' ? cat : tipo === 'Ahorro' ? 'Ahorro' : 'Ingreso';
       return { kind: 'mov', abono: /\babon/.test(n), tipo, valor: am.v, concepto: concepto.slice(0, 60), cat, bolsillo: tipo === 'Ahorro' ? 'Ahorro' : tipo === 'Ingreso' ? '' : BOLSILLO[cat] || 'Libre', medio, fecha, compartido };
     }

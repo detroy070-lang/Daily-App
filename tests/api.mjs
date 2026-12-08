@@ -52,11 +52,12 @@ try {
   const dj = it('doc', 'app').deudas[0];
   chk('abonoDeuda', /Abono a Juan/.test(ab.text) && /quedan \$\s30\.000/.test(ab.text) && dj.abonos.length === 1 && dj.abonos[0].valor === 20000);
   chk('palo200', /Ingreso \$\s1\.200\.000/.test((await say('me pagaron la quincena 1 palo 200')).text));
+  chk('sinCategoria', /Quedó sin categoría/.test((await say('gasté 7 mil')).text) && !/sin categoría/.test((await say('gasté 4 mil en un tinto')).text));
   chk('tarea', /Tarea: Comprar leche/.test((await say('comprar leche')).text));
   chk('planPareja', /Plan de los dos: cine/.test((await say('plan con mi amor el sábado cine')).text) && [...shared.values()].some((x) => x.kind === 'plan' && x.by === U));
   chk('dosCosas', /Movimiento: 8000 pasos\. Gasto \$\s5\.000 · Tinto/.test((await say('caminé 8000 pasos y gasté 5 mil en tinto')).text));
   chk('sinDoblePunto', !/\.\./.test(r2.text));
-  chk('preguntaMes', /^Este mes gastaste \$\s45\.000 \(3 movimientos\)/.test((await say('¿cuánto gasté este mes?')).text));
+  chk('preguntaMes', /^Este mes gastaste \$\s56\.000 \(5 movimientos\)/.test((await say('¿cuánto gasté este mes?')).text));
   chk('preguntaManana', /^Mañana, /.test((await say('qué tengo mañana')).text));
   chk('preguntaDeudas', /Debes \$\s30\.000/.test((await say('a quién le debo')).text));
   chk('comoVoy', /libres esta semana/.test((await say('cómo voy')).text));

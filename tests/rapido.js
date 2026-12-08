@@ -84,6 +84,36 @@ const { open, BE, sleep } = require('./harness.js');
   out.siriConLlave = !!ll && ll.key.startsWith('da_') && /Apunta esto/.test(A.txt('#sheet')) && !!cal && cal.getAttribute('href').includes('/api/cal?k=' + ll.cal) && !cal.getAttribute('href').includes(ll.key);
   A.click($('#sheet [data-a=siriDrop]')); await sleep(120);
   out.siriQuitar = !A.w.localStorage.getItem('da-llave') && /Crear mi llave/.test(A.txt('#sheet'));
+  // 9. Gasto sin «en qué» → botones de categoría en «Guardado»
+  A.click($('[data-a=closeSheet]')); await sleep(20);
+  await A.say('gasté 7 mil'); await sleep(80);
+  const m7 = movs().find(m => m.valor === 7000);
+  out.preguntaCategoria = !!m7 && m7.cat === 'Otros' && !!$('#savedPop [data-catq] [data-a=catFix][data-v=Transporte]');
+  A.click($('#savedPop [data-catq] [data-a=catFix][data-v=Transporte]')); await sleep(80);
+  const m7b = movs().find(m => m.valor === 7000);
+  out.categoriaGuardada = m7b.cat === 'Transporte' && m7b.concepto === 'Transporte' && m7b.bolsillo === 'Fijos' && /Quedó en/.test(pop().textContent);
+  // Varios sin categoría → tarjeta en Plata y hoja para clasificar
+  await A.say('gasté 9 mil'); await sleep(60); await A.say('gasté 11 mil'); await sleep(60);
+  A.w.location.hash = 'plata'; await sleep(60);
+  out.tarjetaPlata = /2 gastos en «Otros»/.test(A.txt('main'));
+  A.click($('main [data-a=clasifSheet]')); await sleep(40);
+  A.click($('#sheet [data-a=catFix][data-v=Gustos]')); await sleep(80);
+  out.clasificar = movs().filter(m => m.cat === 'Otros').length === 1 && /Gastos sin categoría/.test(A.txt('#sheet'));
+  A.click($('[data-a=closeSheet]')); await sleep(20); A.w.location.hash = ''; await sleep(40);
+  // 10. Ingreso: ¿te entra cada mes?
+  const docRap = () => BE.tables.items.find(r => r.col === 'doc' && r.id === 'app' && r.user_id === 'uid_rap').data;
+  out.ingresoAntes = !(+docRap().ingresoMensual);
+  await A.say('me pagaron la quincena 900 mil'); await sleep(80);
+  const qb = $('#savedPop .ingq [data-a=ingresoSi]');
+  out.preguntaIngreso = !!qb && /1\.800\.000/.test(qb.textContent);
+  A.click(qb); await sleep(80);
+  await sleep(600); out.ingresoGuardado = docRap().ingresoMensual === 1800000;
+  // 11. Pareja: fila en el inicio y hoja con WhatsApp
+  A.click($('#savedPop [data-a=savedClose]')); await sleep(20);
+  A.w.localStorage.setItem('da-inst-no', '1'); A.w.location.hash = 'ayuda'; await sleep(60); A.w.location.hash = ''; await sleep(60);
+  const pr = $('main [data-a=parejaSheet]');
+  out.filaPareja = !!pr;
+  if (pr) { A.click(pr); await sleep(40); const wa = $('#sheet a[href^="https://wa.me/"]'); out.whatsappPareja = !!wa && decodeURIComponent(wa.getAttribute('href')).includes('/?pareja='); A.click($('#sheet [data-a=parejaNo]')); await sleep(30); out.parejaAhoraNo = !$('main [data-a=parejaSheet]'); }
   out.errors = A.errors;
   console.log(JSON.stringify(out, null, 1)); process.exit(0);
 })().catch(e => { console.error('FAIL', e); process.exit(1); });
