@@ -375,7 +375,7 @@ function firstRows() { let h = ''; const rows = [];
   if (!installed() && lsGet('da-inst-no') !== '1') h += '<button class="hoy g" data-a="installSheet" style="margin-top:10px"><span class="mini cielo">' + ic('phone') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Tenla como app</span><span style="display:block;font-weight:600">' + (/Android/.test(navigator.userAgent) ? 'Descarga la app para Android' : 'Instala Daily App en tu pantalla de inicio') + '</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></button>';
   if (h) rows.push(h);
   const row = (a, c, icn, sub, t) => '<button class="hoy g" data-a="' + a + '" style="margin-top:10px"><span class="mini ' + c + '">' + ic(icn) + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">' + sub + '</span><span style="display:block;font-weight:600">' + t + '</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></button>';
-  const nv = ideasNuevas(); if (nv.length) rows.unshift(row('ideasSheet', 'menta', 'spark', nv[0].estado === 'publicada' ? '🚀 Tu idea ya está en la app' : 'Sobre tu idea', esc(ideaTit(nv[0]))));
+  const nv = ideasNuevas(); if (nv.length) rows.unshift(row('ideasSheet', nv[0].estado === 'consulta' ? 'ambar' : 'menta', 'spark', ideaFila(nv[0]), esc(ideaTit(nv[0]))));
   const C = S.mode === 'db' ? coupleNow() : null;
   if (C && !C.partner_id && lsGet('da-par-no') !== '1') rows.push(row('parejaSheet', 'lila', 'nos', 'Nosotros', 'Conecta a tu pareja'));
   if (!(+S.app.ingresoMensual) && S.movs.length >= 3 && lsGet('da-ing-no') !== '1') rows.push(row('ingresoSheet', 'menta', 'plata', 'Plata', '¿Cuánto te entra al mes? Te digo cuánto puedes gastar'));
@@ -567,40 +567,73 @@ function pairSheet() { const C = coupleNow(); const pn = esc(C.partner_name || '
   '<div class="g card stack" style="margin-top:12px"><button class="btn tx" style="color:var(--coral-t)" data-a="leaveAsk">Dejar de compartir con ' + pn + '</button><div id="leaveBox"></div></div>'); }
 function feedbackSheet() {
   openSheet(sheetHead('Tu opinión', 'La lee Daniel para mejorar la app') + '<form data-form="feedback" class="stack" style="margin-top:14px"><label class="f">¿Qué te gustó, qué te molestó o qué le falta?<textarea name="t" required maxlength="2000" style="min-height:140px" placeholder="Ej.: me gustaría poder…"></textarea></label><p class="sub" id="fbMsg" role="alert" style="margin:0"></p><button class="btn pri">Enviar</button></form><button class="btn tx" style="width:100%;margin-top:8px" data-a="ideasSheet">Ver mis ideas y cómo van</button>'); }
-/* ===== Mis ideas: la barra de progreso de cada opinión ===== */
-const IDEA_PASOS = [['recibida', 'Recibida'], ['entendida', 'Entendida'], ['haciendo', 'Haciendo'], ['probando', 'Probando'], ['publicada', 'Lista']];
-const IDEA_TXT = { recibida: 'Recibida · la leemos pronto', entendida: 'Entendida · ya sabemos qué hacer', haciendo: 'Haciéndola', probando: 'Probándola', publicada: 'Ya está en tu app', no: 'No por ahora' };
-let IDEAS_AT = 0;
+/* ===== Mis ideas: cada petición con su barra de progreso, sensor de actividad y conversación ===== */
+// Camino: Recibida → En revisión → Aceptada → En construcción (y Probando) → Lista. Aparte: En consulta (te preguntamos algo) y No por ahora.
+const IDEA_PASOS = [['recibida', 'Recibida'], ['revision', 'En revisión'], ['aceptada', 'Aceptada'], ['haciendo', 'Construcción'], ['publicada', 'Lista']];
+const IDEA_DOT = { recibida: 0, revision: 1, consulta: 1, aceptada: 2, haciendo: 3, probando: 3, publicada: 4, negada: -1 };
+const IDEA_TXT = { recibida: 'Recibida', revision: 'En revisión', consulta: 'Te hicimos una pregunta', aceptada: 'Aceptada', haciendo: 'En construcción', probando: 'Probando', publicada: 'Ya está en tu app', negada: 'No por ahora' };
+const IDEA_SUB = { recibida: 'Ya llegó. Pronto la revisamos.', revision: 'La estamos revisando para decidir.', consulta: 'Respóndenos para seguir.', aceptada: 'La vamos a hacer. Pronto empezamos.', haciendo: 'La estamos construyendo.', probando: 'Revisando que todo funcione bien.', publicada: 'Ya puedes usarla.', negada: '' };
+// Cuánto suele tardar cada paso (minutos): la barra avanza sola dentro del tramo, sin llegar al siguiente punto hasta que de verdad pase.
+const IDEA_TAU = { recibida: 240, revision: 180, aceptada: 360, haciendo: 40, probando: 8 };
+let IDEAS_AT = 0, IDEAS_TICK = null;
 async function cargarIdeas(force) { if (S.mode !== 'db' || !window.SD_CLOUD || !window.SD_CLOUD.misIdeas) return S.ideas || [];
   if (!force && S.ideas && Date.now() - IDEAS_AT < 60000) return S.ideas;
   try { S.ideas = await window.SD_CLOUD.misIdeas(); IDEAS_AT = Date.now(); } catch (e) { if (!S.ideas) S.ideas = []; } return S.ideas || []; }
 const ideaTit = x => x.titulo || (String(x.texto || '').length > 70 ? String(x.texto).slice(0, 68).trim() + '…' : String(x.texto || 'Tu idea'));
-function haceTxt(ms) { const m = Math.round((Date.now() - ms) / 60000); if (m < 1) return 'ahora'; if (m < 60) return 'hace ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'hace ' + h + (h === 1 ? ' hora' : ' horas'); const d = Math.round(h / 24); return d === 1 ? 'ayer' : 'hace ' + d + ' días'; }
-const ideaCuando = x => { const t = (x.pasos && x.pasos[x.estado]) || x.created_at; const d = new Date(t); return isNaN(d) ? '' : haceTxt(d.getTime()); };
+function haceTxt(ms) { const m = Math.round((Date.now() - ms) / 60000); if (m < 1) return 'ahora mismo'; if (m < 60) return 'hace ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'hace ' + h + (h === 1 ? ' hora' : ' horas'); const d = Math.round(h / 24); return d === 1 ? 'ayer' : 'hace ' + d + ' días'; }
+const tms = t => { const v = new Date(t).getTime(); return isNaN(v) ? 0 : v; };
 const horaIdea = t => { const d = new Date(t); if (isNaN(d)) return ''; const y = L.ymd(d); return (y === L.ymd(today()) ? 'Hoy' : L.shortDate(y)) + ' · ' + d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }); };
-function ideaPasos(x) { const k = x.estado === 'no' ? -1 : IDEA_PASOS.findIndex(p => p[0] === x.estado); const fin = x.estado === 'publicada';
-  let h = '<span class="ipasos' + (x.estado === 'no' ? ' no' : '') + '" role="img" aria-label="' + esc(IDEA_TXT[x.estado] || '') + '">';
-  IDEA_PASOS.forEach((p, i) => { const st = i < k || (fin && i === k) ? 'ok' : i === k ? 'now' : '';
-    if (i) h += '<i class="il' + (i <= k ? ' ok' : '') + '"></i>'; h += '<b class="ip ' + st + '">' + (st === 'ok' ? ic('check') : '') + '</b>'; });
-  return h + '</span><span class="iplab">' + IDEA_PASOS.map((p, i) => '<span' + (i === k ? ' class="on"' : '') + '>' + p[1] + '</span>').join('') + '</span>'; }
-const ideasNuevas = () => (S.ideas || []).filter(x => (x.estado === 'publicada' || x.estado === 'no') && !(lsGet('da-ideas-vistas') || '').split(',').includes(String(x.id)));
-function ideasVistas() { const v = new Set((lsGet('da-ideas-vistas') || '').split(',').filter(Boolean)); for (const x of S.ideas || []) if (x.estado === 'publicada' || x.estado === 'no') v.add(String(x.id)); lsSet('da-ideas-vistas', [...v].slice(-80).join(',')); }
+const ideaActiva = x => !['publicada', 'negada', 'consulta'].includes(x.estado);
+// ¿Hay alguien trabajando ahora? (actividad en los últimos 20 min en construcción/probando, o 10 min en otros pasos)
+const ideaViva = x => ['revision', 'haciendo', 'probando'].includes(x.estado) && Date.now() - tms(x.act_at || x.updated_at || x.created_at) < (['haciendo', 'probando'].includes(x.estado) ? 20 : 10) * 60000;
+// Porcentaje de la barra: 0 · 25 · 50 · 75 · 100 son los puntos. Dentro del tramo: el avance real que reporto o, si no, el tiempo que lleva el paso.
+function ideaPct(x) { const e = x.estado; if (e === 'publicada') return 100; if (e === 'negada') return Math.max(4, IDEA_DOT.revision * 25);
+  const k = IDEA_DOT[e] == null ? 0 : IDEA_DOT[e]; const base = k * 25;
+  if (e === 'consulta') return base + 6;
+  const ini = tms(x.estado_at || (x.pasos && x.pasos[e]) || x.created_at); const tau = IDEA_TAU[e] || 120;
+  const porTiempo = 1 - Math.exp(-Math.max(0, Date.now() - ini) / 60000 / tau);
+  let dentro = Math.max(porTiempo * 0.8, (+x.avance || 0) / 100 * 0.95);
+  if (e === 'probando') dentro = Math.max(0.8, dentro); return Math.min(base + 24, base + 2 + dentro * 22); }
+function ideaBarra(x, big) { const pct = Math.round(ideaPct(x)); const k = IDEA_DOT[x.estado]; const fin = x.estado === 'publicada';
+  const cls = 'ibar' + (big ? ' big' : '') + (x.estado === 'negada' ? ' neg' : x.estado === 'consulta' ? ' wait' : fin ? ' fin' : ideaViva(x) ? ' viva' : '');
+  let dots = ''; IDEA_PASOS.forEach((p, i) => { const st = k < 0 ? '' : i < k || (fin && i === k) ? 'ok' : i === k ? 'now' : ''; dots += '<b class="ip ' + st + '" style="left:' + (i * 25) + '%">' + (st === 'ok' ? ic('check') : '') + '</b>'; });
+  return '<span class="' + cls + '" data-idea="' + esc(String(x.id)) + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(IDEA_TXT[x.estado] || '') + '"><span class="itrack"><span class="ifill" style="width:' + pct + '%"></span>' + dots + '</span></span>' +
+    '<span class="iplab">' + IDEA_PASOS.map((p, i) => '<span style="left:' + (i * 25) + '%"' + (i === k ? ' class="on"' : '') + '>' + (i === 3 && x.estado === 'probando' ? 'Probando' : p[1]) + '</span>').join('') + '</span>'; }
+function ideaEstado(x) { const pct = Math.round(ideaPct(x));
+  const sensor = x.estado === 'publicada' ? '<span class="isen fin">✓ Lista</span>' : x.estado === 'negada' ? '<span class="isen off">No por ahora</span>' : x.estado === 'consulta' ? '<span class="isen wait">● Esperando tu respuesta</span>'
+    : ideaViva(x) ? '<span class="isen viva"><i></i>En proceso ahora</span>' : x.estado === 'recibida' ? '<span class="isen">En fila · la revisamos pronto</span>' : '<span class="isen">Última actividad ' + esc(haceTxt(tms(x.act_at || x.updated_at || x.created_at))) + '</span>';
+  return '<span class="iest"><span>' + sensor + '</span><span class="ipct" data-pct="' + esc(String(x.id)) + '">' + (x.estado === 'negada' ? '' : pct + ' %') + '</span></span>'; }
+const ideasNuevas = () => (S.ideas || []).filter(x => ['publicada', 'negada', 'consulta', 'aceptada'].includes(x.estado) && !(lsGet('da-ideas-vistas') || '').split(',').includes(x.id + ':' + x.estado));
+function ideasVistas() { const v = new Set((lsGet('da-ideas-vistas') || '').split(',').filter(Boolean)); for (const x of S.ideas || []) v.add(x.id + ':' + x.estado); lsSet('da-ideas-vistas', [...v].slice(-120).join(',')); }
+const ideaFila = x => x.estado === 'publicada' ? '🚀 Tu idea ya está en la app' : x.estado === 'consulta' ? '❓ Tenemos una pregunta sobre tu idea' : x.estado === 'aceptada' ? '✅ Aceptamos tu idea' : 'Sobre tu idea';
 function ideasHtml() { const L0 = S.ideas;
   if (!L0) return '<p class="sub" style="margin:16px 2px">Cargando tus ideas…</p>';
   if (!L0.length) return '<div class="g card" style="text-align:center"><b>Aún no has enviado ideas</b><p class="sub" style="margin:6px 0 0">Cuéntanos qué mejorar y aquí verás cómo avanza, paso a paso, hasta que esté en tu app.</p></div>';
-  return L0.map(x => '<button class="g card idea' + (x.estado === 'publicada' ? ' lista' : '') + '" data-a="ideaSheet" data-v="' + esc(String(x.id)) + '"><span class="itop"><b>' + esc(ideaTit(x)) + '</b><span class="sub">' + esc(IDEA_TXT[x.estado] || '') + ' · ' + esc(ideaCuando(x)) + '</span></span>' + ideaPasos(x) + '</button>').join(''); }
+  return L0.map(x => '<button class="g card idea' + (x.estado === 'publicada' ? ' lista' : x.estado === 'consulta' ? ' pide' : '') + '" data-a="ideaSheet" data-v="' + esc(String(x.id)) + '"><span class="itop"><b>' + esc(ideaTit(x)) + '</b><span class="sub">' + esc(IDEA_TXT[x.estado] || '') + (IDEA_SUB[x.estado] ? ' · ' + esc(IDEA_SUB[x.estado]) : '') + '</span></span>' + ideaBarra(x) + ideaEstado(x) + '</button>').join(''); }
+// Mientras la lista o el detalle están abiertos: la barra se mueve sola y cada 12 s se revisa si hubo cambios.
+function ideasVivo() { clearInterval(IDEAS_TICK); let n = 0;
+  IDEAS_TICK = setInterval(async () => { const box = $('#sheet [data-ideas]'); if (!box) { clearInterval(IDEAS_TICK); IDEAS_TICK = null; return; }
+    for (const x of S.ideas || []) { const p = Math.round(ideaPct(x)); const f = $('#sheet [data-idea="' + x.id + '"] .ifill'); if (f) f.style.width = p + '%'; const t = $('#sheet [data-pct="' + x.id + '"]'); if (t && x.estado !== 'negada') t.textContent = p + ' %'; }
+    if (++n % 3) return; const antes = JSON.stringify(S.ideas); await cargarIdeas(true); if (JSON.stringify(S.ideas) === antes) return;
+    const one = box.getAttribute('data-ideas'); const ta = $('#sheet textarea'); if (ta && ta.value) return; if (one) ideaSheet(one, one); else { const el = $('#ideasL'); if (el) el.innerHTML = ideasHtml(); } ideasVistas(); }, 3000); }
 function ideasSheet() {
-  openSheet('<div data-ideas>' + sheetHead('Mis ideas', 'Lo que pediste y cómo va') + '<div id="ideasL" class="stack" style="margin-top:12px">' + ideasHtml() + '</div><button class="btn pri" style="width:100%;margin-top:14px" data-a="feedbackSheet">' + ic('plus') + 'Enviar otra idea</button></div>');
-  cargarIdeas(true).then(() => { const el = $('#ideasL'); if (el) { el.innerHTML = ideasHtml(); ideasVistas(); render(); } }); }
+  openSheet('<div data-ideas="">' + sheetHead('Mis ideas', 'Lo que pediste y cómo va') + '<div id="ideasL" class="stack" style="margin-top:12px">' + ideasHtml() + '</div><button class="btn pri" style="width:100%;margin-top:14px" data-a="feedbackSheet">' + ic('plus') + 'Enviar otra idea</button></div>');
+  ideasVivo(); cargarIdeas(true).then(() => { const el = $('#ideasL'); if (el) { el.innerHTML = ideasHtml(); ideasVistas(); render(); } }); }
 function ideaSheet(id, v) { const x = (S.ideas || []).find(z => String(z.id) === String(v || id)); if (!x) return ideasSheet();
-  const lin = IDEA_PASOS.map(p => p[0]).concat(['no']).filter(k => x.pasos && x.pasos[k]).map(k => '<li><b>' + esc(k === 'no' ? 'No por ahora' : IDEA_PASOS.find(p => p[0] === k)[1]) + '</b><span class="sub">' + esc(horaIdea(x.pasos[k])) + '</span></li>').join('');
-  let dur = ''; if (x.estado === 'publicada' && x.pasos && x.pasos.recibida && x.pasos.publicada) { const m = Math.max(1, Math.round((new Date(x.pasos.publicada) - new Date(x.pasos.recibida)) / 60000)); dur = m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' días'; }
-  openSheet('<div data-ideas>' + sheetHead(ideaTit(x), IDEA_TXT[x.estado] || '') + '<div class="g card' + (x.estado === 'publicada' ? ' menta tint' : '') + '" style="margin-top:12px">' + ideaPasos(x) +
-    (x.estado === 'publicada' ? '<p style="margin:12px 0 0;font-weight:700">🚀 Ya está en tu app' + (dur ? ' · lista en ' + esc(dur) : '') + '</p>' : x.estado === 'no' ? '' : '<p class="sub" style="margin:12px 0 0">Te avisamos al celular cuando esté lista.</p>') + '</div>' +
-    (x.nota ? '<div class="g card" style="margin-top:10px"><div class="lbl">' + (x.estado === 'no' ? 'Por qué no por ahora' : 'Qué cambió') + '</div><p style="margin:6px 0 0">' + esc(x.nota) + '</p></div>' : '') +
+  const orden = ['recibida', 'revision', 'consulta', 'aceptada', 'haciendo', 'probando', 'publicada', 'negada'];
+  const nom = { recibida: 'Recibida', revision: 'En revisión', consulta: 'Te preguntamos algo', aceptada: 'Aceptada', haciendo: 'En construcción', probando: 'Probando', publicada: 'Lista', negada: 'No por ahora' };
+  const lin = orden.filter(k => x.pasos && x.pasos[k]).sort((a, z) => tms(x.pasos[a]) - tms(x.pasos[z])).map(k => '<li><b>' + esc(nom[k]) + '</b><span class="sub">' + esc(horaIdea(x.pasos[k])) + '</span></li>').join('');
+  let dur = ''; if (x.estado === 'publicada' && x.pasos && x.pasos.recibida && x.pasos.publicada) { const m = Math.max(1, Math.round((tms(x.pasos.publicada) - tms(x.pasos.recibida)) / 60000)); dur = m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' días'; }
+  const hilo = (Array.isArray(x.hilo) ? x.hilo : []).map(m => '<div class="imsg ' + (m.de === 'usuario' ? 'yo' : 'eq') + '"><span class="sub">' + (m.de === 'usuario' ? 'Tú' : 'Daily App') + ' · ' + esc(horaIdea(m.at)) + '</span><p>' + esc(m.t || '') + '</p></div>').join('');
+  openSheet('<div data-ideas="' + esc(String(x.id)) + '">' + sheetHead(ideaTit(x), IDEA_TXT[x.estado] || '') + '<div class="g card' + (x.estado === 'publicada' ? ' menta tint' : x.estado === 'consulta' ? ' ambar tint' : '') + '" style="margin-top:12px">' + ideaBarra(x, true) + ideaEstado(x) +
+    '<p style="margin:12px 0 0;font-weight:700">' + (x.estado === 'publicada' ? '🚀 Ya está en tu app' + (dur ? ' · lista en ' + esc(dur) : '') : esc(IDEA_SUB[x.estado] || '')) + '</p>' + (ideaActiva(x) ? '<p class="sub" style="margin:4px 0 0">Te avisamos al celular en cada decisión y cuando esté lista.</p>' : '') + '</div>' +
+    (x.nota ? '<div class="g card" style="margin-top:10px"><div class="lbl">' + (x.estado === 'negada' ? 'Por qué no por ahora' : 'Qué cambió') + '</div><p style="margin:6px 0 0">' + esc(x.nota) + '</p></div>' : '') +
+    (hilo || x.estado === 'consulta' ? '<div class="g card" style="margin-top:10px"><div class="lbl">Conversación</div><div class="ihilo">' + hilo + '</div>' +
+      (x.estado === 'consulta' ? '<form data-form="ideaResp" data-id="' + esc(String(x.id)) + '" class="stack" style="margin-top:10px"><textarea name="t" required maxlength="1000" placeholder="Escribe tu respuesta"></textarea><p class="sub" id="irMsg" role="alert" style="margin:0"></p><button class="btn pri">Responder</button></form>' : '') + '</div>' : '') +
     '<div class="g card" style="margin-top:10px"><div class="lbl">Lo que escribiste</div><p style="margin:6px 0 0;white-space:pre-wrap">«' + esc(x.texto || '') + '»</p></div>' +
     (lin ? '<ol class="itime">' + lin + '</ol>' : '') + (x.publicada_en ? '<p class="sub" style="margin:8px 2px 0">Versión ' + esc(x.publicada_en) + '</p>' : '') +
-    '<button class="btn gl" style="width:100%;margin-top:14px" data-a="ideasSheet">' + ic('back') + 'Mis ideas</button></div>'); }
+    '<button class="btn gl" style="width:100%;margin-top:14px" data-a="ideasSheet">' + ic('back') + 'Mis ideas</button></div>');
+  ideasVivo(); }
 function vNos() {
   const sal = saldoTxt(); const who = id => id === (S.uid || 'yo') ? 'Tú' : (S.names[id] || 'Tu pareja');
   const plans = S.shared.filter(x => x.kind === 'plan').sort((a, z) => (a.hecho - z.hecho) || (a.fecha || '9').localeCompare(z.fecha || '9'));
@@ -1380,6 +1413,8 @@ const FORMS = {
   abono: (fd, f) => { const d = (S.app.deudas || []).find(z => z.id === f.dataset.id); if (!d) return; const v = Math.min(num(fd.get('valor')), saldoDeuda(d)); if (!v) { toast('Pon un valor'); return; }
     const r = abonar(d, v, fd.get('fecha'), fd.get('medio')); logEv((d.dir === 'debo' ? 'Abonaste a ' : 'Te abonó ') + d.quien + ' ' + L.money(v)); saveApp(); closeSheet(); render();
     toast(saldoDeuda(d) ? 'Abono de ' + L.money(v) + ' · faltan ' + L.money(saldoDeuda(d)) : '¡Deuda saldada!', 'Deshacer', () => { d.abonos = d.abonos.filter(z => z.id !== r.a.id); S.movs = S.movs.filter(z => z.id !== r.m.id); del('movs', r.m.id); saveApp(); render(); }); },
+  ideaResp: async (fd, form) => { const id = form && form.getAttribute('data-id'); const t = String(fd.get('t') || '').trim(); const m = $('#irMsg'); if (!t) { if (m) m.textContent = 'Escribe tu respuesta'; return; }
+    if (m) m.textContent = 'Enviando…'; try { await window.SD_CLOUD.responderIdea(id, t); await cargarIdeas(true); ideaSheet(id, id); toast('Respuesta enviada. Seguimos con tu idea'); logEv('Respondiste sobre tu idea'); } catch (e) { if (m) m.textContent = 'No se pudo enviar. Revisa tu conexión e intenta de nuevo.'; } },
   saldo: fd => { const n = parseIngreso(String(fd.get('valor') || '')); if (!(n >= 0) || String(fd.get('valor') || '').trim() === '') { toast('Escribe cuánto tienes, por ejemplo 500 mil'); return; } const cu = String(fd.get('cuenta') || '');
     const prev = S.app.saldo ? JSON.parse(JSON.stringify(S.app.saldo)) : null; setApp(a => { a.saldo = L.setSaldo(a, S.movs, n, cu, Date.now()); }); closeSheet(); savedHide(); render(); logEv('Tu plata: ' + L.money(n) + (cu ? ' en ' + cu : ''));
     const pl = L.plata(S.app, S.movs); toast('Tu plata: ' + L.money(pl ? pl.total : n), 'Deshacer', () => { setApp(a => { a.saldo = prev; }); render(); }); },

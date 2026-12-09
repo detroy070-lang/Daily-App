@@ -53,6 +53,8 @@ function client(storageKey) {
       if (body.action === 'newcode') { const e = tok().email; BE.codes[e] = 'NEWCODE-' + e.split('@')[0]; return { data: { ok: true, code: BE.codes[e] }, error: null }; }
     } },
     from: q, rpc: async (n, a) => { if (n === 'ensure_couple') return { data: ensure(), error: null };
+      if (n === 'feedback_responder') { const r = BE.tables.feedback.find(x => x.id === a.p_id && x.user_id === tok().id); if (!r || r.estado !== 'consulta') return { data: null, error: { message: 'estado' } };
+        r.hilo = (r.hilo || []).concat([{ de: 'usuario', t: a.p_texto, at: new Date().toISOString() }]); r.estado = 'revision'; r.act_at = r.estado_at = new Date().toISOString(); return { data: { ok: true }, error: null }; }
       if (n === 'join_couple') { const c = BE.couples.find(x => x.code === String(a.p_code).toUpperCase().trim()); if (!c) return { data: null, error: { message: 'codigo_invalido' } };
         const n2 = Object.values(BE.members).filter(v => v === c.id).length; if (n2 >= 2 && BE.members[tok().id] !== c.id) return { data: null, error: { message: 'pareja_completa' } };
         const old = BE.members[tok().id]; for (const r of BE.tables.shared.filter(r => r.couple_id === old)) if (!BE.tables.shared.some(z => z.couple_id === c.id && z.id === r.id)) BE.tables.shared.push(Object.assign({}, r, { couple_id: c.id }));
