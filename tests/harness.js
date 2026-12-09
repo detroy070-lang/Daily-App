@@ -21,12 +21,12 @@ function client(storageKey) {
   const broadcast = (t, ev, nw, old) => { for (const c of BE.chans) for (const h of c.hs) if (h.table === t) { if (h.filter) { const [f, v] = h.filter.split('=eq.'); const rec = ev === 'DELETE' ? old : nw; if (ev !== 'DELETE' && rec[f] !== v) continue; }  setTimeout(() => h.cb({ eventType: ev, new: nw || {}, old: old || {} }), 5); } };
   function q(t) { const st = { t, f: [], op: 'select', lim: 1e9 };
     const api = {
-      select() { if (st.op === 'insert') st.ret = true; else st.op = 'select'; return api; }, eq(k, v) { st.f.push(r => r[k] === v); return api; }, in(k, vs) { st.f.push(r => vs.includes(r[k])); return api; }, limit(n) { st.lim = n; return api; },
+      select() { if (st.op === 'insert') st.ret = true; else st.op = 'select'; return api; }, eq(k, v) { st.f.push(r => r[k] === v); return api; }, in(k, vs) { st.f.push(r => vs.includes(r[k])); return api; }, limit(n) { st.lim = n; return api; }, order(k, o) { st.ord = [k, !(o && o.ascending === false)]; return api; },
       upsert(row) { st.op = 'upsert'; st.row = row; return api; }, update(row) { st.op = 'update'; st.row = row; return api; }, insert(row) { st.op = 'insert'; st.row = row; return api; }, delete() { st.op = 'delete'; return api; },
       maybeSingle() { st.single = true; return api; },
       then(res, rej) { try { res(run()); } catch (e) { rej(e); } } };
     function run() { const T = BE.tables[t];
-      if (st.op === 'select') { const rows = T.filter(r => rls(t, r) && st.f.every(f => f(r))).slice(0, st.lim).map(r => JSON.parse(JSON.stringify(r))); return { data: st.single ? rows[0] || null : rows, error: null }; }
+      if (st.op === 'select') { const rows = T.filter(r => rls(t, r) && st.f.every(f => f(r))).sort((a, z) => st.ord ? (String(a[st.ord[0]]) < String(z[st.ord[0]]) ? -1 : String(a[st.ord[0]]) > String(z[st.ord[0]]) ? 1 : 0) * (st.ord[1] ? 1 : -1) : 0).slice(0, st.lim).map(r => JSON.parse(JSON.stringify(r))); return { data: st.single ? rows[0] || null : rows, error: null }; }
       if (BE.offline && st.op !== 'select') return { data: null, error: { message: 'TypeError: Failed to fetch' } };
       if (st.op === 'upsert' || st.op === 'insert') { const row = Object.assign({}, st.row); if (t === 'items' || t === 'feedback' || t === 'client_errors') row.user_id = row.user_id || tok().id;
         if (!rls(t, row)) return { data: null, error: { message: 'new row violates row-level security policy' } };

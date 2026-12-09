@@ -22,6 +22,8 @@ const results = [
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors.length : 'guardar al instante, preguntas, búsqueda, personalizar y avisos bien' }; }),
   run('tuplata.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors.length : 'tu plata: ingresos suman, gastos restan, saldo por cuenta' }; }),
+  run('ideas.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
+    return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors.length : 'mis ideas: barra de pasos, detalle, aviso en el inicio y enlace' }; }),
   run('racha.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => !['errors', 'secuencia'].includes(k) && d[k] !== true);
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors.length : 'racha: encender, día 7, protector, medallas, rota y congelada bien' }; }),
   run('scriptable.mjs', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);

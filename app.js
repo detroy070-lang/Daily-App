@@ -157,7 +157,7 @@ async function init() {
 async function maybeOwner() { try { if (USER && await USER.isOwner() && !S.app.sheet.id) { S.app.sheet.id = OWNER_SHEET; S.app.sheet.on = true; saveApp(); render(); } } catch (e) {} }
 async function resolveNames() { if (!USER || !USER.profiles) return; const ids = [...new Set(S.shared.map(x => x.by).filter(Boolean))].filter(i => !(i in S.names)); if (!ids.length) return;
   try { const ps = await USER.profiles(ids); for (const i of ids) S.names[i] = (ps[i] && ps[i].name) || ''; render(); } catch (e) {} }
-function ready() { if (S.loaded) return; S.loaded = true; if (/[?&]instalar=1/.test(location.search)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} setTimeout(() => { if (!installed()) installSheet(); }, 900); } setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(goAnotar, 400); setTimeout(rachaRun, 1300); setTimeout(() => { const pc = lsGet('da-pareja'); if (pc && S.mode === 'db') parejaInvite(pc); }, 1100); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o toca 🎙 para hablar'; applyTheme();
+function ready() { if (S.loaded) return; S.loaded = true; if (/[?&]instalar=1/.test(location.search)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} setTimeout(() => { if (!installed()) installSheet(); }, 900); } setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(goAnotar, 400); setTimeout(() => cargarIdeas().then(() => { if (ideasNuevas().length && !$('#shade').classList.contains('open')) render(); }), 1600); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cargarIdeas(true).then(() => { if (ideasNuevas().length && !$('#shade').classList.contains('open')) render(); }); }); setTimeout(rachaRun, 1300); setTimeout(() => { const pc = lsGet('da-pareja'); if (pc && S.mode === 'db') parejaInvite(pc); }, 1100); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o toca 🎙 para hablar'; applyTheme();
   if (!S.app.spaces) { const used = S.movs.length + S.app.tasks.length; if (used) { S.app.spaces = ['plata', 'agenda', 'movimiento', 'nosotros'].map(t => ({ id: t, tpl: t, on: true })); saveApp(); } }
   render(); if (!S.app.spaces) onboardSheet(); }
 
@@ -375,6 +375,7 @@ function firstRows() { let h = ''; const rows = [];
   if (!installed() && lsGet('da-inst-no') !== '1') h += '<button class="hoy g" data-a="installSheet" style="margin-top:10px"><span class="mini cielo">' + ic('phone') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Tenla como app</span><span style="display:block;font-weight:600">' + (/Android/.test(navigator.userAgent) ? 'Descarga la app para Android' : 'Instala Daily App en tu pantalla de inicio') + '</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></button>';
   if (h) rows.push(h);
   const row = (a, c, icn, sub, t) => '<button class="hoy g" data-a="' + a + '" style="margin-top:10px"><span class="mini ' + c + '">' + ic(icn) + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">' + sub + '</span><span style="display:block;font-weight:600">' + t + '</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></button>';
+  const nv = ideasNuevas(); if (nv.length) rows.unshift(row('ideasSheet', 'menta', 'spark', nv[0].estado === 'publicada' ? '🚀 Tu idea ya está en la app' : 'Sobre tu idea', esc(ideaTit(nv[0]))));
   const C = S.mode === 'db' ? coupleNow() : null;
   if (C && !C.partner_id && lsGet('da-par-no') !== '1') rows.push(row('parejaSheet', 'lila', 'nos', 'Nosotros', 'Conecta a tu pareja'));
   if (!(+S.app.ingresoMensual) && S.movs.length >= 3 && lsGet('da-ing-no') !== '1') rows.push(row('ingresoSheet', 'menta', 'plata', 'Plata', '¿Cuánto te entra al mes? Te digo cuánto puedes gastar'));
@@ -565,7 +566,41 @@ function pairSheet() { const C = coupleNow(); const pn = esc(C.partner_name || '
   '<p class="sub" style="margin:10px 0 0">Plata, Agenda y Movimiento son siempre solo tuyos.</p></div>' +
   '<div class="g card stack" style="margin-top:12px"><button class="btn tx" style="color:var(--coral-t)" data-a="leaveAsk">Dejar de compartir con ' + pn + '</button><div id="leaveBox"></div></div>'); }
 function feedbackSheet() {
-  openSheet(sheetHead('Tu opinión', 'La lee Daniel para mejorar la app') + '<form data-form="feedback" class="stack" style="margin-top:14px"><label class="f">¿Qué te gustó, qué te molestó o qué le falta?<textarea name="t" required maxlength="2000" style="min-height:140px" placeholder="Ej.: me gustaría poder…"></textarea></label><p class="sub" id="fbMsg" role="alert" style="margin:0"></p><button class="btn pri">Enviar</button></form>'); }
+  openSheet(sheetHead('Tu opinión', 'La lee Daniel para mejorar la app') + '<form data-form="feedback" class="stack" style="margin-top:14px"><label class="f">¿Qué te gustó, qué te molestó o qué le falta?<textarea name="t" required maxlength="2000" style="min-height:140px" placeholder="Ej.: me gustaría poder…"></textarea></label><p class="sub" id="fbMsg" role="alert" style="margin:0"></p><button class="btn pri">Enviar</button></form><button class="btn tx" style="width:100%;margin-top:8px" data-a="ideasSheet">Ver mis ideas y cómo van</button>'); }
+/* ===== Mis ideas: la barra de progreso de cada opinión ===== */
+const IDEA_PASOS = [['recibida', 'Recibida'], ['entendida', 'Entendida'], ['haciendo', 'Haciendo'], ['probando', 'Probando'], ['publicada', 'Lista']];
+const IDEA_TXT = { recibida: 'Recibida · la leemos pronto', entendida: 'Entendida · ya sabemos qué hacer', haciendo: 'Haciéndola', probando: 'Probándola', publicada: 'Ya está en tu app', no: 'No por ahora' };
+let IDEAS_AT = 0;
+async function cargarIdeas(force) { if (S.mode !== 'db' || !window.SD_CLOUD || !window.SD_CLOUD.misIdeas) return S.ideas || [];
+  if (!force && S.ideas && Date.now() - IDEAS_AT < 60000) return S.ideas;
+  try { S.ideas = await window.SD_CLOUD.misIdeas(); IDEAS_AT = Date.now(); } catch (e) { if (!S.ideas) S.ideas = []; } return S.ideas || []; }
+const ideaTit = x => x.titulo || (String(x.texto || '').length > 70 ? String(x.texto).slice(0, 68).trim() + '…' : String(x.texto || 'Tu idea'));
+function haceTxt(ms) { const m = Math.round((Date.now() - ms) / 60000); if (m < 1) return 'ahora'; if (m < 60) return 'hace ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'hace ' + h + (h === 1 ? ' hora' : ' horas'); const d = Math.round(h / 24); return d === 1 ? 'ayer' : 'hace ' + d + ' días'; }
+const ideaCuando = x => { const t = (x.pasos && x.pasos[x.estado]) || x.created_at; const d = new Date(t); return isNaN(d) ? '' : haceTxt(d.getTime()); };
+const horaIdea = t => { const d = new Date(t); if (isNaN(d)) return ''; const y = L.ymd(d); return (y === L.ymd(today()) ? 'Hoy' : L.shortDate(y)) + ' · ' + d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }); };
+function ideaPasos(x) { const k = x.estado === 'no' ? -1 : IDEA_PASOS.findIndex(p => p[0] === x.estado); const fin = x.estado === 'publicada';
+  let h = '<span class="ipasos' + (x.estado === 'no' ? ' no' : '') + '" role="img" aria-label="' + esc(IDEA_TXT[x.estado] || '') + '">';
+  IDEA_PASOS.forEach((p, i) => { const st = i < k || (fin && i === k) ? 'ok' : i === k ? 'now' : '';
+    if (i) h += '<i class="il' + (i <= k ? ' ok' : '') + '"></i>'; h += '<b class="ip ' + st + '">' + (st === 'ok' ? ic('check') : '') + '</b>'; });
+  return h + '</span><span class="iplab">' + IDEA_PASOS.map((p, i) => '<span' + (i === k ? ' class="on"' : '') + '>' + p[1] + '</span>').join('') + '</span>'; }
+const ideasNuevas = () => (S.ideas || []).filter(x => (x.estado === 'publicada' || x.estado === 'no') && !(lsGet('da-ideas-vistas') || '').split(',').includes(String(x.id)));
+function ideasVistas() { const v = new Set((lsGet('da-ideas-vistas') || '').split(',').filter(Boolean)); for (const x of S.ideas || []) if (x.estado === 'publicada' || x.estado === 'no') v.add(String(x.id)); lsSet('da-ideas-vistas', [...v].slice(-80).join(',')); }
+function ideasHtml() { const L0 = S.ideas;
+  if (!L0) return '<p class="sub" style="margin:16px 2px">Cargando tus ideas…</p>';
+  if (!L0.length) return '<div class="g card" style="text-align:center"><b>Aún no has enviado ideas</b><p class="sub" style="margin:6px 0 0">Cuéntanos qué mejorar y aquí verás cómo avanza, paso a paso, hasta que esté en tu app.</p></div>';
+  return L0.map(x => '<button class="g card idea' + (x.estado === 'publicada' ? ' lista' : '') + '" data-a="ideaSheet" data-v="' + esc(String(x.id)) + '"><span class="itop"><b>' + esc(ideaTit(x)) + '</b><span class="sub">' + esc(IDEA_TXT[x.estado] || '') + ' · ' + esc(ideaCuando(x)) + '</span></span>' + ideaPasos(x) + '</button>').join(''); }
+function ideasSheet() {
+  openSheet('<div data-ideas>' + sheetHead('Mis ideas', 'Lo que pediste y cómo va') + '<div id="ideasL" class="stack" style="margin-top:12px">' + ideasHtml() + '</div><button class="btn pri" style="width:100%;margin-top:14px" data-a="feedbackSheet">' + ic('plus') + 'Enviar otra idea</button></div>');
+  cargarIdeas(true).then(() => { const el = $('#ideasL'); if (el) { el.innerHTML = ideasHtml(); ideasVistas(); render(); } }); }
+function ideaSheet(id, v) { const x = (S.ideas || []).find(z => String(z.id) === String(v || id)); if (!x) return ideasSheet();
+  const lin = IDEA_PASOS.map(p => p[0]).concat(['no']).filter(k => x.pasos && x.pasos[k]).map(k => '<li><b>' + esc(k === 'no' ? 'No por ahora' : IDEA_PASOS.find(p => p[0] === k)[1]) + '</b><span class="sub">' + esc(horaIdea(x.pasos[k])) + '</span></li>').join('');
+  let dur = ''; if (x.estado === 'publicada' && x.pasos && x.pasos.recibida && x.pasos.publicada) { const m = Math.max(1, Math.round((new Date(x.pasos.publicada) - new Date(x.pasos.recibida)) / 60000)); dur = m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' días'; }
+  openSheet('<div data-ideas>' + sheetHead(ideaTit(x), IDEA_TXT[x.estado] || '') + '<div class="g card' + (x.estado === 'publicada' ? ' menta tint' : '') + '" style="margin-top:12px">' + ideaPasos(x) +
+    (x.estado === 'publicada' ? '<p style="margin:12px 0 0;font-weight:700">🚀 Ya está en tu app' + (dur ? ' · lista en ' + esc(dur) : '') + '</p>' : x.estado === 'no' ? '' : '<p class="sub" style="margin:12px 0 0">Te avisamos al celular cuando esté lista.</p>') + '</div>' +
+    (x.nota ? '<div class="g card" style="margin-top:10px"><div class="lbl">' + (x.estado === 'no' ? 'Por qué no por ahora' : 'Qué cambió') + '</div><p style="margin:6px 0 0">' + esc(x.nota) + '</p></div>' : '') +
+    '<div class="g card" style="margin-top:10px"><div class="lbl">Lo que escribiste</div><p style="margin:6px 0 0;white-space:pre-wrap">«' + esc(x.texto || '') + '»</p></div>' +
+    (lin ? '<ol class="itime">' + lin + '</ol>' : '') + (x.publicada_en ? '<p class="sub" style="margin:8px 2px 0">Versión ' + esc(x.publicada_en) + '</p>' : '') +
+    '<button class="btn gl" style="width:100%;margin-top:14px" data-a="ideasSheet">' + ic('back') + 'Mis ideas</button></div>'); }
 function vNos() {
   const sal = saldoTxt(); const who = id => id === (S.uid || 'yo') ? 'Tú' : (S.names[id] || 'Tu pareja');
   const plans = S.shared.filter(x => x.kind === 'plan').sort((a, z) => (a.hecho - z.hecho) || (a.fecha || '9').localeCompare(z.fecha || '9'));
@@ -651,7 +686,8 @@ function render() {
 }
 addEventListener('hashchange', () => { if (goAnotar()) return; if ($('#shade').classList.contains('open')) closeSheet(); render(); });
 // #anotar (desde el aviso de la noche o un atajo): deja la barra lista para dictar.
-function goAnotar() { if (location.hash !== '#anotar') return false; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if ($('#shade').classList.contains('open')) closeSheet(); render();
+function goIdeas() { if (location.hash !== '#ideas') return false; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} render(); setTimeout(ideasSheet, 60); return true; }
+function goAnotar() { if (goIdeas()) return true; if (location.hash !== '#anotar') return false; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if ($('#shade').classList.contains('open')) closeSheet(); render();
   setTimeout(() => { const i = $('#capIn'); if (i && !i.disabled) i.focus(); const m = $('#micBtn'); if (m && !m.hidden) { m.classList.add('pulse'); setTimeout(() => m.classList.remove('pulse'), 4200); } }, 350); return true; }
 
 /* ================= Sheets ================= */
@@ -755,7 +791,7 @@ function settingsSheet() {
   '<details class="g card" style="margin-top:12px"><summary><strong>Metas de movimiento</strong></summary><div class="fr" style="margin-top:10px"><label class="f">Agua (vasos)<input data-f="setNum" data-k="aguaMeta" inputmode="numeric" value="' + esc(a.aguaMeta) + '"></label><label class="f">Pasos<input data-f="setNum" data-k="pasosMeta" inputmode="numeric" value="' + esc(a.pasosMeta) + '"></label></div></details>' +
   '<h2>Mensaje de la mañana</h2><div class="g card"><label class="chk"><input type="checkbox" data-f="msgOn"' + (a.msg.on ? ' checked' : '') + '>Mostrar la palabra del día en el inicio</label><p class="sub" style="margin:4px 0 0">Reina-Valera 1909, de dominio público.</p></div>' +
   (window.SD_CLOUD && S.mode === 'db' ? accountSection() : '<h2>Google Sheets</h2><div class="g card stack"><label class="chk"><input type="checkbox" data-f="sheetOn"' + (a.sheet.on ? ' checked' : '') + '>Copiar cada movimiento nuevo a mi hoja</label><label class="f">ID o enlace de la hoja<input data-f="sheetId" value="' + esc(a.sheet.id) + '" placeholder="Pega el enlace de la hoja"></label><p class="sub" style="margin:0">La hoja necesita una pestaña llamada Movimientos.' + (MCP ? '' : ' La conexión con la hoja aún no está activada en esta versión.') + '</p></div>') +
-  (S.mode === 'db' ? '<h2>Tu opinión</h2><div class="g card"><p style="margin:0 0 10px;font-size:14px">Cuéntanos qué mejorar. Cada comentario se revisa.</p><button class="btn gl" data-a="feedbackSheet">Enviar un comentario</button></div>' : '') +
+  (S.mode === 'db' ? '<h2>Tu opinión</h2><div class="g card"><p style="margin:0 0 10px;font-size:14px">Cuéntanos qué mejorar. Cada comentario se revisa.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gl" data-a="feedbackSheet">Enviar un comentario</button><button class="btn gl" data-a="ideasSheet">Mis ideas</button></div></div>' : '') +
   '<h2>Avisos y app</h2><div class="g card stack"><p style="margin:0;font-size:14px">Activa los avisos de recordatorios en este celular e instala Daily App como ícono.</p><button class="btn gl" data-a="notifSheet">Notificaciones</button>' + (S.mode === 'db' ? '<button class="btn gl" data-a="siriSheet">Siri, widgets y calendario</button>' : '') + '<button class="btn gl" data-a="homeSheet">Personalizar inicio</button><button class="btn gl" data-a="goHash" data-v="recordatorios">Recordatorios</button><button class="btn gl" data-a="installSheet">Instalar en este celular</button><button class="btn gl" data-a="vHelp">Cómo usar el micrófono</button><button class="btn gl" data-a="goHash" data-v="ayuda">Cómo usar Daily App</button></div>' +
   '<h2>Tus datos</h2><div class="g card stack"><button class="btn gl" data-a="goDatos">Abrir Mis datos</button><button class="btn gl" data-a="review">Revisión semanal</button><button class="btn gl" data-a="signOut">Cerrar sesión</button><button class="btn tx" style="color:var(--coral-t)" data-a="wipeAsk">Borrar todos mis datos</button><div id="wipeBox"></div></div>' +
   '<button class="btn pri" style="width:100%;margin-top:18px" data-a="closeSheet">Listo</button><p class="sub" style="text-align:center;margin:12px 0 0">Versión ' + esc(window.APP_VERSION || '') + '</p>');
@@ -1169,7 +1205,7 @@ async function doImport() { const x = S.imp; if (!x) return; closeSheet(); toast
 
 const A = {
   openSettings: settingsSheet, closeSheet, openSug: sugSheet, review: reviewSheet, openMsg: msgSheet, onboard: () => { S.need = null; onboardSheet(); }, addSpaceSheet,
-  pairSheet, feedbackSheet, passSheet, saldoSheet,
+  pairSheet, feedbackSheet, passSheet, saldoSheet, ideasSheet, ideaSheet,
   payNow: (id, v) => payNow(v, id),
   remIn: (id, v, b) => { const x = S.pend[+b.dataset.i]; if (!x) return; x.at = Date.now() + (+v) * 60000; x.atLocal = ''; x.auto = false; confirmSheet(); },
   remQuick: (id, v) => { const i = $('#remTxt'); const t = i ? i.value.trim() : ''; if (!t) { toast('Escribe primero qué te recuerdo.'); i && i.focus(); return; } remSaved(addRem(t, Date.now() + (+v) * 60000)); },
@@ -1349,7 +1385,7 @@ const FORMS = {
     const pl = L.plata(S.app, S.movs); toast('Tu plata: ' + L.money(pl ? pl.total : n), 'Deshacer', () => { setApp(a => { a.saldo = prev; }); render(); }); },
   ingreso: fd => { const n = parseIngreso(String(fd.get('v') || '')); if (!(n >= 1000)) { toast('Escribe un valor, por ejemplo 2 millones'); return; } setApp(a => { a.ingresoMensual = n; }); closeSheet(); toast('Listo: te entran ' + L.money(n) + ' al mes'); render(); },
   joinCode: async fd => { const m = $('#joinMsg'); if (m) m.textContent = 'Uniendo…'; try { await window.SD_CLOUD.join(fd.get('code')); } catch (e) { if (m) m.textContent = e.message; } },
-  feedback: async fd => { const m = $('#fbMsg'); if (m) m.textContent = 'Enviando…'; try { await window.SD_CLOUD.feedback(fd.get('t'), { vista: route() || 'inicio', espacios: spaces().map(x => x.tpl), ua: navigator.userAgent.slice(0, 120) }); closeSheet(); toast('¡Gracias! Comentario enviado'); logEv('Enviaste un comentario'); } catch (e) { if (m) m.textContent = e.message; } },
+  feedback: async fd => { const m = $('#fbMsg'); if (m) m.textContent = 'Enviando…'; try { await window.SD_CLOUD.feedback(fd.get('t'), { vista: route() || 'inicio', espacios: spaces().map(x => x.tpl), ua: navigator.userAgent.slice(0, 120) }); logEv('Enviaste un comentario'); S.ideas = null; ideasSheet(); toast('¡Gracias! Mira aquí cómo avanza tu idea'); } catch (e) { if (m) m.textContent = e.message; } },
   recNote: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'note', { t: String(fd.get('t')).trim().slice(0, 1000), d: T() }); logEv('Nota guardada'); render(); }
 };
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } FORMS[f.dataset.form](new FormData(f), f); });

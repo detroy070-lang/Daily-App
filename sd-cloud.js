@@ -179,6 +179,7 @@
     async changePassword(p) { const r = await SB.auth.updateUser({ password: p }); if (r.error) throw new Error(/should be different/i.test(r.error.message) ? 'Usa una contraseña distinta a la actual.' : /at least|weak/i.test(r.error.message) ? 'Debe tener al menos 8 caracteres.' : 'No se pudo cambiar. Intenta de nuevo.'); },
     async join(code) { const r = await SB.rpc('join_couple', { p_code: String(code || '') }); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
     async leave() { const r = await SB.rpc('leave_couple'); if (r.error) throw new Error(rpcErr(r.error)); couple = r.data; location.reload(); },
+    async misIdeas() { const r = await SB.from('feedback').select('id,texto,titulo,estado,nota,publicada_en,pasos,created_at').order('created_at', { ascending: false }).limit(30); if (r.error) throw new Error(rpcErr(r.error)); return r.data || []; },
     async feedback(texto, ctx) { const r = await SB.from('feedback').insert({ user_id: session.user.id, texto: String(texto).slice(0, 2000), ctx: ctx || null, version: window.APP_VERSION || '' }); if (r.error) throw new Error(rpcErr(r.error)); },
     vapid: () => CFG.vapidPublic || '',
     async savePush(sub) { const j = sub && sub.toJSON ? sub.toJSON() : sub; if (!j || !j.endpoint || !j.keys) throw new Error('sub'); const r = await SB.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 200) }); if (r.error) throw new Error(rpcErr(r.error)); return true; },
