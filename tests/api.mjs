@@ -24,7 +24,7 @@ setRpc(async (fn, a) => {
   if (fn === 'api_write') { const w = who(a.p_key); if (!w) return { error: 'key' }; if (w.scope !== 'all') return { error: 'scope' };
     for (const r of a.p_rows) { if (!['movs', 'rem'].includes(r.col)) return { error: 'row' }; items.set(r.col + '/' + r.id, r.data); }
     if (couple) for (const s of a.p_shared) shared.set(s.id, { ...s.data, by: w.user_id });
-    const doc = it('doc', 'app'); for (const op of a.p_ops) { if (op.push) doc[op.push] = (doc[op.push] || []).concat([op.item]); else if (op.abono) { const d = (doc.deudas || []).find(z => z.id === op.abono); if (d) d.abonos = (d.abonos || []).concat([op.item]); } else if (op.racha) doc.racha = op.racha; else doc.habits = { ...(doc.habits || {}), [op.habit]: { ...((doc.habits || {})[op.habit] || {}), ...op.val } }; }
+    const doc = it('doc', 'app'); for (const op of a.p_ops) { if (op.push) doc[op.push] = (doc[op.push] || []).concat([op.item]); else if (op.abono) { const d = (doc.deudas || []).find(z => z.id === op.abono); if (d) d.abonos = (d.abonos || []).concat([op.item]); } else if (op.racha) doc.racha = op.racha; else if (op.saldo) doc.saldo = op.saldo; else doc.habits = { ...(doc.habits || {}), [op.habit]: { ...((doc.habits || {})[op.habit] || {}), ...op.val } }; }
     const lg = it('doc', 'log') || { items: [] }; lg.items = a.p_log.concat(lg.items); items.set('doc/log', lg); return { ok: true }; }
   throw new Error('rpc ' + fn);
 });
@@ -88,6 +88,15 @@ try {
     const intr = JSON.parse((await call('interno', { method: 'POST', headers: { 'x-cron': SECRET }, body: { user: U, tz: 'America/Bogota' } })).text);
     chk('rachaRotaInterno', intr.racha && intr.racha.estado === 'rota' && /Se rompió tu racha de 1 días|💔/.test(intr.manana.body)); }
   { const wj = JSON.parse((await call('widget', { query: { k: CAL } })).text); chk('widget', wj.ok && wj.racha && typeof wj.racha.count === 'number' && wj.hoy && 'libre' in wj.hoy); }
+  // Tu plata: ingresos suman, «tengo…» fija lo que tienes, los gastos restan
+  { const i1 = await say('ingresé 100 mil'); chk('ingreseEsIngreso', /Ingreso/.test(i1.text) && [...items].some(([k, v]) => k.startsWith('movs/') && v.tipo === 'Ingreso' && v.valor === 100000));
+    const s1 = await say('tengo 500 mil'); chk('saldoSeGuarda', /Tu plata: \$\s?500\.000/.test(s1.text) && it('doc', 'app').saldo && it('doc', 'app').saldo.base === 500000);
+    const s2 = await say('gasté 20 mil en almuerzo'); chk('saldoBajaConGasto', /Te quedan \$\s?480\.000/.test(s2.text));
+    const s3 = await say('me pagaron 50 mil'); chk('saldoSubeConIngreso', /Te quedan \$\s?530\.000/.test(s3.text));
+    const s4 = await say('tengo 200 mil en nequi'); chk('saldoCuenta', /en total \$\s?730\.000/.test(s4.text));
+    const s5 = await say('tengo 300 mil en nequi'); chk('saldoCuentaCambia', it('doc', 'app').saldo.base === 830000);
+    const q = await call('preguntar', { query: { k: KEY, q: '¿cuánta plata tengo?' } }); chk('preguntaPlata', /Tienes \$\s?830\.000/.test(q.text));
+    const h = await call('hoy', { query: { k: KEY } }); chk('plataEnResumen', /Tienes \$\s?830\.000/.test(h.text)); }
   chk('actividad', (it('doc', 'log').items || []).some((x) => /\(Siri\)/.test(x.tx)));
 } catch (e) { out.errors.push(String(e && e.stack || e).slice(0, 300)); }
 console.log(JSON.stringify(out));

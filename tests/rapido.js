@@ -11,7 +11,7 @@ const { open, BE, sleep } = require('./harness.js');
   // 1. Gasto claro → se guarda sin preguntar y muestra el detalle
   await A.say('gasté 10K en almuerzo'); await sleep(80);
   out.sinPreguntar = !$('#shade').classList.contains('open') && movs().some(m => m.valor === 10000);
-  out.detalle = !pop().hidden && /Gasto · \$\s?10\.000/.test(pop().textContent) && /Comida · hoy/.test(pop().textContent);
+  out.detalle = !pop().hidden && /Gasto · −\$\s?10\.000/.test(pop().textContent) && /Comida · hoy/.test(pop().textContent);
   // Deshacer desde la ventana
   A.click($('#savedPop [data-a=savedUndo]')); await sleep(80);
   out.deshacer = !movs().some(m => m.valor === 10000) && pop().hidden;

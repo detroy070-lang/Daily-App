@@ -131,10 +131,14 @@ const L = (() => {
     tarea: /\b(recuerdame|recordarme|recordar|recordatorio|tengo que|debo|pendiente|agendame|agendar|agenda|cita|reunion|me levanto|levantarme|despertarme|alarma|no olvidar|no olvides|vence|vencimiento|renovar)\b/,
     plan: /\b(plan|salida|salir|cine|cena|cita|paseo|viaje|almuerzo|almorzar|desayuno|desayunar|comer|bailar|concierto|playa|pelicula|caminata)\b[\s\S]*\b(con ella|con el(?=\s+(?:el|este|esta|hoy|manana|pasado|a las|en la|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\s*$)|con mi novia|con mi novio|con mi amor|juntos|los dos|nosotros)|\b(con ella|con el(?=\s+(?:el|este|esta|hoy|manana|pasado|a las|en la|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\s*$)|con mi novia|con mi novio|con mi amor)[\s\S]*\b(plan|salida|salir|cine|cena|cita|paseo|viaje|almuerzo|almorzar|desayuno|desayunar|comer|bailar|concierto|playa|pelicula|caminata)\b/,
     ahorro: /\b(ahorre|ahorrar|ahorro|separe|guarde|aparte|meti al ahorro)\b/,
-    ingreso: /\b(me (?:llego|llegaron|pagaron|pago|consigno|consignaron|transfirio|transfirieron|entro|entraron|giraron|devolvio|devolvieron|abono|abonaron)|recibi|gane|cobre|ingreso|quincena|sueldo|salario|prima|vendi)\b/,
+    ingreso: /\b((?:me|nos) (?:llego|llegaron|pagaron|pago|consigno|consignaron|transfirio|transfirieron|entro|entraron|giraron|giro|devolvio|devolvieron|abono|abonaron|dieron|dio|regalaron|regalo|cayo|cayeron|depositaron|deposito|ingreso|ingresaron|mandaron|mando|enviaron|envio)|recibi|recibimos|gane|ganamos|me gane|cobre|cobramos|ingreso|ingrese|ingresar|ingresa|ingresaron|ingresamos|ingresos|entro|entraron|deposite|consigne|quincena|sueldo|salario|prima|vendi|vendimos)\b/,
     gasto: /\b(gaste|gastamos|gasto|pague|pagamos|compre|compramos|me costo|costo|valio|di|abone|le abone|abonamos)\b/
   };
-  const VERBS = /\b(me (?:llego|llegaron|pagaron|pago|consigno|consignaron|transfirio|transfirieron|entro|entraron|giraron|devolvio|devolvieron|abono|abonaron|gaste|costo)|le abone|abone|abonamos|gaste|gastamos|gasto|pague|pagamos|compre|compramos|costo|valio|recibi|gane|cobre|ahorre|separe|guarde|aparte|meti al ahorro|ahorro de|ahorro|acabo de|acabe de|di)\b/g;
+  const VERBS = /\b((?:me|nos) (?:llego|llegaron|pagaron|pago|consigno|consignaron|transfirio|transfirieron|entro|entraron|giraron|giro|devolvio|devolvieron|abono|abonaron|gaste|costo|dieron|dio|regalaron|regalo|cayo|cayeron|depositaron|deposito|ingreso|ingresaron|mandaron|mando|enviaron|envio)|ingrese|ingresar|ingresa|ingresaron|ingresamos|entraron|entro|deposite|consigne|recibimos|ganamos|cobramos|vendimos|le abone|abone|abonamos|gaste|gastamos|gasto|pague|pagamos|compre|compramos|costo|valio|recibi|gane|cobre|ahorre|separe|guarde|aparte|meti al ahorro|ahorro de|ahorro|acabo de|acabe de|di)\b/g;
+  const RX_SALDO = /^(?:(?:yo|ya|ahorita|ahora|hoy|actualmente|en total|ojo)\s+)*(?:tengo|tenemos|me quedan?|nos quedan?|cuento con|contamos con|hay)\b|\bsaldo\b|\bmis ahorros (?:son|suman|estan en|van en)\b|\btengo (?:ahorrad[oa]s?|en (?:la cuenta|el banco|nequi|daviplata|bancolombia|efectivo|ahorros))\b/;
+  const RX_NOSALDO = /\b(tengo que|tenemos que|hay que|tengo una? (?:deuda|cuota|pago|factura|cita)|deuda|debo|debemos|pagar|cuesta|vale|costo|precio|semana|dias|anos|meses|horas)\b/;
+  const CUENTAS = [[/\bnequi\b/, 'Nequi'], [/\bdaviplata\b/, 'Daviplata'], [/\bbancolombia\b/, 'Bancolombia'], [/\bdavivienda\b/, 'Davivienda'], [/\bbbva\b/, 'BBVA'], [/\bbanco de bogota\b/, 'Banco de Bogotá'], [/\b(?:nu|nubank)\b/, 'Nu'], [/\blulo\b/, 'Lulo'],
+    [/\b(?:efectivo|en la mano|en la billetera|cash|en fisico)\b/, 'Efectivo'], [/\bahorr/, 'Ahorros'], [/\b(?:banco|cuenta)\b/, 'Banco']];
   const LEAD_MOV = 'en|de|del|por|para|el|la|los|las|un|una|unos|unas|mi|mis|y|a|al|que|como|lo|le';
 
   function parseOne(raw, today) {
@@ -150,12 +154,12 @@ const L = (() => {
       return { kind: 'plan', texto: texto || 'Plan juntos', fecha: dt ? ymd(dt.d) : '', hora: tm ? tm.h : '' };
     }
     const am0 = amountOf(n);
-    const RXD_YO = /\b(le debo|les debo|debo|me presto|me prestaron|quede debiendo|le quede debiendo|estoy debiendo|le estoy debiendo)\b/;
-    const RXD_EL = /\b(me debe|me deben|le preste|les preste|le fie|le preste plata)\b/;
+    const RXD_YO = /\b(le debo|les debo|debo|me presto|me prestaron|quede debiendo|le quede debiendo|estoy debiendo|le estoy debiendo|tengo una deuda(?: de| con)?|una deuda(?: de| con)?)\b/;
+    const RXD_EL = /\b(me debe|me deben|le preste|les preste|le fie|le preste plata|preste|prestamos|le prestamos)\b/;
     if (am0 && !/\bpagar/.test(n) && (RXD_EL.test(n) || RXD_YO.test(n))) {
       const dir = RXD_EL.test(n) ? 'meDeben' : 'debo';
       const first = P(raw.split(/[,;]|\s+(?:y\s+)?(?:se lo|se la|le pago|me paga|lo pago|para el|hasta el|antes del?)\s/)[0]);
-      let quien = clean(first, [am0.rx, RXD_YO, RXD_EL, dt && dt.rx, tm && tm.rx, /\b(?:hoy|ayer|plata|dinero|prestad[oa]s?)\b/], 'a|al|a la|le|les|de|del|el|la|los|las|mi|me|que|y|un|una|unos|en');
+      let quien = clean(first, [am0.rx, RXD_YO, RXD_EL, dt && dt.rx, tm && tm.rx, /\b(?:hoy|ayer|plata|dinero|prestad[oa]s?)\b/], 'a|al|a la|le|les|de|del|el|la|los|las|mi|me|que|y|un|una|unos|en|con');
       const qc = n.match(/\bcuotas? de\s+(.+)$/); const cu = qc ? amountOf(qc[1]) : null;
       if (cu) quien = cap1(tidy(cut(P(quien.toLowerCase()), /\bcuotas? de\b.*$/), 'a|al|de|del|el|la|y|en'));
       return { kind: 'deuda', dir, quien: quien.slice(0, 40), valor: am0.v, fecha: dt && !/\b(ayer|antier)\b/.test(n) ? ymd(dt.d) : '', cuota: cu && cu.v !== am0.v ? cu.v : '' };
@@ -166,6 +170,11 @@ const L = (() => {
       let nombre = clean(p0, [am0 && am0.rx, /\b(?:recuerdame|recordarme|recordar|recordatorio(?:\s+de)?|tengo que|debo|hay que|toca|no olvidar|no olvides|agendar|agenda)\b/, /\bpagar(?:le|les)?\b/, dt && dt.rx, tm && tm.rx, /\b(?:cada mes|mensual(?:mente)?|todos los meses)\b/, /\bde la (?:manana|tarde|noche)\b/, /\b(?:hoy|manana|pasado manana)\b/], 'a|al|el|la|los|las|de|del|mi|mis|y|un|una|que');
       let cat = 'Otros'; for (const k in CATS) if (CATS[k].test(n)) { cat = k; break; }
       return { kind: 'pago', nombre: (nombre || 'Pago').slice(0, 50), valor: am0 ? am0.v : '', fecha: dt ? ymd(dt.d) : '', hora: tm ? tm.h : '', repetir, cat };
+    }
+    // Saldo: «tengo 300 mil», «mi saldo es 400 mil», «tengo 1 millón en Nequi» → cuánta plata tienes (no es gasto ni ingreso).
+    if (am0 && RX_SALDO.test(n) && !RX_NOSALDO.test(n) && !RX.gasto.test(n) && !RX.ingreso.test(n)) {
+      let cuenta = ''; for (const [r, v] of CUENTAS) if (r.test(n)) { cuenta = v; break; }
+      return { kind: 'saldo', valor: am0.v, cuenta };
     }
     const rel = relOf(n);
     if ((RX_REM.test(n) && (rel || tm || dt || /\b(ahorita|ahoritica|ya mismo|ahora|ahorita mismo|en un rato)\b/.test(n))) || (rel && !/\b(entrene|camine|corri|trote|gaste|pague|compre|estudie|lei|dormi)\b/.test(n) && !amountOf(n))) {
@@ -211,7 +220,7 @@ const L = (() => {
     if (ACT.test(n) || tm || (dt && !/\b(ayer|antier|anteayer)\b/.test(n) && !/^\s*(hoy)\b/.test(n))) return taskOf();
     return { kind: 'unknown', texto: cap1(raw.trim()), fecha };
   }
-  const SPLIT = /\.(?=\s|$)|[;\n]+|\s+y\s+(?=(?:manana|hoy|ayer|recuerdame|avisame|recordarme|gaste|pague|compre|me llego|me llegaron|recibi|tome|camine|entrene|ahorre|separe|tengo que|debo)\b)|,\s*(?=(?:manana|hoy|ayer|recuerdame|avisame|recordarme|gaste|pague|compre|me llego|recibi|tome|camine|entrene|ahorre|separe|tengo que)\b)/g;
+  const SPLIT = /\.(?=\s|$)|[;\n]+|\s+y\s+(?=(?:manana|hoy|ayer|recuerdame|avisame|recordarme|gaste|pague|compre|me llego|me llegaron|recibi|tome|camine|entrene|ahorre|separe|tengo|debo|me quedan?|me pagaron|me dieron|me entraron|ingrese|cobre|gane|le preste|preste|le debo|me deben?|mi saldo)\b)|,\s*(?=(?:manana|hoy|ayer|recuerdame|avisame|recordarme|gaste|pague|compre|me llego|recibi|tome|camine|entrene|ahorre|separe|tengo|me quedan?|me pagaron|me dieron|me entraron|ingrese|cobre|gane|le preste|preste|mi saldo)\b)/g;
   const RX_YAMT = new RegExp('\\s+y\\s+(?=(?:\\$\\s*)?\\d[\\d.,]*\\s*(?:mil|lucas?|k|millones|millon|pesos)?\\b|(?:' + NWK + ')(?:\\s+\\w+)?\\s+(?:mil|lucas?|millones|millon)\\b)');
   function splitAmounts(part) {
     const n0 = P(part).n; if (!amountOf(n0) || RX.tarea.test(n0) || RX.plan.test(n0)) return [part];
@@ -260,6 +269,22 @@ const L = (() => {
     const prev = sums(movs, prevMonth(mk), today.getDate());
     return { s, ref, libreMes, semanal, libreSemana, dispSemana: semanal - libreSemana, hoy, prevGas: prev.gas,
       meta: { Fijos: ref * app.plan.fijos / 100, Libre: libreMes, Ahorro: ref * app.plan.ahorro / 100 } };
+  }
+  // Tu plata: lo último que dijiste que tienes + lo que entró − lo que gastaste desde ese momento.
+  // Los ahorros siguen siendo tuyos: no se restan. saldo = { base, at, cuentas: { Nequi: { v, at } } }
+  function plata(app, movs) {
+    const sd = app && app.saldo; if (!sd || !(+sd.at)) return null;
+    let ing = 0, gas = 0, n = 0;
+    for (const x of movs || []) { if (!(+x.at > +sd.at)) continue; const v = +x.valor || 0; if (x.tipo === 'Ingreso') { ing += v; n++; } else if (x.tipo === 'Gasto') { gas += v; n++; } }
+    return { total: (+sd.base || 0) + ing - gas, base: +sd.base || 0, at: +sd.at, ing, gas, n, cuentas: sd.cuentas || {} };
+  }
+  // «tengo X» reemplaza todo; «tengo X en Nequi» solo cambia lo de Nequi y deja lo demás.
+  function setSaldo(app, movs, valor, cuenta, now) {
+    const cur = plata(app, movs); const v = Math.max(0, +valor || 0); const prev = app.saldo || null;
+    let base, cuentas = {};
+    if (cuenta) { cuentas = Object.assign({}, (prev && prev.cuentas) || {}); const before = cuentas[cuenta] ? +cuentas[cuenta].v || 0 : 0; base = cur ? cur.total - before + v : v; cuentas[cuenta] = { v, at: now }; }
+    else base = v;
+    return { base, at: now, cuentas };
   }
   function daily(movs, today, n) { const out = []; for (let i = n - 1; i >= 0; i--) { const d = ymd(addDays(today, -i)); let v = 0; for (const x of movs) if (x.tipo === 'Gasto' && x.fecha === d) v += +x.valor || 0; out.push({ d, v }); } return out; }
   function streak(habits, today, ok) { let k = 0; for (let i = 0; i < 400; i++) { const h = habits[ymd(addDays(today, -i))]; if (h && ok(h)) k++; else if (i === 0) continue; else break; } return k; }
@@ -358,5 +383,5 @@ const L = (() => {
     for (const m of RMED) { if (r.med[m.id]) continue; const ok = m.n ? Math.max(r.record, v.count) >= m.n : m.ok(r, c); if (ok) { r.med[m.id] = hoy; nuevas.push(m); } }
     return nuevas; };
   const racha = { norm: rachaNorm, sync: rachaSync, view: rachaView, medals: rachaMedals, MED: RMED, process: rachaProcess, len: rachaLen };
-  return { catGuess, when, firstNum, parse, parseOne, money, ymd, fromYmd, addDays, longDate, shortDate, norm, sums, budget, daily, streak, racha, suggestions, review, nextDue, monthOf, prevMonth, weekStart, BOLSILLO, MESES };
+  return { catGuess, when, firstNum, parse, parseOne, plata, setSaldo, money, ymd, fromYmd, addDays, longDate, shortDate, norm, sums, budget, daily, streak, racha, suggestions, review, nextDue, monthOf, prevMonth, weekStart, BOLSILLO, MESES };
 })();

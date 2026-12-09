@@ -53,7 +53,8 @@ export function summary({ app, rems, movs, plans }, tz, dayOff = 0, now = Date.n
   const b = L.budget(a, movs || [], W);
   const hoyMovs = (movs || []).filter((m) => m.fecha === L.ymd(W));
   const racha = L.racha.sync(a.racha, [], L.ymd(W)).v; // solo para mostrar (no guarda)
-  return { dia, label: (dayOff === 0 ? "Hoy, " : "Mañana, ") + L.longDate(D), dues, rems: rs, tasks, sinFecha, plans: pl, b, anotadoHoy: hoyMovs.length, racha };
+  const tuPlata = L.plata(a, movs || []);
+  return { dia, label: (dayOff === 0 ? "Hoy, " : "Mañana, ") + L.longDate(D), dues, rems: rs, tasks, sinFecha, plans: pl, b, anotadoHoy: hoyMovs.length, racha, plata: tuPlata ? tuPlata.total : null };
 }
 
 export const dot = (s) => (/[.!?]$/.test(s) ? s : s + ".");
@@ -62,7 +63,7 @@ export const rachaLinea = (v) => !v ? "" : v.estado === "encendida" ? "🔥 Rach
   : v.estado === "pendiente" ? "🔥 Racha de " + v.count + (v.count === 1 ? " día" : " días") + ": anota algo hoy para seguir."
   : v.estado === "congelada" ? "❄️ Un protector salvó tu racha de " + v.count + (v.count === 1 ? " día" : " días") + ". Anota algo hoy."
   : v.estado === "rota" ? "💔 Se rompió tu racha de " + (v.rota ? v.rota.len : 0) + " días. Hoy empiezas otra." : "";
-const plata = (b) => b.semanal ? (b.dispSemana >= 0 ? "Llevas " + money(b.hoy) + " gastados hoy y te quedan " + money(b.dispSemana) + " libres esta semana." : "Llevas " + money(b.hoy) + " gastados hoy. Esta semana te pasaste " + money(-b.dispSemana) + " del gasto libre.") : "Llevas " + money(b.hoy) + " gastados hoy.";
+const plata = (b, tp) => (tp !== null && tp !== undefined ? "Tienes " + money(tp) + ". " : "") + (b.semanal ? (b.dispSemana >= 0 ? "Llevas " + money(b.hoy) + " gastados hoy y te quedan " + money(b.dispSemana) + " libres esta semana." : "Llevas " + money(b.hoy) + " gastados hoy. Esta semana te pasaste " + money(-b.dispSemana) + " del gasto libre.") : "Llevas " + money(b.hoy) + " gastados hoy.");
 
 // Texto para leer (Siri, Atajos, widget).
 export function textLong(s, withMoney = true) {
@@ -72,7 +73,7 @@ export function textLong(s, withMoney = true) {
   if (s.tasks.length) out.push(dot("Tareas: " + list(s.tasks, 5, (x) => x.t + (x.h ? " a las " + x.h : "") + (x.tarde ? " (atrasada)" : ""))));
   if (s.plans.length) out.push(dot("Planes: " + list(s.plans, 3, (x) => x.t + (x.h ? " a las " + x.h : ""))));
   if (out.length === 1) out.push(s.sinFecha ? "Nada con fecha para " + (s.label.startsWith("Hoy") ? "hoy" : "mañana") + ". Tienes " + s.sinFecha + (s.sinFecha === 1 ? " tarea" : " tareas") + " sin fecha." : "Nada pendiente. Día libre.");
-  if (withMoney) out.push(plata(s.b));
+  if (withMoney) out.push(plata(s.b, s.plata));
   if (withMoney && s.racha && rachaLinea(s.racha)) out.push(rachaLinea(s.racha));
   return out.join("\n");
 }
@@ -88,6 +89,7 @@ export function pushMorning(s) {
   if (s.plans.length) bits.push("💞 " + s.plans[0].t);
   if (bits.length) lines.push(bits.join(" · "));
   const rl = s.racha && s.racha.estado !== "nueva" && s.racha.estado !== "encendida" ? rachaLinea(s.racha) : ""; if (rl) lines.unshift(rl);
+  if (s.plata !== null && s.plata !== undefined) lines.push("💰 Tienes " + money(s.plata));
   if (s.b.semanal) lines.push(s.b.dispSemana >= 0 ? "Te quedan " + money(s.b.dispSemana) + " libres esta semana" : "Esta semana vas pasado " + money(-s.b.dispSemana));
   if (!lines.length) return null;
   return { title: "☀️ " + s.label, body: lines.join("\n") };

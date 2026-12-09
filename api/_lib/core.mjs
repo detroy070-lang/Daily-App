@@ -32,6 +32,12 @@ async function load(key, need = {}) {
   return d;
 }
 
+// Movimientos desde que la persona dijo cuánta plata tiene (para «Tu plata»).
+async function movsDesde(key, app, tz, tzParam) {
+  const at = +(app && app.saldo && app.saldo.at); if (!at) return [];
+  const dias = Math.min(400, Math.max(2, Math.ceil((Date.now() - at) / 864e5) + 35));
+  return (await load(key, { movs: dias, tz, tzParam })).movs || [];
+}
 const uidGen = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const num = (v) => { const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/[^\d.,-]/g, "").replace(/\./g, "").replace(",", ".")); return isFinite(n) && n > 0 ? Math.round(n) : 0; };
 
@@ -47,6 +53,10 @@ async function answer(raw, key, tzParam) {
     if (debo.length) lines.push("Debes " + money(debo.reduce((a, x) => a + x.s, 0)) + ": " + debo.slice(0, 5).map((x) => x.d.quien + " " + money(x.s)).join("; ") + ".");
     if (meDeben.length) lines.push("Te deben " + money(meDeben.reduce((a, x) => a + x.s, 0)) + ": " + meDeben.slice(0, 5).map((x) => x.d.quien + " " + money(x.s)).join("; ") + ".");
     return lines.join("\n") || "No tienes deudas anotadas.";
+  }
+  if (/\b(cuanta plata tengo|cuanto tengo|cuanto dinero tengo|mi saldo|cual es mi saldo|cuanta plata hay|cuanta plata me queda en total)\b/.test(n)) {
+    const { app, tz } = await load(key, { tzParam }); const pl = L.plata(app, await movsDesde(key, app, tz, tzParam));
+    return pl ? "Tienes " + money(pl.total) + ". Desde el " + L.shortDate(L.ymd(wall(tz, pl.at))) + " entraron " + money(pl.ing) + " y gastaste " + money(pl.gas) + "." : "Aún no sé cuánta plata tienes. Dime, por ejemplo, «tengo 500 mil» o «tengo 200 mil en Nequi».";
   }
   const tipo = /\b(gast|gaste|gastado|gastos|gastamos)/.test(n) ? "Gasto" : /\b(ingres|gane|ganado|me pagaron|recibi)/.test(n) ? "Ingreso" : /\b(ahorr)/.test(n) ? "Ahorro" : "";
   if (tipo) {
@@ -92,10 +102,19 @@ async function anotar(raw, key, tzParam) {
   const matchDeuda = (x) => { if (x.tipo !== "Gasto" && x.tipo !== "Ingreso") return null; const dir = x.tipo === "Gasto" ? "debo" : "meDeben"; const c = " " + L.norm(x.concepto || "") + " ";
     return deudas.find((d) => d.dir === dir && saldoD(d) > 0 && L.norm(d.quien || "").split(/\s+/).filter((w) => w.length >= 3).some((w) => c.includes(" " + w + " "))) || null; };
   const textN = L.norm(text); let sinCat = false;
+  // Tu plata: hace falta saber los movimientos desde el último «tengo…».
+  const quiere = parsed.some((x) => x.kind === "saldo") || !!(base.app.saldo && +base.app.saldo.at);
+  const movsAll = quiere ? await movsDesde(key, base.app, tz, tzParam) : [];
+  let saldoObj = base.app.saldo || null, saldoAt = 0, tick = 0;
   for (const x of parsed) {
-    if (x.kind === "mov") {
+    if (x.kind === "saldo") {
+      const v = Math.max(0, Math.round(+x.valor || 0)); saldoAt = now + tick++;
+      saldoObj = L.setSaldo({ saldo: saldoObj }, movsAll.concat(rows.filter((r) => r.col === "movs").map((r) => r.data)), v, x.cuenta || "", saldoAt);
+      ops.push({ saldo: saldoObj }); said.push("Tu plata: " + money(v) + (x.cuenta ? " en " + x.cuenta : "") + (x.cuenta && saldoObj.base !== v ? " (en total " + money(saldoObj.base) + ")" : ""));
+      logs.push({ at: now, tx: "Tu plata: " + money(v) + (x.cuenta ? " en " + x.cuenta : "") + " (Siri)" });
+    } else if (x.kind === "mov") {
       const v = num(x.valor); if (!v) { notes.push("faltó el valor"); continue; }
-      const m = { id: uidGen("m"), at: now, fecha: x.fecha || hoy, concepto: String(x.concepto || x.cat || "Movimiento").trim().slice(0, 60), tipo: x.tipo || "Gasto", cat: x.cat || "Otros",
+      const m = { id: uidGen("m"), at: saldoAt ? saldoAt + tick++ : now, fecha: x.fecha || hoy, concepto: String(x.concepto || x.cat || "Movimiento").trim().slice(0, 60), tipo: x.tipo || "Gasto", cat: x.cat || "Otros",
         bolsillo: x.tipo === "Ahorro" ? "Ahorro" : x.tipo === "Ingreso" ? "" : L.BOLSILLO[x.cat] || "Libre", medio: x.medio || "", valor: v, compartido: !!x.compartido && !!base.couple, sheet: "", via: "atajo" };
       const md = matchDeuda(x); let abonoTxt = "";
       if (md && (x.abono || L.norm(m.concepto) === L.norm(md.quien || "") || /\b(abon\w*|debia|debo|deuda|le debia|me debia|presto|prestamo)\b/.test(textN))) {
@@ -148,7 +167,9 @@ async function anotar(raw, key, tzParam) {
   if (r.error === "limit") throw new Fail(429, "Demasiados pedidos seguidos. Espera un rato.", "limit");
   if (r.error === "key") throw new Fail(401, KEY_MSG, "key");
   if (r.error) throw new Error("api_write " + r.error);
-  return { txt: "Listo. " + said.map(dot).join(" ") + (notes.length ? " Ojo: " + notes[0] + "." : "") + (sinCat ? " Quedó sin categoría: la próxima vez di en qué fue, por ejemplo «20 mil en almuerzo». También lo puedes clasificar en la app." : "") + rachaTxt, made: said.length, racha: rv };
+  const plF = saldoObj && quiere ? L.plata({ saldo: saldoObj }, movsAll.concat(rows.filter((r) => r.col === "movs").map((r) => r.data))) : null;
+  const plataTxt = plF && rows.some((r) => r.col === "movs") ? " 💰 Te quedan " + money(plF.total) + "." : "";
+  return { txt: "Listo. " + said.map(dot).join(" ") + plataTxt + (notes.length ? " Ojo: " + notes[0] + "." : "") + (sinCat ? " Quedó sin categoría: la próxima vez di en qué fue, por ejemplo «20 mil en almuerzo». También lo puedes clasificar en la app." : "") + rachaTxt, made: said.length, racha: rv };
 }
 
 // ---------- Calendario (.ics) ----------

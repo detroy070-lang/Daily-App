@@ -280,7 +280,7 @@ function vHome() {
 }
 function tileOf(sp) {
   const d = spDef(sp); const href = isCore(sp) ? '#' + sp.tpl : '#sp-' + sp.id; let num = '', sub = '', pct = null, warn = false;
-  if (sp.tpl === 'plata') { const b = L.budget(S.app, S.movs, today()); num = b.semanal ? L.money(b.dispSemana) : L.money(b.hoy); sub = b.semanal ? 'libres esta semana' : 'gastado hoy'; pct = b.semanal ? Math.max(0, b.dispSemana) / b.semanal : null; warn = b.semanal && b.dispSemana < 0; }
+  if (sp.tpl === 'plata') { const b = L.budget(S.app, S.movs, today()); const pl = L.plata(S.app, S.movs); num = pl ? L.money(pl.total) : b.semanal ? L.money(b.dispSemana) : L.money(b.hoy); sub = pl ? (b.semanal ? 'tu plata · ' + L.money(b.dispSemana) + ' libres semana' : 'tu plata') : b.semanal ? 'libres esta semana' : 'gastado hoy'; pct = b.semanal ? Math.max(0, b.dispSemana) / b.semanal : null; warn = b.semanal && b.dispSemana < 0; }
   else if (sp.tpl === 'movimiento') { const h = hab(T()); num = h.pasos ? h.pasos.toLocaleString('es-CO') + ' pasos' : (h.agua || 0) + '/' + S.app.aguaMeta + ' agua'; sub = h.entreno ? 'entreno hecho' : 'entreno pendiente'; pct = h.pasos ? h.pasos / S.app.pasosMeta : (h.agua || 0) / S.app.aguaMeta; }
   else if (sp.tpl === 'agenda') { const t = T(); const open = S.app.tasks.filter(x => !x.hecho); const next = open.filter(x => x.fecha && x.fecha <= t).sort((a, z) => (a.hora || '99').localeCompare(z.hora || '99'))[0] || open.filter(x => x.fecha > t).sort((a, z) => a.fecha.localeCompare(z.fecha) || (a.hora || '99').localeCompare(z.hora || '99'))[0] || open.find(x => !x.fecha); const tt = S.app.tasks.filter(x => x.fecha === t); num = !next ? 'Libre' : next.fecha && next.fecha < t ? 'Atrasada' : next.fecha === t ? (next.hora || 'Hoy') : next.fecha ? L.shortDate(next.fecha) : 'Pendiente'; sub = next ? next.texto : tt.length ? tt.filter(x => x.hecho).length + ' de ' + tt.length + ' hechas' : 'sin pendientes'; pct = tt.length ? tt.filter(x => x.hecho).length / tt.length : null; }
   else if (sp.tpl === 'nosotros') { const p = S.shared.filter(x => x.kind === 'plan' && !x.hecho && (!x.fecha || x.fecha >= T())).sort((a, z) => (a.fecha || '9').localeCompare(z.fecha || '9'))[0]; const s = saldoTxt(); num = p ? (p.fecha ? L.shortDate(p.fecha) : 'Pronto') : s.short; sub = p ? p.texto : s.sub; }
@@ -291,6 +291,16 @@ function saldoTxt() { const open = S.shared.filter(x => x.kind === 'gasto' && !x
   let net = 0; const me = S.uid || 'yo'; for (const x of open) { const half = (+x.valor || 0) / 2; net += x.by === me ? half : -half; }
   return { net, short: L.money(Math.abs(net)), sub: net > 0 ? 'te deben' : net < 0 ? 'debes' : 'cuentas al día' }; }
 
+const CUENTAS_UI = [['', 'Todo junto'], 'Nequi', 'Daviplata', 'Bancolombia', 'Davivienda', 'BBVA', 'Banco de Bogotá', 'Nu', 'Lulo', 'Banco', 'Efectivo', 'Ahorros'];
+function plataCard() { const pl = L.plata(S.app, S.movs);
+  if (!pl) return '<div class="g card menta" style="margin-top:14px;display:flex;gap:10px;align-items:center"><span class="mini menta">' + ic('plata') + '</span><span style="flex:1;min-width:0"><b style="display:block">¿Cuánta plata tienes hoy?</b><span class="sub">Dímelo una vez («tengo 500 mil», «tengo 200 mil en Nequi») y la llevo al día con cada gasto e ingreso.</span></span><button class="btn pri sm" data-a="saldoSheet">Decir</button></div>';
+  const cu = Object.entries(pl.cuentas || {}).sort((a, z) => (+z[1].v || 0) - (+a[1].v || 0));
+  return '<div class="g card menta tint" style="margin-top:14px"><div class="top"><div class="lbl">💰 Tu plata</div><button class="btn tx sm" data-a="saldoSheet">Corregir</button></div><div class="big' + (pl.total < 0 ? ' neg' : '') + '">' + esc(L.money(pl.total)) + '</div>' +
+    '<p class="sub" style="margin:6px 0 0">Desde el ' + esc(L.shortDate(L.ymd(new Date(pl.at)))) + ': <span style="color:var(--menta-t)">+' + esc(L.money(pl.ing)) + ' entró</span> · <span>−' + esc(L.money(pl.gas)) + ' gastado</span></p>' +
+    (cu.length ? '<p class="sub" style="margin:4px 0 0">Lo último que dijiste: ' + cu.map(([k, x]) => esc(k) + ' ' + esc(L.money(x.v))).join(' · ') + '</p>' : '') + '</div>'; }
+function saldoSheet() { const pl = L.plata(S.app, S.movs);
+  openSheet(sheetHead('Tu plata', 'Lo que tienes hoy, sumando todo') + '<form data-form="saldo" class="stack" style="margin-top:14px"><label class="f">¿Cuánto tienes?<input name="valor" inputmode="numeric" required placeholder="500000" value="' + (pl ? Math.max(0, Math.round(pl.total)) : '') + '"></label><label class="f">¿Dónde?<select name="cuenta">' + opt(CUENTAS_UI, '') + '</select></label>' +
+    '<p class="sub" style="margin:0">«Todo junto» reemplaza el total. Si eliges una cuenta, solo cambio lo de esa cuenta y sumo lo demás.</p><button class="btn pri">Guardar</button></form>'); }
 function plataPorPagar() {
   const pp = porPagar(); const mk = L.monthOf(T()); const mes = pp.filter(p => p.fecha.slice(0, 7) <= mk).reduce((a, p) => a + p.valor, 0);
   const row = p => { const k = daysTo(p.fecha); return '<div class="row"><button class="rowb" data-a="edit" data-v="' + p.k + '" data-id="' + esc(p.id) + '"><span style="font-weight:700;display:block">' + esc(p.nombre) + '</span><span class="sub" style="' + (k <= 2 ? 'color:var(--' + (k < 0 ? 'coral' : 'ambar') + '-t);font-weight:700' : '') + '">' + esc(dueTxt(p.fecha) + ' · ' + L.shortDate(p.fecha) + (p.hora ? ' · ' + p.hora : '') + (p.rep ? ' · cada mes' : '')) + '</span></button>' +
@@ -317,6 +327,7 @@ function vPlata() {
   const hs = sheetOf('user');
   return header('Plata', 'Plata · ' + mes, 'menta') +
   (S.mode === 'db' && window.SD_CLOUD ? '<div class="g card" style="margin-top:14px;display:flex;align-items:center;gap:10px"><span class="mini menta">' + ic('doc') + '</span><span style="flex:1;min-width:0"><strong style="display:block">Mi hoja de economía</strong><span class="sub">' + 'Excel con tus datos al momento' + '</span></span>' + sheetBtn('user', 'Abrir') + '</div>' : '') +
+  plataCard() +
   '<div class="g card menta tint" style="margin-top:14px"><div class="lbl">Disponible esta semana</div><div class="big">' + esc(L.money(b.dispSemana)) + '</div>' +
   (b.semanal ? '<div class="bar' + (b.dispSemana < 0 ? ' over' : '') + '" style="margin:10px 0 8px"><i style="width:' + barPct(b.libreSemana, b.semanal) + '%"></i></div><div class="top sub"><span>Gastado libre: ' + esc(L.money(b.libreSemana)) + '</span><span>de ' + esc(L.money(b.semanal)) + '</span></div>'
     : '<p class="sub" style="margin:8px 0 0">Dime cuánto te entra al mes y te calculo cuánto puedes gastar cada semana.</p><button class="btn gl sm" data-a="ingresoSheet" style="margin-top:10px">Poner mi ingreso</button>') + '</div>' +
@@ -334,7 +345,8 @@ function vPlata() {
   '<h2>Últimos movimientos</h2><div class="g card">' + (recent.length ? recent.map(rowMov).join('') + '<button class="btn tx sm" data-a="goDatos" data-v="plata" style="margin-top:6px">Ver todos y editar</button>' : '<p class="sub" style="margin:4px 0">Aún no hay movimientos este mes.</p>') + '</div>' +
   (!window.SD_CLOUD && sheetOn ? '<div class="g card" style="margin-top:12px"><strong>Google Sheets vinculada</strong><p class="sub" style="margin:4px 0 0">' + (MCP ? 'Cada movimiento nuevo se copia a la pestaña Movimientos.' : 'La conexión con Google no está disponible en esta vista.') + '</p>' + (S.sheetErr ? '<p style="margin:8px 0 0;font-size:14px;color:var(--coral-t)">' + esc(S.sheetErr) + '</p>' : '') + (pend.length && MCP ? '<button class="btn gl sm" data-a="sendPend" style="margin-top:10px">Enviar ' + pend.length + ' pendiente' + (pend.length > 1 ? 's' : '') + '</button>' : '') + '<p class="sub" style="margin:8px 0 0"><a href="https://docs.google.com/spreadsheets/d/' + esc(S.app.sheet.id) + '/edit" style="color:var(--cielo-t)">Abrir la hoja</a></p></div>' : '');
 }
-const rowMov = x => '<div class="row"><button class="rowb" data-a="edit" data-v="mov" data-id="' + esc(x.id) + '"><span style="font-weight:700;display:block">' + esc(x.concepto) + (x.compartido ? ' <span class="sub">· compartido</span>' : '') + '</span><span class="sub">' + esc(L.shortDate(x.fecha) + ' · ' + x.cat + (x.medio ? ' · ' + x.medio : '')) + (x.sheet === 'pend' ? ' · sin enviar a la hoja' : '') + '</span></button><span class="amt" style="color:' + (x.tipo === 'Gasto' ? 'var(--ink)' : 'var(--menta-t)') + '">' + (x.tipo === 'Gasto' ? '−' : '+') + esc(L.money(x.valor)) + '</span></div>';
+const TIPO_UI = { Gasto: ['coral', 'Gasto', '−', 'var(--ink)'], Ingreso: ['menta', 'Ingreso', '+', 'var(--menta-t)'], Ahorro: ['cielo', 'Ahorro', '→ ', 'var(--cielo-t)'] };
+const rowMov = x => { const t = TIPO_UI[x.tipo] || TIPO_UI.Gasto; return '<div class="row"><button class="rowb" data-a="edit" data-v="mov" data-id="' + esc(x.id) + '"><span style="font-weight:700;display:block">' + esc(x.concepto) + (x.compartido ? ' <span class="sub">· compartido</span>' : '') + '</span><span class="sub"><span class="tipo ' + t[0] + '">' + t[1] + '</span> ' + esc(L.shortDate(x.fecha) + ' · ' + x.cat + (x.medio ? ' · ' + x.medio : '')) + (x.sheet === 'pend' ? ' · sin enviar a la hoja' : '') + '</span></button><span class="amt" style="color:' + t[3] + '">' + t[2] + esc(L.money(x.valor)) + '</span></div>'; };
 
 function vMov() {
   const d = today(), t = T(), h = hab(t), am = S.app.aguaMeta, pm = S.app.pasosMeta, meta = S.app.movMeta;
@@ -408,7 +420,7 @@ function vAyuda() {
   '<h2>Conoce la app</h2>' +
   helpSec('Tu inicio y las recomendaciones', 'Lo importante de hoy', P('La línea <b>«Hoy»</b> te recomienda lo que toca: pagos que vencen, deudas por abonar, metas y hábitos del día. Tócala para verlas todas y resolverlas con un toque.') + P('La fila de <b>Recordatorios</b> te muestra el próximo. Abajo están tus <b>espacios</b>: toca uno para ver el detalle.') + P('Mientras más registras, mejores son las recomendaciones.'), 'lila') +
   helpSec('Tus espacios', 'Elige qué quieres organizar', P('<b>Plata</b>, <b>Agenda</b>, <b>Movimiento</b> (agua, pasos, ejercicio) y <b>Nosotros</b> (pareja). Además: Hogar, Sueño, Cocina, Estudio, Trabajo, Ánimo, Vehículo, Mascota, Salud y Hábitos.') + P('Agrégalos, quítalos u ordénalos en <b>Menú › Ajustes › Mis espacios</b>. Lo que dices se guarda solo en el espacio que corresponde.'), 'cielo') +
-  helpSec('Plata en tres tipos', 'Gasto ya, pago agendado y deuda', P('<b>Gasto ya</b>: lo que acabas de gastar. <b>Pago agendado</b>: lo que tienes que pagar en una fecha (aparece en «Por pagar» con el botón «Pagué»). <b>Deuda</b>: lo que debes o te deben, con abonos y saldo.') + P('<b>Mi hoja</b> abre un Excel con todo tu resumen, siempre al día.') + '<a class="btn gl sm" href="#plata">Ir a Plata</a>', 'ambar') +
+  helpSec('Cómo entiendo la plata', 'Gasto, ingreso, ahorro, tu plata, pago y deuda', P('<b>Gasto</b> (resta): «gasté 20 mil en almuerzo». <b>Ingreso</b> (suma): «recibí», «me pagaron», «me entraron», «ingresé 100 mil». <b>Ahorro</b>: «ahorré 50 mil». <b>Tu plata</b>: «tengo 500 mil» o «tengo 200 mil en Nequi» — no es gasto ni ingreso, es cuánto tienes; desde ahí sumo lo que entra y resto lo que gastas.') + P('<b>Pago agendado</b>: lo que tienes que pagar en una fecha (aparece en «Por pagar» con el botón «Pagué»). <b>Deuda</b>: lo que debes o te deben, con abonos y saldo.') + P('<b>Mi hoja</b> abre un Excel con todo tu resumen, siempre al día.') + '<a class="btn gl sm" href="#plata">Ir a Plata</a>', 'ambar') +
   helpSec('Recordatorios y avisos', 'Que el celular te avise', P('Activa los avisos una vez en <b>Recordatorios › Activar avisos</b>. En iPhone primero instala la app en la pantalla de inicio.') + '<a class="btn gl sm" href="#recordatorios">Ir a Recordatorios</a>', 'menta') +
   helpSec('En pareja', 'Qué se comparte', P('En <b>Nosotros</b> uno comparte su código y el otro lo escribe. Se comparten planes, cuentas a medias y los gastos que marques «De los dos». Lo demás es solo tuyo.'), 'coral') +
   helpSec('Instala la app', 'Como ícono en tu celular', P('Se abre a pantalla completa y te manda avisos.') + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="installSheet">Cómo instalarla</button><button class="btn gl sm" data-a="shareApp">Invitar a alguien</button></div>', 'cielo') +
@@ -664,10 +676,11 @@ function confirmSheet() {
     const inp = (k, val, type = 'text', mode = '') => '<input data-f="cf" data-i="' + i + '" data-k="' + k + '" type="' + type + '"' + (mode ? ' inputmode="' + mode + '"' : '') + ' value="' + esc(val ?? '') + '">';
     const sel = (k, arr, val) => '<select data-f="cf" data-i="' + i + '" data-k="' + k + '">' + opt(arr, val) + '</select>';
     const rm = '<button class="ib" data-a="rmPend" data-i="' + i + '" aria-label="Quitar este registro">' + ic('x') + '</button>';
-    const chips = '<div class="pills" role="group" aria-label="Qué es" style="margin-top:8px">' + [['mov', x.tipo === 'Ingreso' ? 'Ya me entró' : 'Ya lo pagué'], ['pago', 'Lo pago después'], ['deuda', 'Es una deuda']].map(([k, n]) => '<button class="pill" data-a="cfKind" data-i="' + i + '" data-v="' + k + '" aria-pressed="' + (x.kind === k) + '">' + n + '</button>').join('') + '</div>';
+    const chips = '<div class="pills" role="group" aria-label="Qué es" style="margin-top:8px">' + [['mov', x.tipo === 'Ingreso' ? 'Ya me entró' : 'Ya lo pagué'], ['pago', 'Lo pago después'], ['deuda', 'Es una deuda'], ['saldo', 'Es lo que tengo']].map(([k, n]) => '<button class="pill" data-a="cfKind" data-i="' + i + '" data-v="' + k + '" aria-pressed="' + (x.kind === k) + '">' + n + '</button>').join('') + '</div>';
     if (x.kind === 'rem') return '<div class="g card ambar tint" style="margin-top:12px"><div class="top"><div class="lbl">⏰ Recordatorio</div>' + rm + '</div><div class="fr" style="margin-top:8px">' + fld('Qué', inp('texto', x.texto), 1) + fld('Cuándo', inp('atLocal', x.atLocal || localDT(x.at), 'datetime-local'), 1) + '</div>' +
       '<p class="sub" style="margin:8px 0 0">' + (x.atLocal ? 'Te aviso a la hora que elegiste.' : 'Te aviso ' + esc(fmtAt(x.at)) + ' (' + esc(relTxt(x.at)) + ').') + (x.auto && !x.atLocal ? ' No dijiste la hora: quedó en 15 min.' : x.dia && !x.atLocal ? ' No dijiste la hora: te aviso a las 9:00 a. m. Cámbiala si quieres.' : '') + '</p>' +
       '<div class="pills" role="group" aria-label="Avísame en" style="margin-top:8px">' + [[10, '10 min'], [30, '30 min'], [60, '1 hora'], [120, '2 horas']].map(([v, n]) => '<button class="pill" data-a="remIn" data-i="' + i + '" data-v="' + v + '">En ' + n + '</button>').join('') + '</div></div>';
+    if (x.kind === 'saldo') return '<div class="g card menta tint" style="margin-top:12px"><div class="top"><div class="lbl">💰 Tu plata (lo que tienes)</div>' + rm + '</div><div class="fr" style="margin-top:8px">' + fld('Cuánto tienes', inp('valor', x.valor || '', 'text', 'numeric')) + fld('Dónde', sel('cuenta', CUENTAS_UI, x.cuenta || '')) + '</div><p class="sub" style="margin:8px 0 0">No es gasto ni ingreso. Desde ahora sumo lo que te entra y resto lo que gastas.</p></div>';
     if (x.kind === 'pago') return '<div class="g card ambar tint" style="margin-top:12px"><div class="top"><div class="lbl">Por pagar</div>' + rm + '</div>' + chips + '<div class="fr" style="margin-top:8px">' +
       fld('Qué hay que pagar', inp('nombre', x.nombre), 1) + fld('Valor', inp('valor', x.valor || '', 'text', 'numeric')) + fld('Fecha', inp('fecha', x.fecha, 'date')) + fld('Categoría', sel('cat', CATS, x.cat || 'Otros')) +
       '<label class="chk" style="align-self:end"><input type="checkbox" data-f="cf" data-i="' + i + '" data-k="repetir"' + (x.repetir ? ' checked' : '') + '>Cada mes</label></div>' +
@@ -786,6 +799,9 @@ function movFrom(x) { const v = num(x.valor); if (!v) return null; return { id: 
 async function savePend() {
   const made = { movs: [], tasks: [], shared: [], habits: [], recs: [], app: [] }; const t = T(); const notes = [];
   for (const x of S.pend) {
+    if (x.kind === 'saldo') { const v = num(x.valor); if (!v && v !== 0) { notes.push('falta cuánto tienes'); continue; }
+      if (!('saldo' in made)) made.saldo = S.app.saldo ? JSON.parse(JSON.stringify(S.app.saldo)) : null;
+      S.app.saldo = L.setSaldo(S.app, S.movs, v, x.cuenta || '', Date.now()); made.saldoSet = { cuenta: x.cuenta || '', v }; logEv('Tu plata: ' + L.money(v) + (x.cuenta ? ' en ' + x.cuenta : '')); continue; }
     if (x.kind === 'rem') { const at = x.atLocal ? fromLocalDT(x.atLocal) : x.at; if (!at || isNaN(at)) { notes.push('falta la hora del recordatorio'); continue; } const r = addRem(x.texto, at); made.rems = (made.rems || []).concat([r]); continue; }
     if (x.kind === 'pago') { if (!x.fecha) { notes.push('falta la fecha del pago'); continue; } const nombre = String(x.nombre || 'Pago').trim().slice(0, 50);
       if (x.repetir) { const f = { id: uidGen('f'), nombre, valor: num(x.valor), dia: +x.fecha.slice(8), pagado: {}, cat: x.cat || 'Otros' }; S.app.fijos.push(f); made.app.push(['fijos', f.id]); logEv('Pago mensual: ' + nombre + ' el ' + f.dia); }
@@ -795,6 +811,7 @@ async function savePend() {
       const d = { id: uidGen('d'), dir: x.dir || 'debo', quien: String(x.quien || '').trim().slice(0, 40) || 'Sin nombre', total: v, fecha: x.fecha || '', cuota: num(x.cuota || 0), abonos: [], at: Date.now() };
       S.app.deudas.push(d); made.app.push(['deudas', d.id]); logEv((d.dir === 'debo' ? 'Deuda con ' : 'Te debe ') + d.quien + ' ' + L.money(v)); continue; }
     if (x.kind === 'mov' || x.dest === 'mov') { const m = movFrom(x.kind === 'mov' ? x : { tipo: 'Gasto', valor: x.valor || L.firstNum(x.texto), concepto: x.texto, cat: 'Otros', fecha: x.fecha }); if (!m) { notes.push('falta el valor'); continue; }
+      if (made.saldoSet && S.app.saldo && m.at <= +S.app.saldo.at) m.at = +S.app.saldo.at + 1; // «tengo 300 mil y gasté 20» → 280 mil
       S.movs.unshift(m); made.movs.push(m); put('movs', m); logEv((m.tipo === 'Gasto' ? 'Gasto ' : m.tipo === 'Ingreso' ? 'Ingreso ' : 'Ahorro ') + m.concepto + ' ' + L.money(m.valor));
       if (x.payRef) { markPaid(x.payRef, true); made.paid = x.payRef; }
       if (x.abonoOn && x.abonoDeuda) { const d = S.app.deudas.find(z => z.id === x.abonoDeuda); if (d) { if (L.norm(m.concepto || '') === L.norm(d.quien || '') || !m.concepto) m.concepto = (d.dir === 'debo' ? 'Abono a ' : 'Abono de ') + d.quien; if (m.tipo === 'Gasto') { m.cat = 'Deudas'; m.bolsillo = 'Fijos'; } put('movs', m); const a = { id: uidGen('a'), fecha: m.fecha, valor: m.valor, mov: m.id }; d.abonos = (d.abonos || []).concat([a]); made.abonos = (made.abonos || []).concat([[d.id, a.id]]); if (!saldoDeuda(d)) notes.push('saldada'); } }
@@ -812,11 +829,12 @@ async function savePend() {
     else { const k = { id: uidGen('t'), texto: (x.texto || '').trim() || 'Tarea', fecha: x.fecha || '', hora: x.hora || '', hecho: false }; S.app.tasks.push(k); made.tasks.push(k.id); logEv('Tarea: ' + k.texto); }
   }
   saveApp(); closeSheet(); render(); $('#capIn').value = '';
-  const n = made.movs.length + made.tasks.length + made.shared.length + made.habits.length + made.recs.length + made.app.length + (made.rems || []).length;
+  const n = made.movs.length + made.tasks.length + made.shared.length + made.habits.length + made.recs.length + made.app.length + (made.rems || []).length + (made.saldoSet ? 1 : 0);
   if (!n) { toast(notes.length ? 'No se guardó: ' + notes[0] + '.' : 'No había nada para guardar.'); return; }
   savedPop(made, notes, () => {
     for (const r of made.rems || []) { S.rems = S.rems.filter(z => z.id !== r.id); del('rem', r.id); }
     for (const [arr, id] of made.app) S.app[arr] = S.app[arr].filter(z => z.id !== id);
+    if ('saldo' in made) S.app.saldo = made.saldo;
     if (made.paid) markPaid(made.paid, false);
     for (const [did, aid] of made.abonos || []) { const d = S.app.deudas.find(z => z.id === did); if (d) d.abonos = d.abonos.filter(z => z.id !== aid); }
     for (const m of made.movs) { S.movs = S.movs.filter(z => z.id !== m.id); del('movs', m.id); }
@@ -828,7 +846,8 @@ async function savePend() {
   if (made.movs.length) sendToSheet(made.movs);
 }
 function savedLines(made) { const out = [], fd = f => !f || f === T() ? 'hoy' : f === L.ymd(L.addDays(today(), 1)) ? 'mañana' : f === L.ymd(L.addDays(today(), -1)) ? 'ayer' : L.shortDate(f);
-  for (const m of made.movs) out.push({ c: m.tipo === 'Gasto' ? 'coral' : m.tipo === 'Ingreso' ? 'menta' : 'cielo', i: 'plata', t: m.tipo + ' · ' + L.money(m.valor), s: ((m.cat || 'Otros') === 'Otros' && L.norm(m.concepto || '') === 'otros' ? ['Sin categoría'] : [m.concepto, m.cat !== m.concepto ? m.cat : '']).concat([fd(m.fecha), m.compartido ? 'de los dos' : '']).filter(Boolean).join(' · '), k: 'mov', id: m.id });
+  if (made.saldoSet) { const pl = L.plata(S.app, S.movs); out.push({ c: 'menta', i: 'plata', t: '💰 Tu plata · ' + L.money(pl ? pl.total : made.saldoSet.v), s: (made.saldoSet.cuenta ? made.saldoSet.cuenta + ': ' + L.money(made.saldoSet.v) + ' · ' : '') + 'sumo lo que entra y resto lo que gastas', k: '', id: '' }); }
+  for (const m of made.movs) out.push({ c: m.tipo === 'Gasto' ? 'coral' : m.tipo === 'Ingreso' ? 'menta' : 'cielo', i: 'plata', t: (m.tipo === 'Gasto' ? 'Gasto · −' : m.tipo === 'Ingreso' ? 'Ingreso · +' : 'Ahorro · ') + L.money(m.valor), s: ((m.cat || 'Otros') === 'Otros' && L.norm(m.concepto || '') === 'otros' ? ['Sin categoría'] : [m.concepto, m.cat !== m.concepto ? m.cat : '']).concat([fd(m.fecha), m.compartido ? 'de los dos' : '']).filter(Boolean).join(' · '), k: 'mov', id: m.id });
   for (const r of made.rems || []) out.push({ c: 'ambar', i: 'bell', t: '⏰ ' + r.texto, s: 'Te aviso ' + fmtAt(r.at) + ' (' + relTxt(r.at) + ')', k: 'rem', id: r.id });
   for (const [arr, id] of made.app) { const x = (S.app[arr] || []).find(z => z.id === id); if (!x) continue;
     if (arr === 'deudas') out.push({ c: 'lila', i: 'plata', t: (x.dir === 'debo' ? 'Le debes a ' : 'Te debe ') + x.quien, s: L.money(x.total) + (x.fecha ? ' · antes del ' + L.shortDate(x.fecha) : '') + ' · en Plata › Deudas', k: 'deuda', id });
@@ -955,7 +974,10 @@ function savedPop(made, notes, undo) { const lines = savedLines(made); const el 
   const movs = made.movs || [];
   const otro = movs.filter(m => m.tipo === 'Gasto' && (m.cat || 'Otros') === 'Otros' && !/^abono/i.test(m.concepto || '')).slice(0, 2);
   const ing = !(+S.app.ingresoMensual) && lsGet('da-ing-no') !== '1' ? movs.find(m => m.tipo === 'Ingreso' && +m.valor >= 100000) : null;
-  const asks = otro.map(catAsk).join('') + (ing ? ingresoAsk(ing) : '');
+  const pl = L.plata(S.app, S.movs);
+  if (pl && (movs.some(m => m.tipo !== 'Ahorro') || made.saldoSet) && !(made.saldoSet && !movs.length)) el.lastElementChild.insertAdjacentHTML('beforebegin', '<p class="sub" style="margin:6px 2px 2px">💰 Tu plata ahora: <b style="color:var(--ink)">' + esc(L.money(pl.total)) + '</b></p>');
+  const plAsk = !pl && !made.saldoSet && movs.some(m => m.tipo === 'Ingreso') && lsGet('da-sal-no') !== '1' ? '<button class="srow nudge" data-a="saldoSheet"><span class="mini menta">' + ic('plata') + '</span><span style="flex:1;min-width:0;text-align:left"><b>¿Cuánta plata tienes en total?</b><span class="sub">Dímelo una vez y la llevo al día con cada gasto e ingreso.</span></span><span class="btn pri sm" aria-hidden="true">Decir</span></button>' : '';
+  const asks = otro.map(catAsk).join('') + (ing ? ingresoAsk(ing) : '') + plAsk;
   if (asks) el.insertAdjacentHTML('beforeend', asks);
   const nudge = asks ? '' : nudgeRow(); if (nudge) el.insertAdjacentHTML('beforeend', nudge);
   S.savedUndo = undo; el.hidden = false; el.classList.add('on'); clearTimeout(SAVED_T); SAVED_T = setTimeout(savedHide, asks ? 25000 : nudge ? 14000 : 8000); }
@@ -998,6 +1020,8 @@ function askAnswer(v) { const n = L.norm(v).replace(/[¿?]/g, ' ').replace(/\s+/
   if (/(por pagar|que pagos|que tengo que pagar|cuando pago|cuando vence|cuando se paga|pagos)/.test(n)) { let pp = porPagar(); const w = (n.match(/(?:pago|vence|paga|pagar)\s+(?:el |la |los |las )?([a-zñ]{3,})/) || [])[1];
     if (w && /cuando/.test(n)) { const f = pp.filter(p => L.norm(p.nombre).includes(w)); if (f.length) pp = f; }
     const tot = pp.reduce((a, p) => a + p.valor, 0); return { title: 'Por pagar', html: card(pp.length ? dueTxt(pp[0].fecha) + ': ' + pp[0].nombre : 'Nada pendiente', pp.length ? 'Lo próximo' + (tot ? ' · total ' + L.money(tot) : '') : 'Por pagar', 'ambar') + list(pp.map(p => ({ kind: p.k, id: p.id, t: p.nombre, s: dueTxt(p.fecha) + ' · ' + L.shortDate(p.fecha), v: p.valor ? L.money(p.valor) : '' })), 'No tienes pagos pendientes.') }; }
+  if (/(cuanta plata tengo|cuanto tengo|cuanta plata me queda en total|cuanto dinero tengo|cual es mi saldo|mi saldo|cuanta plata hay|cuanto hay en)/.test(n)) { const pl = L.plata(S.app, S.movs);
+    return { title: 'Tu plata', html: pl ? card(L.money(pl.total), 'Tienes hoy · +' + L.money(pl.ing) + ' entró y −' + L.money(pl.gas) + ' gastado desde el ' + L.shortDate(L.ymd(new Date(pl.at))), pl.total < 0 ? 'coral' : 'menta') + '<button class="btn gl" style="width:100%;margin-top:10px" data-a="saldoSheet">Corregir</button>' : '<p style="margin:14px 2px 0">Aún no sé cuánta plata tienes. Dime, por ejemplo, «tengo 500 mil» o «tengo 200 mil en Nequi», y desde ahí la llevo al día.</p><button class="btn pri" style="width:100%;margin-top:12px" data-a="saldoSheet">Decirle cuánto tengo</button>' }; }
   if (/(me queda|disponible|cuanto puedo gastar|como voy)/.test(n)) { const b = L.budget(S.app, S.movs, today()); return { title: 'Cómo vas', html: card(b.semanal ? L.money(b.dispSemana) : L.money(b.hoy), b.semanal ? 'Te queda libre esta semana' : 'Gastado hoy', b.semanal && b.dispSemana < 0 ? 'coral' : 'menta') + '<a class="btn gl" style="width:100%;margin-top:10px" href="#plata" data-a="goHash" data-v="plata">Ver Plata</a>' }; }
   // Agenda
   if (/(que tengo|que hay|mi agenda|pendientes|que me toca|planes)/.test(n)) { const d = today(); let a = T(), b = T(), nm = 'hoy';
@@ -1145,7 +1169,7 @@ async function doImport() { const x = S.imp; if (!x) return; closeSheet(); toast
 
 const A = {
   openSettings: settingsSheet, closeSheet, openSug: sugSheet, review: reviewSheet, openMsg: msgSheet, onboard: () => { S.need = null; onboardSheet(); }, addSpaceSheet,
-  pairSheet, feedbackSheet, passSheet,
+  pairSheet, feedbackSheet, passSheet, saldoSheet,
   payNow: (id, v) => payNow(v, id),
   remIn: (id, v, b) => { const x = S.pend[+b.dataset.i]; if (!x) return; x.at = Date.now() + (+v) * 60000; x.atLocal = ''; x.auto = false; confirmSheet(); },
   remQuick: (id, v) => { const i = $('#remTxt'); const t = i ? i.value.trim() : ''; if (!t) { toast('Escribe primero qué te recuerdo.'); i && i.focus(); return; } remSaved(addRem(t, Date.now() + (+v) * 60000)); },
@@ -1320,6 +1344,9 @@ const FORMS = {
   abono: (fd, f) => { const d = (S.app.deudas || []).find(z => z.id === f.dataset.id); if (!d) return; const v = Math.min(num(fd.get('valor')), saldoDeuda(d)); if (!v) { toast('Pon un valor'); return; }
     const r = abonar(d, v, fd.get('fecha'), fd.get('medio')); logEv((d.dir === 'debo' ? 'Abonaste a ' : 'Te abonó ') + d.quien + ' ' + L.money(v)); saveApp(); closeSheet(); render();
     toast(saldoDeuda(d) ? 'Abono de ' + L.money(v) + ' · faltan ' + L.money(saldoDeuda(d)) : '¡Deuda saldada!', 'Deshacer', () => { d.abonos = d.abonos.filter(z => z.id !== r.a.id); S.movs = S.movs.filter(z => z.id !== r.m.id); del('movs', r.m.id); saveApp(); render(); }); },
+  saldo: fd => { const n = parseIngreso(String(fd.get('valor') || '')); if (!(n >= 0) || String(fd.get('valor') || '').trim() === '') { toast('Escribe cuánto tienes, por ejemplo 500 mil'); return; } const cu = String(fd.get('cuenta') || '');
+    const prev = S.app.saldo ? JSON.parse(JSON.stringify(S.app.saldo)) : null; setApp(a => { a.saldo = L.setSaldo(a, S.movs, n, cu, Date.now()); }); closeSheet(); savedHide(); render(); logEv('Tu plata: ' + L.money(n) + (cu ? ' en ' + cu : ''));
+    const pl = L.plata(S.app, S.movs); toast('Tu plata: ' + L.money(pl ? pl.total : n), 'Deshacer', () => { setApp(a => { a.saldo = prev; }); render(); }); },
   ingreso: fd => { const n = parseIngreso(String(fd.get('v') || '')); if (!(n >= 1000)) { toast('Escribe un valor, por ejemplo 2 millones'); return; } setApp(a => { a.ingresoMensual = n; }); closeSheet(); toast('Listo: te entran ' + L.money(n) + ' al mes'); render(); },
   joinCode: async fd => { const m = $('#joinMsg'); if (m) m.textContent = 'Uniendo…'; try { await window.SD_CLOUD.join(fd.get('code')); } catch (e) { if (m) m.textContent = e.message; } },
   feedback: async fd => { const m = $('#fbMsg'); if (m) m.textContent = 'Enviando…'; try { await window.SD_CLOUD.feedback(fd.get('t'), { vista: route() || 'inicio', espacios: spaces().map(x => x.tpl), ua: navigator.userAgent.slice(0, 120) }); closeSheet(); toast('¡Gracias! Comentario enviado'); logEv('Enviaste un comentario'); } catch (e) { if (m) m.textContent = e.message; } },
@@ -1331,7 +1358,7 @@ $('#capForm').addEventListener('submit', e => { e.preventDefault(); stopMic(); k
   if (isQuestion(v) && askSheet(v)) { $('#capIn').value = ''; return; }
   S.pend = L.parse(v, today()); if (!S.pend.length) return; if (quickOk(S.pend)) { savePend(); return; } confirmSheet(); });
 function quickOk(p) { if (S.app.prefs && S.app.prefs.rapido === false) return false;
-  return p.every(x => (x.kind === 'mov' && num(x.valor) > 0 && x.tipo && !matchDeuda(x)) || (x.kind === 'rem' && x.at && !x.auto) || (x.kind === 'pago' && x.fecha && x.nombre) || (x.kind === 'deuda' && num(x.valor) > 0 && x.quien) || x.kind === 'habit'); }
+  return p.every(x => (x.kind === 'mov' && num(x.valor) > 0 && x.tipo && !matchDeuda(x)) || (x.kind === 'rem' && x.at && !x.auto) || (x.kind === 'pago' && x.fecha && x.nombre) || (x.kind === 'deuda' && num(x.valor) > 0 && x.quien) || (x.kind === 'saldo' && num(x.valor) > 0) || x.kind === 'habit'); }
 
 /* ================= Voz ================= */
 // Dos caminos: 1) el navegador escucha (Android, Chrome, Safari en pestaña); 2) el micrófono del teclado (iPhone desde el ícono).
