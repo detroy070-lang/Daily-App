@@ -157,7 +157,7 @@ async function init() {
 async function maybeOwner() { try { if (USER && await USER.isOwner() && !S.app.sheet.id) { S.app.sheet.id = OWNER_SHEET; S.app.sheet.on = true; saveApp(); render(); } } catch (e) {} }
 async function resolveNames() { if (!USER || !USER.profiles) return; const ids = [...new Set(S.shared.map(x => x.by).filter(Boolean))].filter(i => !(i in S.names)); if (!ids.length) return;
   try { const ps = await USER.profiles(ids); for (const i of ids) S.names[i] = (ps[i] && ps[i].name) || ''; render(); } catch (e) {} }
-function ready() { if (S.loaded) return; S.loaded = true; if (/[?&]instalar=1/.test(location.search)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} setTimeout(() => { if (!installed()) installSheet(); }, 900); } setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(goAnotar, 400); setTimeout(() => cargarIdeas().then(() => { if (ideasNuevas().length && !$('#shade').classList.contains('open')) render(); }), 1600); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cargarIdeas(true).then(() => { if (ideasNuevas().length && !$('#shade').classList.contains('open')) render(); }); }); setTimeout(rachaRun, 1300); setTimeout(() => { const pc = lsGet('da-pareja'); if (pc && S.mode === 'db') parejaInvite(pc); }, 1100); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o toca 🎙 para hablar'; applyTheme();
+function ready() { if (S.loaded) return; S.loaded = true; if (/[?&]instalar=1/.test(location.search)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} setTimeout(() => whenFree(() => { if (!installed() && !$('#shade').classList.contains('open')) installSheet(); }), 900); } setInterval(remTick, 10000); setTimeout(remTick, 1500); setTimeout(goAnotar, 400); setTimeout(() => cargarIdeas().then(() => { if (ideasNuevas().length && !$('#shade').classList.contains('open')) render(); }), 1600); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cargarIdeas(true).then(() => { if (ideasNuevas().length && !$('#shade').classList.contains('open')) render(); }); }); setTimeout(rachaRun, 1300); setTimeout(() => whenFree(() => { const pc = lsGet('da-pareja'); if (pc && S.mode === 'db') parejaInvite(pc); }), 1100); setTimeout(checkPush, 1200); setTimeout(refreshSheets, 800); setInterval(() => { if (document.visibilityState === 'visible') refreshSheets(); }, 60000); const i = $('#capIn'); i.disabled = false; i.placeholder = 'Escribe o toca 🎙 para hablar'; applyTheme();
   if (!S.app.spaces) { const used = S.movs.length + S.app.tasks.length; if (used) { S.app.spaces = ['plata', 'agenda', 'movimiento', 'nosotros'].map(t => ({ id: t, tpl: t, on: true })); saveApp(); } }
   render(); if (!S.app.spaces) onboardSheet(); }
 
@@ -501,7 +501,7 @@ function ringRem(r) {
   try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {}
   if (document.visibilityState !== 'visible') { if (!S.pushSub && pushCapable() && Notification.permission === 'granted') navigator.serviceWorker.getRegistration().then(reg => reg && reg.showNotification('⏰ Recordatorio', { body: r.texto, tag: r.id + '-' + r.at, data: { url: '/#recordatorios' } })).catch(() => {}); return; }
   beep();
-  if ($('#shade').classList.contains('open') && S.ringing !== r.id) { toast('⏰ ' + r.texto, 'Hecho', () => remDone(r.id)); return; }
+  if (($('#shade').classList.contains('open') || isField(document.activeElement)) && S.ringing !== r.id) { toast('⏰ ' + r.texto, 'Hecho', () => remDone(r.id)); return; }
   S.ringing = r.id; const b = (a, v, n, c) => '<button class="btn ' + c + '" style="flex:1" data-a="' + a + '" data-id="' + esc(r.id) + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + n + '</button>';
   openSheet(sheetHead('⏰ Recordatorio', cap(fmtAt(r.at))) + '<div class="g card ambar tint" style="margin-top:14px"><p style="margin:0;font-size:22px;font-weight:700;line-height:1.3">' + esc(r.texto) + '</p></div>' +
     '<div style="display:flex;gap:8px;margin-top:14px">' + b('remSnooze', 10, '+10 min', 'gl') + b('remSnooze', 30, '+30 min', 'gl') + b('remSnooze', 60, '+1 hora', 'gl') + '</div><button class="btn pri" style="width:100%;margin-top:10px" data-a="remDone" data-id="' + esc(r.id) + '">Listo, ya lo hice</button>'); }
@@ -615,7 +615,7 @@ function ideasVivo() { clearInterval(IDEAS_TICK); let n = 0;
   IDEAS_TICK = setInterval(async () => { const box = $('#sheet [data-ideas]'); if (!box) { clearInterval(IDEAS_TICK); IDEAS_TICK = null; return; }
     for (const x of S.ideas || []) { const p = Math.round(ideaPct(x)); const f = $('#sheet [data-idea="' + x.id + '"] .ifill'); if (f) f.style.width = p + '%'; const t = $('#sheet [data-pct="' + x.id + '"]'); if (t && x.estado !== 'negada') t.textContent = p + ' %'; }
     if (++n % 3) return; const antes = JSON.stringify(S.ideas); await cargarIdeas(true); if (JSON.stringify(S.ideas) === antes) return;
-    const one = box.getAttribute('data-ideas'); const ta = $('#sheet textarea'); if (ta && ta.value) return; if (one) ideaSheet(one, one); else { const el = $('#ideasL'); if (el) el.innerHTML = ideasHtml(); } ideasVistas(); }, 3000); }
+    const one = box.getAttribute('data-ideas'); const ta = $('#sheet textarea'); if ((ta && ta.value) || typingIn($('#sheet'))) return; if (one) ideaSheet(one, one); else { const el = $('#ideasL'); if (el) el.innerHTML = ideasHtml(); } ideasVistas(); }, 3000); }
 function ideasSheet() {
   openSheet('<div data-ideas="">' + sheetHead('Mis ideas', 'Lo que pediste y cómo va') + '<div id="ideasL" class="stack" style="margin-top:12px">' + ideasHtml() + '</div><button class="btn pri" style="width:100%;margin-top:14px" data-a="feedbackSheet">' + ic('plus') + 'Enviar otra idea</button></div>');
   ideasVivo(); cargarIdeas(true).then(() => { const el = $('#ideasL'); if (el) { el.innerHTML = ideasHtml(); ideasVistas(); render(); } }); }
@@ -704,19 +704,32 @@ function vDatos() {
   '<div class="g card" style="margin-top:14px"><div class="grid3">' + [['Movimientos', cnt.plata], ['Tareas', cnt.agenda], ['Días activos', cnt.movimiento], ['Compartido', cnt.nosotros], ['En espacios', cnt.esp], ['Tamaño', (size / 1024).toFixed(0) + ' KB']].map(([n, v]) => '<div><div class="num" style="font-size:20px">' + esc(v) + '</div><div class="sub">' + n + '</div></div>').join('') + '</div>' +
   '<p class="sub" style="margin:12px 0 0">' + esc(saveLabel()) + (ago !== null ? ' · último guardado ' + (ago < 1 ? 'hace un momento' : 'hace ' + ago + ' min') : '') + (S.app.sheet.on && S.app.sheet.id ? ' · Google Sheets vinculada' : '') + (window.SD_CLOUD && window.SD_CLOUD.status().pending ? ' · ' + window.SD_CLOUD.status().pending + (window.SD_CLOUD.status().pending === 1 ? ' cambio esperando' : ' cambios esperando') + ' conexión' : '') + '</p></div>' +
   '<div class="g card" style="margin-top:12px"><label class="sr" for="qIn">Buscar</label><input id="qIn" data-f="q" type="search" placeholder="Buscar: empanadas, SOAT, internet…" value="' + esc(S.q) + '"><div class="pills" style="margin-top:10px" role="group" aria-label="Filtrar">' + fl.map(([k, n]) => '<button class="pill" data-a="qf" data-v="' + k + '" aria-pressed="' + (S.qf === k) + '">' + n + '</button>').join('') + '</div></div>' +
-  '<div class="g card" style="margin-top:12px">' + (shown.length ? shown.slice(0, 150).map(r => '<div class="row"><button class="rowb" data-a="edit" data-v="' + r.kind + '" data-id="' + esc(r.id) + '"><span style="font-weight:700;display:block">' + esc(r.t) + '</span><span class="sub">' + esc((r.d ? L.shortDate(r.d) + ' · ' : '') + r.s) + '</span></button>' + (r.v ? '<span class="amt">' + esc(r.v) + '</span>' : '') + '</div>').join('') + (shown.length > 150 ? '<p class="sub">Mostrando 150 de ' + shown.length + '. Afina la búsqueda.</p>' : '') : '<p class="sub" style="margin:4px 0">No hay registros' + (S.q ? ' con «' + esc(S.q) + '»' : '') + '.</p>') + '</div>' +
+  '<div class="g card" id="qRes" style="margin-top:12px">' + (shown.length ? shown.slice(0, 150).map(r => '<div class="row"><button class="rowb" data-a="edit" data-v="' + r.kind + '" data-id="' + esc(r.id) + '"><span style="font-weight:700;display:block">' + esc(r.t) + '</span><span class="sub">' + esc((r.d ? L.shortDate(r.d) + ' · ' : '') + r.s) + '</span></button>' + (r.v ? '<span class="amt">' + esc(r.v) + '</span>' : '') + '</div>').join('') + (shown.length > 150 ? '<p class="sub">Mostrando 150 de ' + shown.length + '. Afina la búsqueda.</p>' : '') : '<p class="sub" style="margin:4px 0">No hay registros' + (S.q ? ' con «' + esc(S.q) + '»' : '') + '.</p>') + '</div>' +
   '<h2>Respaldo</h2><div class="g card stack">' + (DL ? '<button class="btn gl" data-a="exportJson">Descargar respaldo completo (.json)</button><button class="btn gl" data-a="exportCsv">Exportar movimientos (CSV)</button>' : '<p class="sub" style="margin:0">Las descargas no están disponibles en esta vista.</p>') + '<label class="btn gl" for="impIn" style="cursor:pointer">Importar un respaldo</label><input id="impIn" type="file" accept=".json,application/json" class="sr" data-f="import"><p class="sub" style="margin:0">Importar suma lo que no tengas. No borra nada.</p></div>' +
   '<h2>Historial</h2><div class="g card">' + (S.log.length ? S.log.slice(0, 40).map(x => '<div class="row" style="min-height:44px"><span style="font-size:14px">' + esc(x.tx) + '</span><span class="sub" style="white-space:nowrap">' + esc(L.shortDate(L.ymd(new Date(x.at)))) + ' ' + new Date(x.at).toTimeString().slice(0, 5) + '</span></div>').join('') : '<p class="sub" style="margin:4px 0">Aquí verás cada cambio que hagas.</p>') + '</div>';
 }
 
 function applyLook() { const h = S.app.home || {}, de = document.documentElement; de.dataset.accent = h.color || 'menta'; de.classList.toggle('compact', !!h.compacto); }
-function render() {
-  if (!S.loaded) return; applyLook(); const r = route(); const main = $('#main'); const y = window.scrollY; const prev = main.dataset.v;
+// Teclado: nunca se redibuja la pantalla debajo del campo donde la persona está escribiendo.
+// Antes, cada guardado, cambio en tiempo real o revisión de fondo reemplazaba la pantalla completa,
+// el campo enfocado desaparecía y el celular cerraba el teclado. Ahora se espera a que suelte el campo.
+function isField(el) { return !!el && el.nodeType === 1 && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable === true || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|file|range|color|hidden|image)$/i.test(el.type || 'text'))); }
+function typingIn(box) { const a = document.activeElement; return !!(box && a && a !== document.body && isField(a) && box.contains(a)); }
+let RENDER_LATER = false;
+function flushRender() { if (!RENDER_LATER || typingIn($('#main'))) return; render(); }
+document.addEventListener('focusout', e => { if (RENDER_LATER && e.target && $('#main').contains(e.target)) setTimeout(flushRender, 350); });
+// Para avisos que llegan solos (hojas, recordatorios): si está escribiendo, se muestran cuando suelte el teclado.
+function whenFree(fn) { if (!isField(document.activeElement)) { fn(); return; } document.addEventListener('focusout', () => setTimeout(() => whenFree(fn), 400), { once: true }); }
+function render(opts) {
+  if (!S.loaded) return; const main = $('#main');
+  if (!(opts && opts.force) && typingIn(main)) { RENDER_LATER = true; return; }
+  RENDER_LATER = false; applyLook(); const r = route(); const y = window.scrollY; const prev = main.dataset.v;
   const sp = r.startsWith('sp-') ? findSp(r.slice(3)) : null;
   main.innerHTML = r === 'plata' ? vPlata() : r === 'movimiento' ? vMov() : r === 'agenda' ? vAgenda() : r === 'nosotros' ? vNos() : r === 'datos' ? vDatos() : r === 'recordatorios' ? vRem() : r === 'ayuda' ? vAyuda() : r.startsWith('sp-') ? vSpace(sp) : vHome();
   main.dataset.v = r; if (prev === r) window.scrollTo(0, y); else window.scrollTo(0, 0);
-  const q = $('#qIn'); if (q && document.activeElement !== q && S._qf) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); S._qf = false; }
 }
+// Búsqueda en Mis datos: solo se cambian los resultados; la caja donde escribe no se toca.
+function qRefresh() { const box = $('#qRes'); if (!box || route() !== 'datos') { render(); return; } const t = document.createElement('template'); t.innerHTML = vDatos(); const n = t.content.querySelector('#qRes'); if (n) box.innerHTML = n.innerHTML; }
 addEventListener('hashchange', () => { if (goAnotar()) return; if ($('#shade').classList.contains('open')) closeSheet(); render(); });
 // #anotar (desde el aviso de la noche o un atajo): deja la barra lista para dictar.
 function goIdeas() { if (location.hash !== '#ideas') return false; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} render(); setTimeout(ideasSheet, 60); return true; }
@@ -1386,11 +1399,11 @@ const F = {
   edChk: el => { if (S.edit) S.edit.draft[el.dataset.k] = el.checked; },
   import: el => { const f = el.files && el.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => importText(String(rd.result || '')); rd.readAsText(f); el.value = ''; }
 };
-document.addEventListener('change', e => { const el = e.target.closest('[data-f]'); if (el && F[el.dataset.f]) F[el.dataset.f](el, e); });
+document.addEventListener('change', e => { const el = e.target.closest('[data-f]'); if (el && F[el.dataset.f]) F[el.dataset.f](el, e); if (RENDER_LATER && el && el.tagName === 'SELECT') render({ force: true }); });
 document.addEventListener('input', e => { const el = e.target.closest('[data-f]'); if (!el) return;
   if (el.dataset.f === 'cf' && el.type !== 'checkbox' && el.tagName !== 'SELECT') { const x = S.pend[+el.dataset.i]; if (x) x[el.dataset.k] = el.value; }
   if (el.dataset.f === 'ed' && S.edit) S.edit.draft[el.dataset.k] = el.value;
-  if (el.dataset.f === 'q') { S.q = el.value; S._qf = true; clearTimeout(F._qt); F._qt = setTimeout(render, 200); } });
+  if (el.dataset.f === 'q') { S.q = el.value; clearTimeout(F._qt); F._qt = setTimeout(qRefresh, 200); } });
 
 const FORMS = {
   task: fd => { const raw = String(fd.get('texto')); let it = L.parseOne(raw, today()); if (!it || it.kind !== 'task') it = L.parseOne('recuérdame ' + raw, today());
@@ -1400,7 +1413,7 @@ const FORMS = {
   plan: fd => { const p = { id: uidGen('p'), kind: 'plan', texto: String(fd.get('texto')).trim().slice(0, 80), fecha: fd.get('fecha') || '', hora: '', hecho: false, by: S.uid || 'yo', at: Date.now() }; S.shared.push(p); put('shared', p); logEv('Plan: ' + p.texto); render(); },
   metaPareja: fd => { const m = { id: 'meta', kind: 'meta', nombre: String(fd.get('nombre')).trim().slice(0, 40), objetivo: num(fd.get('objetivo')), ahorrado: 0, by: S.uid || 'yo', at: Date.now() }; S.shared.push(m); put('shared', m); closeSheet(); render(); },
   aporteP: fd => { const m = S.shared.find(x => x.kind === 'meta'); const v = num(fd.get('valor')); if (m && v) { m.ahorrado = (+m.ahorrado || 0) + v; put('shared', m); logEv('Aporte a ' + m.nombre + ' ' + L.money(v)); } closeSheet(); render(); toast('Aporte de ' + L.money(v) + ' sumado'); },
-  recItem: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'item', { t: String(fd.get('t')).trim().slice(0, 200), d: '', h: false }); logEv('Agregaste ' + fd.get('t')); render(); setTimeout(() => { const n = document.querySelector('form[data-form=recItem][data-b="' + f.dataset.b + '"] input'); if (n) n.focus(); }, 0); },
+  recItem: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'item', { t: String(fd.get('t')).trim().slice(0, 200), d: '', h: false }); logEv('Agregaste ' + fd.get('t')); render({ force: true }); const n = document.querySelector('form[data-form=recItem][data-b="' + f.dataset.b + '"] input'); if (n) n.focus(); },
   recDue: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'item', { t: String(fd.get('t')).trim().slice(0, 120), d: fd.get('d') || '', v: num(fd.get('v') || 0), h: false }); logEv('Agregaste ' + fd.get('t')); render(); },
   recHabit: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'habit', { t: String(fd.get('t')).trim().slice(0, 60) }); logEv('Nuevo hábito: ' + fd.get('t')); render(); },
   newPass: async fd => { const m = $('#passMsg'); if (fd.get('p1') !== fd.get('p2')) { m.textContent = 'No coinciden.'; return; } m.textContent = 'Guardando…'; try { await window.SD_CLOUD.changePassword(fd.get('p1')); closeSheet(); toast('Contraseña cambiada'); logEv('Cambiaste tu contraseña'); } catch (e) { m.textContent = e.message; } },
@@ -1423,7 +1436,7 @@ const FORMS = {
   feedback: async fd => { const m = $('#fbMsg'); if (m) m.textContent = 'Enviando…'; try { await window.SD_CLOUD.feedback(fd.get('t'), { vista: route() || 'inicio', espacios: spaces().map(x => x.tpl), ua: navigator.userAgent.slice(0, 120) }); logEv('Enviaste un comentario'); S.ideas = null; ideasSheet(); toast('¡Gracias! Mira aquí cómo avanza tu idea'); } catch (e) { if (m) m.textContent = e.message; } },
   recNote: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'note', { t: String(fd.get('t')).trim().slice(0, 1000), d: T() }); logEv('Nota guardada'); render(); }
 };
-document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } FORMS[f.dataset.form](new FormData(f), f); });
+document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } FORMS[f.dataset.form](new FormData(f), f); if (RENDER_LATER) render({ force: true }); });
 
 $('#capForm').addEventListener('submit', e => { e.preventDefault(); stopMic(); kbStop(); const v = $('#capIn').value.trim(); if (!v) { $('#capIn').focus(); return; }
   if (isQuestion(v) && askSheet(v)) { $('#capIn').value = ''; return; }
@@ -1436,7 +1449,7 @@ function quickOk(p) { if (S.app.prefs && S.app.prefs.rapido === false) return fa
 const VPREF = (() => { try { return JSON.parse(localStorage.getItem('da-voz') || '{}') || {}; } catch (e) { return {}; } })();
 const vSave = () => { try { localStorage.setItem('da-voz', JSON.stringify(VPREF)); } catch (e) {} };
 const autoSend = () => VPREF.auto !== false;
-let listening = false, base = '', heard = false, voiceErr = '', kbMode = false, kbTimer = 0, kbTyped = false;
+let listening = false, base = '', heard = false, voiceErr = '', kbMode = false, kbTimer = 0, kbTyped = false, kbLen = 0;
 function vbar(html) { const b = $('#vbar'); if (!b) return; if (!html) { b.hidden = true; b.innerHTML = ''; return; } b.innerHTML = html; b.hidden = false; }
 function vbarListen(text) { vbar('<span class="vdot" aria-hidden="true"></span><span class="vtx"><b>Te escucho… habla normal</b><span>' + esc(text || 'Ej: «gasté 10K en almuerzo»') + '</span></span><button type="button" class="btn pri sm" data-a="vDone">Listo</button>'); }
 function vbarKb(state) {
@@ -1444,9 +1457,13 @@ function vbarKb(state) {
   const run = state === 'wait' && autoSend();
   vbar('<span class="mini menta" aria-hidden="true">' + ic('mic') + '</span><span class="vtx"><b>' + m[0] + '</b><span>' + m[1] + '</span>' + (run ? '<div class="vprog"><i class="run"></i></div>' : '') + '</span>' +
     (run ? '<button type="button" class="btn gl sm" data-a="vHold">Esperar</button>' : '<button type="button" class="btn tx sm" data-a="vHelp">¿Cómo?</button>') + '<button type="button" class="ib" data-a="vOff" aria-label="Cerrar dictado">' + ic('x') + '</button>'); }
-function kbStart() { kbMode = true; kbTyped = false; clearTimeout(kbTimer); const i = $('#capIn'); i.focus(); vbarKb('start'); $('#micBtn').classList.add('on'); }
+function kbStart() { kbMode = true; kbTyped = false; clearTimeout(kbTimer); const i = $('#capIn'); kbLen = i.value.length; i.focus(); vbarKb('start'); $('#micBtn').classList.add('on'); }
 function kbStop() { if (!kbMode) return; kbMode = false; clearTimeout(kbTimer); vbar(''); $('#micBtn').classList.remove('on'); }
-$('#capIn').addEventListener('input', () => { if (!kbMode) return; clearTimeout(kbTimer); const v = $('#capIn').value.trim();
+
+$('#capIn').addEventListener('input', e => { const len = $('#capIn').value.length, d = len - kbLen; kbLen = len; if (!kbMode) return;
+  // Escribir a mano suma o borra de a una letra; el dictado mete palabras enteras. Así no se envía solo mientras alguien teclea.
+  if (len && (d === 1 || /^delete/.test(e.inputType || ''))) kbTyped = true;
+  clearTimeout(kbTimer); const v = $('#capIn').value.trim();
   if (!v) { vbarKb(kbTyped ? 'typing' : 'start'); return; }
   if (kbTyped || !autoSend()) { vbarKb(kbTyped ? 'typing' : 'wait'); return; }
   vbarKb('wait'); kbTimer = setTimeout(() => { if (kbMode && !kbTyped && $('#capIn').value.trim()) $('#capForm').requestSubmit(); }, 2500); });
