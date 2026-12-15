@@ -37,7 +37,13 @@ const { open, sleep } = require('./harness.js');
       out.tecleoNoEnvia = !$('#shade').classList.contains('open') && /Escribiendo/.test($('#vbar').textContent);
       A.click($('[data-a=vOff]')); await sleep(10); inp.value = '';
       out.cerrarDictado = $('#vbar').hidden;
-    } else { out.guiaMic = true; out.barraVoz = true; out.cuentaAtras = true; out.envioSolo = true; out.tecleoNoEnvia = true; out.cerrarDictado = true; }
+      // Android (Gboard): las teclas llegan como «Unidentified»; escribir letra por letra tampoco se envía solo
+      A.click($('#micBtn')); await sleep(20);
+      for (const v of ['p', 'pa', 'pan']) { fire('keydown', { key: 'Unidentified' }); inp.value = v; fire('input'); await sleep(30); }
+      await sleep(2800);
+      out.tecleoAndroidNoEnvia = !$('#shade').classList.contains('open') && inp.value === 'pan';
+      A.click($('[data-a=vOff]')); await sleep(10); inp.value = '';
+    } else { out.tecleoAndroidNoEnvia = true; out.guiaMic = true; out.barraVoz = true; out.cuentaAtras = true; out.envioSolo = true; out.tecleoNoEnvia = true; out.cerrarDictado = true; }
   }
 
   // 4. Instalar
