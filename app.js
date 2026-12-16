@@ -44,14 +44,17 @@ const TPL = {
     blocks: [{ id: 'venc', type: 'due', title: 'Vencimientos y mantenimiento', warn: 15, seed: ['SOAT', 'Tecnomecánica', 'Cambio de aceite'], kw: /\b(soat|tecno|tecnomecanica|aceite|llanta|revision|mantenimiento|impuesto)\b/ }, { id: 'km', type: 'daily', title: 'Kilometraje', unit: 'km', input: 'number', last: true, kw: /\b(kilometraje|odometro|km)\b/ }] },
   mascota: { nombre: 'Mascota', c: 'menta', icon: 'paw', desc: 'Vacunas, comida y veterinario', kw: /\b(perro|perrita|gato|gata|mascota|veterinari|vacuna|desparasit|concentrado|paseo del perro)\b/,
     blocks: [{ id: 'cuidados', type: 'due', title: 'Vacunas y cuidados', warn: 7, seed: ['Vacunas', 'Desparasitación'], kw: /\b(vacuna|desparasit|veterinari|bano|peluqueria)\b/ }, { id: 'notas', type: 'note', title: 'Notas' }] },
-  salud: { nombre: 'Citas de salud', c: 'cielo', icon: 'heart', desc: 'Citas y exámenes', kw: /\b(cita|medico|odontolog|eps|examen|laboratorio|control)\b/,
-    blocks: [{ id: 'citas', type: 'due', title: 'Citas y exámenes', warn: 3, kw: /\b(cita|medico|odontolog|eps|examen|laboratorio|control)\b/ }, { id: 'notas', type: 'note', title: 'Preguntas para la próxima cita' }] },
+  salud: { nombre: 'Salud', c: 'cielo', icon: 'heart', desc: 'Citas, pastillas y deporte', kw: /\b(cita|medico|odontolog|eps|examen|laboratorio|control|pastilla|medicamento)\b/,
+    tabs: [['salud', 'Salud', ['citas', 'meds', 'notas']], ['deporte', 'Deporte', ['rutina']]],
+    blocks: [{ id: 'citas', type: 'due', title: 'Citas médicas y exámenes', warn: 3, kw: /\b(cita|medico|odontolog|eps|examen|laboratorio|control)\b/ }, { id: 'meds', type: 'meds', title: 'Pastillas' }, { id: 'rutina', type: 'rutina', title: 'Mi deporte' }, { id: 'notas', type: 'note', title: 'Preguntas para la próxima cita' }] },
+  emociones: { nombre: 'Emociones', c: 'lila', icon: 'smile', desc: 'Cómo te sientes cada día', kw: /\b(me siento|feliz|triste|ansios|estresad|enojad|cansad|tranquil)\b/,
+    blocks: [{ id: 'animo', type: 'mood', title: '¿Cómo te sientes hoy?' }, { id: 'paso', type: 'note', title: '¿Qué pasó hoy? (opcional)' }] },
   habitos: { nombre: 'Hábitos', c: 'ambar', icon: 'spark', desc: 'Empezar o dejar algo', kw: /\b(habito|todos los dias|dejar de|empezar a)\b/,
     blocks: [{ id: 'h', type: 'yesno', title: 'Mis hábitos', seed: ['Leer 10 minutos'] }] },
   documentos: { nombre: 'Documentos', c: 'coral', icon: 'doc', desc: 'Que nada se venza', kw: /\b(pasaporte|licencia|cedula|renovar|visa|documento)\b/,
     blocks: [{ id: 'venc', type: 'due', title: 'Vencimientos', warn: 30, seed: ['Licencia de conducción', 'Pasaporte'], kw: /\b(pasaporte|licencia|cedula|renovar|visa|documento)\b/ }] }
 };
-const NEEDS = [['plata', 'Ordenar mi plata'], ['movimiento', 'Hacer ejercicio'], ['agenda', 'Organizar mi día'], ['nosotros', 'Mi relación de pareja'], ['hogar', 'La casa al día'], ['descanso', 'Dormir mejor'], ['comida', 'Comer más en casa'], ['aprender', 'Aprender algo'], ['trabajo', 'Trabajos extra y clientes'], ['mente', 'Tener más calma'], ['vehiculo', 'Mi moto o carro'], ['mascota', 'Mi mascota'], ['salud', 'Citas de salud'], ['habitos', 'Crear hábitos'], ['documentos', 'Que no se me venza nada']];
+const NEEDS = [['plata', 'Ordenar mi plata'], ['movimiento', 'Hacer ejercicio'], ['agenda', 'Organizar mi día'], ['nosotros', 'Mi relación de pareja'], ['hogar', 'La casa al día'], ['descanso', 'Dormir mejor'], ['comida', 'Comer más en casa'], ['aprender', 'Aprender algo'], ['trabajo', 'Trabajos extra y clientes'], ['mente', 'Tener más calma'], ['vehiculo', 'Mi moto o carro'], ['mascota', 'Mi mascota'], ['salud', 'Salud: citas, pastillas y deporte'], ['emociones', 'Saber cómo me siento'], ['habitos', 'Crear hábitos'], ['documentos', 'Que no se me venza nada']];
 const BEHAV = [
   ['vehiculo', /\b(moto|gasolina|soat|tecnomecanica|aceite|llanta|parqueadero|peaje)\b/, 2, 'registraste gastos de moto o transporte'],
   ['mascota', /\b(perro|perrita|gato|gata|mascota|veterinari|concentrado|vacuna)\b/, 1, 'mencionaste a tu mascota'],
@@ -90,7 +93,7 @@ const ICON = {
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>', brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   leaf: '<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/>', moto: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7M10 10l-1-3H7"/>',
   paw: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="9" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"/>',
-  heart: '<path d="M3 12h4l2-4 3 8 2-4h7"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>', doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  heart: '<path d="M3 12h4l2-4 3 8 2-4h7"/>', smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2M9 10h.01M15 10h.01"/>', pill: '<path d="M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7z"/><path d="M8.5 8.5l7 7"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>', doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>', back: '<path d="M15 6l-6 6 6 6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   check: '<path d="M5 12l5 5 9-10"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
   db: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', plus: '<path d="M12 5v14M5 12h14"/>', chev: '<path d="M9 6l6 6-6 6"/>'
@@ -204,6 +207,14 @@ function createSpace(tpl) {
 function spaceSummary(sp) {
   const d = spDef(sp), t = T();
   if (!d.blocks || !d.blocks.length) return { num: '', sub: d.desc || '' };
+  const mb = d.blocks.find(b => b.type === 'mood'); if (mb) { const a = ANIMO[dailyVal(sp.id, mb.id, t)]; let n = 0; for (let i = 0; i < 7; i++) if (ANIMO[dailyVal(sp.id, mb.id, L.ymd(L.addDays(today(), -i)))]) n++;
+    return { num: a ? a[1] + ' ' + a[2] : '¿Cómo vas?', sub: a ? 'así te sientes hoy' : 'toca un emoji', pct: n / 7 }; }
+  const rb = d.blocks.find(b => b.type === 'rutina'), ds = dosisHoy(sp);
+  if ((rb && sp.rut) || ds.length) { const sem = rb && sp.rut ? rutSemana(sp) : [], plan = sem.filter(x => x.r), hechos = plan.filter(x => x.v === 1).length, hoy = rb && rutHoy(sp), v = hoy ? dailyVal(sp.id, rb.id, t) : null, tom = ds.filter(x => x.ok).length;
+    const total = plan.length + ds.length, pct = total ? (hechos + tom) / total : null;
+    const num = hoy ? (v === 1 ? 'Cumpliste' : v === 0 ? 'Hoy no' : 'Hoy: ' + hoy) : ds.length ? tom + ' de ' + ds.length : hechos + ' de ' + plan.length;
+    const sub = hoy ? (v === 1 ? hoy.toLowerCase() + ' hecho' : 'toca ' + hoy.toLowerCase()) : ds.length ? 'pastillas hoy' : 'entrenos esta semana';
+    return { num, sub, pct }; }
   for (const b of d.blocks) {
     if (b.type === 'due') { const it = recsOf(sp.id, b.id, 'item').filter(x => !x.h); const dated = it.filter(x => x.d).sort((a, z) => a.d.localeCompare(z.d));
       if (dated[0]) { const k = daysTo(dated[0].d); return { num: k < 0 ? 'Vencido' : k === 0 ? 'Hoy' : k + (k === 1 ? ' día' : ' días'), sub: dated[0].t, warn: k <= (b.warn || 3) }; }
@@ -218,7 +229,7 @@ function spaceSummary(sp) {
 }
 function matchTargets(text) {
   const n = L.norm(text); const out = [];
-  for (const sp of spaces()) { const d = TPL[sp.tpl]; if (!d) continue; for (const b of d.blocks) { if (b.type === 'yesno') continue; const hit = b.kw && b.kw.test(n) ? 2 : d.kw && d.kw.test(n) ? 1 : 0; out.push({ v: sp.id + ':' + b.id, label: d.nombre + ' · ' + b.title, type: b.type, hit, b, sp }); } }
+  for (const sp of spaces()) { const d = TPL[sp.tpl]; if (!d) continue; for (const b of d.blocks) { if (!['check', 'due', 'daily', 'note'].includes(b.type)) continue; const hit = b.kw && b.kw.test(n) ? 2 : d.kw && d.kw.test(n) ? 1 : 0; out.push({ v: sp.id + ':' + b.id, label: d.nombre + ' · ' + b.title, type: b.type, hit, b, sp }); } }
   return out.sort((a, z) => z.hit - a.hit);
 }
 function spaceSuggestion() {
@@ -228,6 +239,52 @@ function spaceSuggestion() {
     const c = texts.filter(t => rx.test(t)).length; if (c >= min) return { tpl, why }; }
   return null;
 }
+/* ================= Paneles fáciles: se configuran una vez y luego solo se marca ================= */
+const RECOMENDADOS = ['plata', 'salud', 'emociones'];
+const ANIMOS = [['feliz', '😄', 'Feliz'], ['bien', '🙂', 'Bien'], ['normal', '😐', 'Normal'], ['cansado', '😴', 'Cansado'], ['triste', '😔', 'Triste'], ['ansioso', '😰', 'Ansioso'], ['enojado', '😠', 'Enojado']];
+const ANIMO = Object.fromEntries(ANIMOS.map(a => [a[0], a]));
+const ANIMO_VOZ = [['feliz', /\b(feliz|content[oa]|alegre|muy bien|super bien|genial|feli)\b/], ['cansado', /\b(cansad[oa]|agotad[oa]|con sueno|rendid[oa])\b/], ['ansioso', /\b(ansios[oa]|estresad[oa]|preocupad[oa]|nervios[oa]|ansiedad|estres)\b/], ['enojado', /\b(enojad[oa]|brav[oa]|molest[oa]|rabia|furios[oa])\b/], ['triste', /\b(triste|bajonead[oa]|deprimid[oa]|mal|aburrid[oa])\b/], ['normal', /\b(normal|mas o menos|regular)\b/], ['bien', /\b(bien|tranquil[oa]|en paz|relajad[oa])\b/]];
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], SEMANA = [1, 2, 3, 4, 5, 6, 0];
+const DEPORTES = ['Gimnasio', 'Correr', 'Fútbol', 'Natación', 'Bici', 'Caminar', 'Yoga', 'Otro'];
+const RUTINAS = { Gimnasio: ['Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazo', 'Abdomen', 'Pecho y tríceps', 'Espalda y bíceps', 'Full body', 'Cardio'], Correr: ['Trote suave', 'Series rápidas', 'Fondo largo', 'Subidas'], 'Fútbol': ['Partido', 'Entreno', 'Técnica', 'Físico'], 'Natación': ['Técnica', 'Resistencia', 'Series'], Bici: ['Ruta corta', 'Ruta larga', 'Subidas', 'Rodillo'], Caminar: ['Caminata corta', 'Caminata larga', 'Subidas'], Yoga: ['Flexibilidad', 'Fuerza', 'Relajación'], _: ['Entreno suave', 'Entreno fuerte', 'Partido o clase', 'Técnica'] };
+const blkOf = (sp, type) => (spDef(sp).blocks || []).find(b => b.type === type);
+const hhmm = d => pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+const horaTx = h => hm(new Date('2000-01-01T' + h + ':00'));
+const rutHoy = (sp, d) => (sp && sp.rut && sp.rut.dias && sp.rut.dias[L.fromYmd(d || T()).getDay()]) || null;
+function rutSemana(sp) { const t = today(), off = (t.getDay() + 6) % 7, out = [];
+  for (let i = 0; i < 7; i++) { const dd = L.addDays(t, i - off), k = L.ymd(dd); out.push({ k, dow: dd.getDay(), r: ((sp.rut || {}).dias || {})[dd.getDay()] || '', v: dailyVal(sp.id, 'rutina', k), hoy: k === T() }); } return out; }
+const medDoseId = (sp, b, m, h, d) => sp + '_' + b + '_' + m + '_' + String(h).replace(':', '') + '_' + d;
+function dosisHoy(sp) { const b = blkOf(sp, 'meds'); if (!b) return []; const t = T(), out = [];
+  for (const m of recsOf(sp.id, b.id, 'med')) for (const h of m.horas || []) { const id = medDoseId(sp.id, b.id, m.id, h, t); out.push({ sp: sp.id, b: b.id, m, h, id, ok: S.recs.some(r => r.id === id) }); }
+  return out.sort((a, z) => a.h.localeCompare(z.h)); }
+function medMarcar(sp, b, m, h, on) { const id = medDoseId(sp, b, m, h, T()), has = S.recs.find(z => z.id === id);
+  if (on && !has) { const r = { id, sp, b, k: 'yes', d: T(), at: Date.now() }; S.recs.push(r); put('recs', r); } else if (!on && has) { S.recs = S.recs.filter(z => z !== has); del('recs', id); } }
+function rutMarcar(id, v) { const sp = findSp(id); if (!sp) return; const hoy = rutHoy(sp); setDaily(sp.id, 'rutina', T(), v);
+  if (v === 1) { habSet(T(), h => { h.entreno = true; }); logEv('Cumpliste: ' + (hoy || 'entreno')); } else if (v === 0) logEv('Hoy no entrenaste'); render();
+  if (v === 1) toast('¡Cumpliste con ' + (hoy || 'tu entreno').toLowerCase() + '! Tu progreso sube.'); }
+// Lo que se dice por voz y va directo a un panel: «me siento cansado», «ya entrené», «me tomé la pastilla».
+function vozPanel(v) { const n = L.norm(v); if (/\d/.test(n)) return false;
+  const emo = spaces().find(sp => blkOf(sp, 'mood'));
+  if (emo && n.split(' ').length <= 8 && /\b(me siento|estoy|amaneci|ando|me senti)\b/.test(n)) { const hit = ANIMO_VOZ.find(([, rx]) => rx.test(n));
+    if (hit) { setDaily(emo.id, blkOf(emo, 'mood').id, T(), hit[0]); logEv('Ánimo de hoy: ' + ANIMO[hit[0]][2]); render(); toast('Anotado en Emociones: ' + ANIMO[hit[0]][1] + ' ' + ANIMO[hit[0]][2]); return true; } }
+  const sal = spaces().find(sp => rutHoy(sp) && blkOf(sp, 'rutina'));
+  if (sal && /\b(entrene|fui al (gym|gimnasio)|hice (ejercicio|deporte)|cumpli con (el )?(entreno|la rutina))\b/.test(n)) { rutMarcar(sal.id, 1); return true; }
+  const med = spaces().map(dosisHoy).flat().filter(x => !x.ok);
+  if (med.length && /\b(me tome|tome)\b/.test(n)) { const nom = med.find(x => n.includes(L.norm(x.m.t)));
+    if (nom || /\b(pastilla|pastillas|medicamento|medicina|pasta|dosis|remedio)\b/.test(n)) { const ahora = hhmm(new Date()), x = nom || med.find(z => z.h <= ahora) || med[0];
+      medMarcar(x.sp, x.b, x.m.id, x.h, true); logEv('Tomaste ' + x.m.t); render(); toast(x.m.t + ' de las ' + horaTx(x.h) + ' ✓'); return true; } }
+  return false; }
+// Configurar el deporte una vez: qué haces, qué días y qué rutina cada día. Se guarda en el panel.
+let RUT = null; const SPT = {};
+function rutinaSheet(id) { const sp = ownSpaces().find(x => x.id === id); if (!sp) return;
+  if (!RUT || RUT.sp !== id) RUT = { sp: id, dep: (sp.rut || {}).dep || '', dias: Object.assign({}, (sp.rut || {}).dias) };
+  const ops = RUTINAS[RUT.dep] || RUTINAS._, eleg = SEMANA.filter(k => String(k) in RUT.dias), listo = RUT.dep && eleg.length && eleg.every(k => RUT.dias[k]);
+  openSheet(sheetHead('Tu deporte', 'Lo configuras una vez. Después solo marcas si cumpliste.') +
+    '<h3 class="paso">1. ¿Qué haces?</h3><div class="pills" role="group" aria-label="Deporte">' + DEPORTES.map(x => '<button class="pill coral" data-a="rutDep" data-v="' + x + '" aria-pressed="' + (RUT.dep === x) + '">' + x + '</button>').join('') + '</div>' +
+    '<h3 class="paso">2. ¿Qué días vas?</h3><div class="pills" role="group" aria-label="Días">' + SEMANA.map(k => '<button class="pill coral" data-a="rutDiaTog" data-v="' + k + '" aria-pressed="' + (String(k) in RUT.dias) + '">' + DIAS[k].slice(0, 3) + '</button>').join('') + '</div>' +
+    (eleg.length ? '<p class="sub" style="margin:8px 2px 0">' + eleg.length + (eleg.length === 1 ? ' día' : ' días') + ' a la semana</p><h3 class="paso">3. ¿Qué haces cada día?</h3><div class="stack">' + eleg.map(k => '<div class="rdia"><b>' + DIAS[k] + '</b><select data-f="rutDia" data-v="' + k + '" aria-label="Rutina del ' + DIAS[k] + '"><option value="">Elegir…</option>' + ops.concat(RUT.dias[k] && !ops.includes(RUT.dias[k]) ? [RUT.dias[k]] : []).map(o => '<option' + (RUT.dias[k] === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>' + (RUT.dias[k] && eleg.some(j => !RUT.dias[j]) ? '<button class="btn tx sm" data-a="rutCopiar" data-v="' + k + '">Copiar a los vacíos</button>' : '') + '</div>').join('') + '</div>' : '') +
+    '<button class="btn pri" style="width:100%;margin-top:16px" data-a="rutGuardar"' + (listo ? '' : ' disabled') + '>' + (listo ? 'Guardar mi rutina' : !RUT.dep ? 'Elige qué haces' : !eleg.length ? 'Elige tus días' : 'Elige la rutina de cada día') + '</button>'); }
+
 /* ================= Plata: por pagar y deudas ================= */
 const saldoDeuda = d => Math.max(0, (+d.total || 0) - (d.abonos || []).reduce((a, x) => a + (+x.valor || 0), 0));
 const pagadoDeuda = d => (d.abonos || []).reduce((a, x) => a + (+x.valor || 0), 0);
@@ -343,6 +400,11 @@ function slidesMetas() { const h = hab(T()), meta = S.app.aguaMeta || 8, out = [
   return out; }
 // Avisos que insisten (con cariño) para usar la app cada día. Solo salen si aplican hoy.
 function avisos() { const t = T(), h = hab(t), meta = S.app.aguaMeta || 8, out = [], has = q => spaces().some(x => x.tpl === q), hr = today().getHours();
+  for (const sp of spaces()) { const df = spDef(sp); if (!df.blocks) continue;
+    const rb = blkOf(sp, 'rutina'), hoyR = rb && rutHoy(sp); if (hoyR && dailyVal(sp.id, rb.id, t) === null) out.push({ c: 'coral', i: 'mov', t: '¿Cumpliste con entrenar ' + hoyR.toLowerCase() + ' hoy?', s: 'Marca y tu progreso sube.', a: 'rutSi', id: sp.id, b: 'Sí, cumplí' });
+    const pend = dosisHoy(sp).filter(x => !x.ok && x.h <= hhmm(new Date(Date.now() + 3600e3)))[0];
+    if (pend) out.push({ c: 'cielo', i: 'pill', t: '¿Ya te tomaste ' + pend.m.t + ' de las ' + horaTx(pend.h) + '?', s: 'Un toque y queda marcada.', a: 'medTog', v: pend.sp + '|' + pend.b + '|' + pend.m.id + '|' + pend.h, b: 'Ya me la tomé' });
+    const mb = blkOf(sp, 'mood'); if (mb && dailyVal(sp.id, mb.id, t) === null) out.push({ c: 'lila', i: 'smile', t: '¿Cómo te sientes hoy?', s: 'Un emoji y listo.', a: 'goSp', id: sp.id, b: 'Contar' }); }
   if (has('plata') && !S.movs.some(m => m.fecha === t)) out.push({ c: 'menta', i: 'plata', t: '¿Ya anotaste tus gastos de hoy?', s: 'Dilo como te salga: «almuerzo 18 mil».', a: 'plRapido', v: 'gasto', b: 'Anotar gasto' });
   if (!h.leer) out.push({ c: 'cielo', i: 'book', t: '¿Ya estudiaste o leíste hoy?', s: 'Aunque sean 10 minutos cuentan.', a: 'habTog', v: 'leer', b: 'Ya lo hice' });
   if ((h.agua || 0) < meta && hr >= 9) out.push({ c: 'cielo', i: 'leaf', t: 'Llevas ' + (h.agua || 0) + ' de ' + meta + ' vasos de agua', s: 'Un vaso más y el vaso de tu día sube.', a: 'addAgua', b: '+1 vaso' });
@@ -350,7 +412,7 @@ function avisos() { const t = T(), h = hab(t), meta = S.app.aguaMeta || 8, out =
   if (!(S.rems || []).some(r => !r.hecho && r.at > Date.now()) && !S.app.tasks.some(x => !x.hecho && x.fecha === t)) out.push({ c: 'ambar', i: 'bell', t: '¿Tienes algo para que te recuerde?', s: '«Recuérdame mañana a las 8 llamar a mamá».', a: 'dictar', v: 'recuérdame ', b: 'Recordarme algo' });
   const rv = rachaVista(); if (rv && rv.count > 1 && rv.estado === 'pendiente') out.push({ c: 'ambar', i: 'spark', t: 'Llevas ' + rv.count + ' días seguidos', s: 'Anota algo hoy para no perder tu racha.', a: 'dictar', v: '', b: 'Anotar algo' });
   return out; }
-const slideAviso = a => '<div class="sl"><span class="wt"><span class="wic ' + a.c + '">' + ic(a.i) + '</span>Aviso</span><p class="sl-t">' + esc(a.t) + '</p><p class="sub" style="margin:0">' + esc(a.s) + '</p><button class="btn gl sm" data-a="' + a.a + '"' + (a.v !== undefined ? ' data-v="' + esc(a.v) + '"' : '') + '>' + esc(a.b) + '</button></div>';
+const slideAviso = a => '<div class="sl"><span class="wt"><span class="wic ' + a.c + '">' + ic(a.i) + '</span>Aviso</span><p class="sl-t">' + esc(a.t) + '</p><p class="sub" style="margin:0">' + esc(a.s) + '</p><button class="btn gl sm" data-a="' + a.a + '"' + (a.v !== undefined ? ' data-v="' + esc(a.v) + '"' : '') + (a.id ? ' data-id="' + esc(a.id) + '"' : '') + '>' + esc(a.b) + '</button></div>';
 function cuadroSheet(k) { const c = cuadrosElegidos();
   openSheet(sheetHead('Cuadro ' + ladoTx[k], 'Elige qué quieres ver ahí') + '<div class="stack" style="margin-top:14px">' + CUADROS.map(([id, n, s]) => '<button class="g card opc" data-a="setCuadro" data-v="' + k + ':' + id + '" aria-pressed="' + (c[k] === id) + '"><b>' + esc(n) + '</b><span class="sub">' + esc(s) + '</span></button>').join('') + '</div>' +
     '<p class="sub" style="margin:12px 2px 0">Toca el cuadro para entrar: Inspiración abre la palabra del día; los avisos tienen su botón. Desliza los que pasan solos para verlos a tu ritmo.</p>'); }
@@ -789,11 +851,32 @@ function vSpace(sp) {
       return '<h2>' + esc(b.title) + '</h2><div class="g card ' + d.c + '">' + hs.map(h => { const on = k => S.recs.some(r => r.id === sp.id + '_' + b.id + '_' + h.id + '_' + k); let st = 0; for (let i = 0; i < 400; i++) { const k = L.ymd(L.addDays(today(), -i)); if (on(k)) st++; else if (i) break; }
         return '<div style="padding:8px 0"><div class="top"><label class="chk" style="flex:1;min-height:44px"><input type="checkbox" data-f="yes" ' + base + ' data-id="' + esc(h.id) + '"' + (on(t) ? ' checked' : '') + '><span style="font-weight:700">' + esc(h.t) + '</span></label><span class="sub">racha ' + st + '</span><button class="ib" data-a="edit" data-v="rec" data-id="' + esc(h.id) + '" aria-label="Editar hábito ' + esc(h.t) + '">' + ic('edit') + '</button></div><div class="wk">' + days.map(k => '<span class="' + (on(k) ? 'on' : '') + '"></span>').join('') + '</div></div>'; }).join('') +
         '<form data-form="recHabit" ' + base + ' style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px"><input name="t" required placeholder="Nuevo hábito" aria-label="Nuevo hábito"><button class="btn gl sm">Agregar</button></form></div>'; }
+    if (b.type === 'mood') { const v = dailyVal(sp.id, b.id, t), vals = days.map(k => dailyVal(sp.id, b.id, k)), cnt = {}; vals.forEach(x => { if (ANIMO[x]) cnt[x] = (cnt[x] || 0) + 1; });
+      const top = Object.keys(cnt).sort((a, z) => cnt[z] - cnt[a])[0], duros = vals.filter(x => x === 'triste' || x === 'ansioso' || x === 'enojado').length;
+      return '<h2>' + esc(b.title) + '</h2><div class="g card ' + d.c + '"><div class="emos" role="group" aria-label="' + esc(b.title) + '">' + ANIMOS.map(([k, e, n]) => '<button class="emo" data-a="setMood" ' + base + ' data-v="' + k + '" aria-pressed="' + (v === k) + '"><span aria-hidden="true">' + e + '</span><small>' + n + '</small></button>').join('') + '</div>' +
+        '<p class="sub" style="margin:12px 0 0">' + (v ? 'Hoy te sientes ' + esc(ANIMO[v][2].toLowerCase()) + '. Lo puedes cambiar cuando quieras.' : 'Un toque y listo. También puedes decir «me siento cansado».') + '</p>' +
+        '<div class="sem7" role="img" aria-label="Tus últimos 7 días">' + days.map(k => { const a = ANIMO[dailyVal(sp.id, b.id, k)]; return '<span><b>' + (a ? a[1] : '·') + '</b><small>' + 'DLMMJVS'[L.fromYmd(k).getDay()] + '</small></span>'; }).join('') + '</div>' +
+        (top ? '<p class="sub" style="margin:8px 0 0">Esta semana te sentiste más ' + esc(ANIMO[top][2].toLowerCase()) + ' (' + cnt[top] + (cnt[top] === 1 ? ' día' : ' días') + ').</p>' : '') +
+        (duros >= 4 ? '<p class="sub" style="margin:8px 0 0">Llevas varios días pesados. Hablar con alguien de confianza ayuda, y aquí sigo para lo que necesites anotar.</p>' : '') + '</div>'; }
+    if (b.type === 'meds') { const ms = recsOf(sp.id, b.id, 'med'), ds = dosisHoy(sp), ok = ds.filter(x => x.ok).length;
+      return '<h2>' + esc(b.title) + '</h2><div class="g card ' + d.c + '">' + (ds.length ? '<div class="lbl">Hoy · ' + ok + ' de ' + ds.length + '</div>' + ds.map(x => '<button class="toma" data-a="medTog" data-v="' + esc(x.sp + '|' + x.b + '|' + x.m.id + '|' + x.h) + '" aria-pressed="' + x.ok + '"><i></i><span style="flex:1;text-align:left"><b>' + esc(x.m.t) + '</b> <span class="sub">' + esc(horaTx(x.h)) + '</span></span><span class="sub">' + (x.ok ? 'Tomada' : 'Pendiente') + '</span></button>').join('') : '<p class="sub" style="margin:4px 0">Agrega tus pastillas una vez, con su hora. Cada día solo las marcas.</p>') +
+        (ms.length ? '<div class="mtags">' + ms.map(m => '<span class="mtag">' + esc(m.t + ' · ' + (m.horas || []).map(horaTx).join(' y ')) + '<button class="ib" data-a="edit" data-v="rec" data-id="' + esc(m.id) + '" aria-label="Editar ' + esc(m.t) + '">' + ic('edit') + '</button></span>').join('') + '</div>' : '') +
+        '<form data-form="recMed" ' + base + ' class="fr" style="margin-top:12px"><label class="f" style="grid-column:span 2">Pastilla<input name="t" required placeholder="Vitamina D"></label><label class="f">Hora<input name="h1" type="time" required value="08:00"></label><label class="f">Otra hora (opcional)<input name="h2" type="time"></label><button class="btn gl sm" style="grid-column:span 2">Agregar pastilla</button></form></div>'; }
+    if (b.type === 'rutina') { const r = sp.rut;
+      if (!r || !r.dias || !Object.keys(r.dias).length) return '<h2>' + esc(b.title) + '</h2><div class="g card ' + d.c + '"><b style="display:block">Configura tu deporte una vez</b><p class="sub" style="margin:6px 0 12px">Qué haces, qué días vas y qué rutina toca cada día. Después solo te pregunto: «¿cumpliste hoy?».</p><button class="btn pri" data-a="rutinaSheet" data-id="' + esc(sp.id) + '">Configurar mi deporte</button></div>';
+      const sem = rutSemana(sp), plan = sem.filter(x => x.r), hechos = plan.filter(x => x.v === 1).length, hoy = rutHoy(sp), v = dailyVal(sp.id, b.id, t), sid = ' data-id="' + esc(sp.id) + '"';
+      const preg = !hoy ? '<p class="sl-t" style="margin:6px 0">Hoy es día de descanso.</p>' : v === 1 ? '<p class="sl-t" style="margin:6px 0">¡Cumpliste con ' + esc(hoy.toLowerCase()) + ' hoy! 💪</p><button class="btn tx sm" data-a="rutDeshacer"' + sid + '>Deshacer</button>' : v === 0 ? '<p class="sl-t" style="margin:6px 0">Hoy no se pudo. Mañana seguimos.</p><button class="btn tx sm" data-a="rutDeshacer"' + sid + '>Cambiar</button>'
+        : '<p class="sl-t" style="margin:6px 0">¿Cumpliste con entrenar ' + esc(hoy.toLowerCase()) + ' hoy?</p><div style="display:flex;gap:8px"><button class="btn pri" style="flex:1" data-a="rutSi"' + sid + '>Sí, cumplí</button><button class="btn gl" data-a="rutNo"' + sid + '>Hoy no</button></div>';
+      return '<h2>' + esc(b.title) + '</h2><div class="g card ' + d.c + '"><div class="lbl">' + esc(r.dep || 'Deporte') + ' · hoy</div>' + preg + '</div>' +
+        '<div class="g card" style="margin-top:12px"><div class="top"><div class="lbl">Esta semana</div><span class="sub">' + hechos + ' de ' + plan.length + ' entrenos</span></div><div class="semana">' + sem.map(x => '<span class="' + [x.v === 1 ? 'ok' : x.v === 0 ? 'no' : '', x.hoy ? 'hoy' : '', x.r ? '' : 'desc'].filter(Boolean).join(' ') + '"><small>' + DIAS[x.dow].slice(0, 3) + '</small><b>' + esc(x.r || 'Descanso') + '</b></span>').join('') + '</div><button class="btn gl sm" style="margin-top:12px" data-a="rutinaSheet"' + sid + '>Cambiar mi rutina</button></div>'; }
     if (b.type === 'note') { const ns = recsOf(sp.id, b.id, 'note').sort((a, z) => z.at - a.at);
       return '<h2>' + esc(b.title) + '</h2><div class="g card"><form data-form="recNote" ' + base + ' class="stack"><textarea name="t" required placeholder="Escribe aquí…" aria-label="' + esc(b.title) + '"></textarea><button class="btn gl sm">Guardar nota</button></form>' + ns.slice(0, 12).map(x => '<div class="row"><button class="rowb" data-a="edit" data-v="rec" data-id="' + esc(x.id) + '"><span style="display:block">' + esc(x.t) + '</span><span class="sub">' + esc(L.shortDate(L.ymd(new Date(x.at)))) + '</span></button></div>').join('') + '</div>'; }
     return '';
   };
-  return header(sp.nombre || d.nombre, d.desc, d.c, '<button class="ib g" data-a="spSettings" data-id="' + esc(sp.id) + '" aria-label="Ajustes del espacio">' + ic('menu') + '</button>') + d.blocks.map(blk).join('');
+  let bl = d.blocks, bar = '';
+  if (d.tabs) { const tb = d.tabs.find(x => x[0] === SPT[sp.id]) || d.tabs[0]; bl = d.blocks.filter(b => tb[2].includes(b.id));
+    bar = '<div class="tabs grandes" role="tablist" aria-label="' + esc(d.nombre) + '">' + d.tabs.map(([k, n]) => '<button class="tab" role="tab" data-a="spTab" data-id="' + esc(sp.id) + '" data-v="' + k + '" aria-selected="' + (k === tb[0]) + '">' + ic(k === 'deporte' ? 'mov' : 'heart') + n + '</button>').join('') + '</div>'; }
+  return header(sp.nombre || d.nombre, d.desc, d.c, '<button class="ib g" data-a="spSettings" data-id="' + esc(sp.id) + '" aria-label="Ajustes del espacio">' + ic('menu') + '</button>') + bar + bl.map(blk).join('');
 }
 
 function dataRows() {
@@ -807,7 +890,7 @@ function dataRows() {
   for (const [d, h] of Object.entries(S.app.habits)) { const parts = [h.entreno ? 'entreno' : '', h.agua ? h.agua + ' vasos' : '', h.pasos ? h.pasos + ' pasos' : '', h.min ? h.min + ' min' : '', h.km ? h.km + ' km' : '', h.paso ? 'paso del día' : '', h.medita ? 'meditó' : '', h.leer ? 'leyó' : ''].filter(Boolean); if (parts.length) rows.push({ g: 'movimiento', kind: 'hab', id: d, d, t: 'Movimiento del día', s: parts.join(' · '), v: '' }); }
   for (const x of S.shared) if (x.kind === 'plan' || x.kind === 'gasto') rows.push({ g: 'nosotros', kind: x.kind === 'plan' ? 'plan' : 'sgasto', id: x.id, d: x.fecha || '', t: x.texto || x.concepto, s: x.kind === 'plan' ? 'Plan' : 'Gasto compartido', v: x.valor ? L.money(x.valor) : '' });
   for (const r of S.recs) { const sp = findSp(r.sp); const df = sp && TPL[sp.tpl]; const b = df && df.blocks.find(z => z.id === r.b); const name = sp ? (sp.nombre || spDef(sp).nombre) : 'Espacio borrado';
-    if (r.k === 'daily') rows.push({ g: 'esp', kind: 'daily', id: r.id, d: r.d, t: (b ? b.title : 'Registro') + ': ' + r.v + (b && b.unit ? ' ' + b.unit : ''), s: name, v: '' });
+    if (r.k === 'daily') rows.push({ g: 'esp', kind: 'daily', id: r.id, d: r.d, t: b && b.type === 'mood' ? 'Ánimo: ' + (ANIMO[r.v] ? ANIMO[r.v][1] + ' ' + ANIMO[r.v][2] : r.v) : b && b.type === 'rutina' ? 'Entreno: ' + (r.v === 1 ? 'cumplido' : 'no fue') : (b ? b.title : 'Registro') + ': ' + r.v + (b && b.unit ? ' ' + b.unit : ''), s: name, v: '' });
     else if (r.k !== 'yes') rows.push({ g: 'esp', kind: 'rec', id: r.id, d: r.k === 'item' ? (r.d || '') : (r.d || L.ymd(new Date(r.at || 0))), t: r.t, s: name + (b ? ' · ' + b.title : '') + (r.h ? ' · hecho' : '') + (r.k === 'item' && !r.d ? ' · sin fecha' : ''), v: r.v ? L.money(r.v) : '' }); }
   return rows.sort((a, z) => (z.d || '').localeCompare(a.d || ''));
 }
@@ -963,11 +1046,12 @@ function settingsSheet() {
 const planMsg = () => { const p = S.app.plan, s = p.fijos + p.libre + p.ahorro; return s === 100 ? 'Suma 100 %.' : 'Ojo: suma ' + s + ' %, debería ser 100 %.'; };
 
 function onboardSheet() { S.need = S.need || new Set(ownSpaces().map(x => x.tpl));
-  const picked = NEEDS.filter(([k]) => S.need.has(k)).map(([k]) => k);
-  openSheet(sheetHead('¿Qué quieres mejorar?', 'Elige lo que de verdad usarás. Puedes cambiarlo luego.') +
-  '<div class="pills" style="margin-top:16px" role="group" aria-label="Necesidades">' + NEEDS.map(([k, n]) => '<button class="pill ' + (CORE[k] || TPL[k]).c + '" data-a="toggleNeed" data-v="' + k + '" aria-pressed="' + S.need.has(k) + '">' + n + '</button>').join('') + '</div>' +
-  (picked.length ? '<div class="g card" style="margin-top:16px"><div class="lbl">Tus espacios</div>' + picked.slice(0, MAX_SP).map(k => '<div class="row" style="min-height:44px"><span class="mini ' + (CORE[k] || TPL[k]).c + '">' + ic((CORE[k] || TPL[k]).icon) + '</span><span style="flex:1"><strong>' + esc((CORE[k] || TPL[k]).nombre) + '</strong> <span class="sub">' + esc((CORE[k] || TPL[k]).desc) + '</span></span></div>').join('') + (picked.length > MAX_SP ? '<p class="sub" style="margin:8px 0 0">Elegiste ' + picked.length + '. Empezamos con ' + MAX_SP + ' para no saturarte.</p>' : picked.length > 4 ? '<p class="sub" style="margin:8px 0 0">Consejo: menos espacios, más constancia.</p>' : '') + '</div>' : '<p class="note">Elige al menos uno.</p>') +
-  '<button class="btn pri" style="width:100%;margin-top:16px" data-a="applyNeeds"' + (picked.length ? '' : ' disabled') + '>Crear mis espacios</button>'); }
+  const picked = NEEDS.filter(([k]) => S.need.has(k)).map(([k]) => k), orden = NEEDS.filter(([k]) => RECOMENDADOS.includes(k)).concat(NEEDS.filter(([k]) => !RECOMENDADOS.includes(k)));
+  openSheet(sheetHead('Elige tus paneles', 'Toca los que de verdad vas a usar. Los cambias cuando quieras.') +
+  '<div class="paneles" role="group" aria-label="Paneles">' + orden.map(([k]) => { const d = CORE[k] || TPL[k], rec = RECOMENDADOS.includes(k);
+    return '<button class="panel-op ' + d.c + '" data-a="toggleNeed" data-v="' + k + '" aria-pressed="' + S.need.has(k) + '">' + (rec ? '<span class="rec-star">★ Recomendado</span>' : '') + '<span class="mini ' + d.c + '">' + ic(d.icon) + '</span><b>' + esc(d.nombre) + '</b><span class="sub">' + esc(d.desc) + '</span></button>'; }).join('') + '</div>' +
+  (picked.length > MAX_SP ? '<p class="sub" style="margin:10px 2px 0">Elegiste ' + picked.length + '. Empezamos con ' + MAX_SP + ' para no saturarte.</p>' : picked.length > 4 ? '<p class="sub" style="margin:10px 2px 0">Consejo: menos paneles, más constancia.</p>' : '') +
+  '<button class="btn pri" style="width:100%;margin-top:16px" data-a="applyNeeds"' + (picked.length ? '' : ' disabled') + '>' + (picked.length ? 'Crear mis ' + Math.min(picked.length, MAX_SP) + (picked.length === 1 ? ' panel' : ' paneles') : 'Elige al menos uno') + '</button>'); }
 
 function addSpaceSheet() { const have = new Set(ownSpaces().map(x => x.tpl)); const opts = Object.keys(CORE).concat(Object.keys(TPL)).filter(k => !have.has(k));
   openSheet(sheetHead('Agregar un espacio', spaces().length + ' de ' + MAX_SP) + '<div class="stack" style="margin-top:14px">' + opts.map(k => { const d = CORE[k] || TPL[k]; return '<button class="hoy g" data-a="addSpace" data-v="' + k + '"><span class="mini ' + d.c + '">' + ic(d.icon) + '</span><span style="flex:1"><strong style="display:block">' + esc(d.nombre) + '</strong><span class="sub">' + esc(d.desc) + '</span></span>' + ic('plus') + '</button>'; }).join('') + '</div>'); }
@@ -1347,7 +1431,7 @@ function delEdit() {
   else if (e.kind === 'pago' || e.kind === 'fijo' || e.kind === 'deuda') { const k = e.kind === 'pago' ? 'pagos' : e.kind === 'fijo' ? 'fijos' : 'deudas'; const x = S.app[k].find(z => z.id === e.id); S.app[k] = S.app[k].filter(z => z.id !== e.id); undo = () => S.app[k].push(x); logEv('Borraste ' + (x.nombre || 'la deuda con ' + x.quien)); }
   else if (e.kind === 'task') { const k = S.app.tasks.find(z => z.id === e.id); S.app.tasks = S.app.tasks.filter(z => z.id !== e.id); undo = () => S.app.tasks.push(k); logEv('Borraste la tarea ' + k.texto); }
   else if (e.kind === 'plan' || e.kind === 'sgasto') { const x = S.shared.find(z => z.id === e.id); S.shared = S.shared.filter(z => z.id !== e.id); del('shared', e.id); undo = () => { S.shared.push(x); put('shared', x); }; logEv('Borraste ' + (x.texto || x.concepto)); }
-  else if (e.kind === 'rec' || e.kind === 'daily') { const r = S.recs.find(z => z.id === e.id); const extra = r.k === 'habit' ? S.recs.filter(z => z.id.startsWith(r.sp + '_' + r.b + '_' + r.id + '_')) : []; S.recs = S.recs.filter(z => z !== r && !extra.includes(z)); del('recs', r.id); for (const z of extra) del('recs', z.id); undo = () => { for (const z of [r].concat(extra)) { S.recs.push(z); put('recs', z); } }; logEv('Borraste ' + (r.t || 'un registro')); }
+  else if (e.kind === 'rec' || e.kind === 'daily') { const r = S.recs.find(z => z.id === e.id); const extra = (r.k === 'habit' || r.k === 'med') ? S.recs.filter(z => z.id.startsWith(r.sp + '_' + r.b + '_' + r.id + '_')) : []; S.recs = S.recs.filter(z => z !== r && !extra.includes(z)); del('recs', r.id); for (const z of extra) del('recs', z.id); undo = () => { for (const z of [r].concat(extra)) { S.recs.push(z); put('recs', z); } }; logEv('Borraste ' + (r.t || 'un registro')); }
   else if (e.kind === 'hab') { const h = S.app.habits[e.id]; delete S.app.habits[e.id]; undo = () => { S.app.habits[e.id] = h; }; logEv('Borraste el movimiento del ' + L.shortDate(e.id)); }
   S.edit = null; saveApp(); closeSheet(); render(); toast('Borrado', 'Deshacer', () => { undo && undo(); saveApp(); render(); logEv('Recuperaste un registro'); });
 }
@@ -1451,6 +1535,15 @@ const A = {
   goSp: id => { closeSheet(); location.hash = 'sp-' + id; },
   dismissNotice: () => { S.notice = ''; render(); },
   syncRetry: async () => { toast('Reintentando…'); try { await window.SD_CLOUD.retry(); } catch (e) {} const st = window.SD_CLOUD.status(); toast(st.pending ? 'Todavía quedan ' + st.pending + ' sin subir. Lo intento otra vez solo.' : 'Listo: todo quedó en la nube.'); render(); },
+  spTab: (id, v) => { SPT[id] = v; render(); },
+  setMood: (id, v, b) => { const sp = b.dataset.sp, bb = b.dataset.b, cur = dailyVal(sp, bb, T()); setDaily(sp, bb, T(), cur === v ? null : v); render(); if (cur !== v) { logEv('Ánimo de hoy: ' + ANIMO[v][2]); toast('Gracias por contarme. Hoy: ' + ANIMO[v][1] + ' ' + ANIMO[v][2]); } },
+  medTog: (id, v) => { const [sp, b, m, h] = String(v).split('|'), on = !S.recs.some(z => z.id === medDoseId(sp, b, m, h, T())), med = S.recs.find(z => z.id === m); medMarcar(sp, b, m, h, on); if (on) logEv('Tomaste ' + (med ? med.t : 'tu pastilla')); render(); if (on) toast((med ? med.t : 'Pastilla') + ' de las ' + horaTx(h) + ' ✓'); },
+  rutSi: id => rutMarcar(id, 1), rutNo: id => rutMarcar(id, 0), rutDeshacer: id => rutMarcar(id, null),
+  rutinaSheet: id => { RUT = null; rutinaSheet(id); },
+  rutDep: (id, v) => { RUT.dep = v; for (const k of Object.keys(RUT.dias)) if (!(RUTINAS[v] || RUTINAS._).includes(RUT.dias[k])) RUT.dias[k] = ''; rutinaSheet(RUT.sp); },
+  rutDiaTog: (id, v) => { if (v in RUT.dias) delete RUT.dias[v]; else RUT.dias[v] = ''; rutinaSheet(RUT.sp); },
+  rutCopiar: (id, v) => { for (const k of Object.keys(RUT.dias)) if (!RUT.dias[k]) RUT.dias[k] = RUT.dias[v]; rutinaSheet(RUT.sp); },
+  rutGuardar: () => { const sp = ownSpaces().find(x => x.id === RUT.sp); if (!sp) return; sp.rut = { dep: RUT.dep, dias: Object.assign({}, RUT.dias) }; logEv('Configuraste tu rutina de ' + RUT.dep); RUT = null; saveApp(); closeSheet(); render(); toast('Rutina guardada. Cada día te pregunto si cumpliste.'); },
   toggleNeed: (id, v) => { S.need.has(v) ? S.need.delete(v) : S.need.add(v); onboardSheet(); },
   applyNeeds: () => { const picked = NEEDS.filter(([k]) => S.need.has(k)).map(([k]) => k).slice(0, MAX_SP);
     const keep = ownSpaces().filter(x => picked.includes(x.tpl)); S.app.spaces = keep; for (const k of picked) if (!keep.some(x => x.tpl === k)) createSpace(k);
@@ -1516,6 +1609,7 @@ const F = {
   taskDone: el => { setApp(a => { const k = a.tasks.find(z => z.id === el.dataset.id); if (k) { k.hecho = el.checked; if (el.checked) logEv('Cumpliste: ' + k.texto); } }); },
   planDone: el => { const x = S.shared.find(z => z.id === el.dataset.id); if (x) { x.hecho = el.checked; put('shared', x); render(); } },
   recDone: el => { const r = S.recs.find(z => z.id === el.dataset.id); if (r) { r.h = el.checked; r.at2 = Date.now(); put('recs', r); if (el.checked) logEv('Hecho: ' + r.t); render(); } },
+  rutDia: el => { if (!RUT) return; RUT.dias[el.dataset.v] = el.value; rutinaSheet(RUT.sp); },
   yes: el => { const id = el.dataset.sp + '_' + el.dataset.b + '_' + el.dataset.id + '_' + T(); if (el.checked) { const r = { id, sp: el.dataset.sp, b: el.dataset.b, k: 'yes', d: T(), at: Date.now() }; S.recs.push(r); put('recs', r); } else { S.recs = S.recs.filter(z => z.id !== id); del('recs', id); } render(); },
   daily: el => { const sp = findSp(el.dataset.sp); const b = sp && TPL[sp.tpl].blocks.find(z => z.id === el.dataset.b); const v = b && b.input === 'time' ? el.value : (el.value.trim() === '' ? null : parseFloat(el.value.replace(',', '.'))); setDaily(el.dataset.sp, el.dataset.b, T(), v); render(); },
   notaPareja: el => { let x = S.shared.find(z => z.kind === 'nota'); if (!x) { x = { id: 'nota', kind: 'nota', texto: '' }; S.shared.push(x); } x.texto = el.value.slice(0, 2000); x.by = S.uid || 'yo'; x.at = Date.now(); put('shared', x); },
@@ -1573,12 +1667,15 @@ const FORMS = {
   ingreso: fd => { const n = parseIngreso(String(fd.get('v') || '')); if (!(n >= 1000)) { toast('Escribe un valor, por ejemplo 2 millones'); return; } setApp(a => { a.ingresoMensual = n; }); closeSheet(); toast('Listo: te entran ' + L.money(n) + ' al mes'); render(); },
   joinCode: async fd => { const m = $('#joinMsg'); if (m) m.textContent = 'Uniendo…'; try { await window.SD_CLOUD.join(fd.get('code')); } catch (e) { if (m) m.textContent = e.message; } },
   feedback: async fd => { const m = $('#fbMsg'); if (m) m.textContent = 'Enviando…'; try { await window.SD_CLOUD.feedback(fd.get('t'), { vista: route() || 'inicio', espacios: spaces().map(x => x.tpl), ua: navigator.userAgent.slice(0, 120) }); logEv('Enviaste un comentario'); S.ideas = null; ideasSheet(); toast('¡Gracias! Mira aquí cómo avanza tu idea'); } catch (e) { if (m) m.textContent = e.message; } },
+  recMed: (fd, f) => { const horas = [fd.get('h1'), fd.get('h2')].map(x => String(x || '').trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).sort();
+    addRec(f.dataset.sp, f.dataset.b, 'med', { t: String(fd.get('t')).trim().slice(0, 80), horas, d: '' }); logEv('Agregaste la pastilla ' + String(fd.get('t')).trim()); render(); toast('Listo. Te pregunto cada día a ' + (horas.length > 1 ? 'esas horas' : 'esa hora') + '.'); },
   recNote: (fd, f) => { addRec(f.dataset.sp, f.dataset.b, 'note', { t: String(fd.get('t')).trim().slice(0, 1000), d: T() }); logEv('Nota guardada'); render(); }
 };
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; } FORMS[f.dataset.form](new FormData(f), f); if (RENDER_LATER) render({ force: true }); });
 
 $('#capForm').addEventListener('submit', e => { e.preventDefault(); stopMic(); kbStop(); const v = $('#capIn').value.trim(); if (!v) { $('#capIn').focus(); return; }
   if (isQuestion(v) && askSheet(v)) { $('#capIn').value = ''; return; }
+  if (vozPanel(v)) { $('#capIn').value = ''; return; }
   S.pend = L.parse(v, today()); if (!S.pend.length) return; if (quickOk(S.pend)) { savePend(); return; } confirmSheet(); });
 function quickOk(p) { if (S.app.prefs && S.app.prefs.rapido === false) return false;
   return p.every(x => (x.kind === 'mov' && num(x.valor) > 0 && x.tipo && !matchDeuda(x)) || (x.kind === 'rem' && x.at && !x.auto) || (x.kind === 'pago' && x.fecha && x.nombre) || (x.kind === 'deuda' && num(x.valor) > 0 && x.quien) || (x.kind === 'saldo' && num(x.valor) > 0) || x.kind === 'habit'); }

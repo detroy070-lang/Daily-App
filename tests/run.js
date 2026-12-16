@@ -40,6 +40,8 @@ const results = [
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'error: ' + d.errors[0] : 'Siri/Atajos: anotar, preguntar, resumen, calendario y llaves bien' }; }),
   (() => { const t = Date.now(); try { const o = execFileSync(process.execPath, [path.join(__dirname, 'excel.mjs')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); return { f: 'excel.mjs', ok: /^ok \d+/.test(o.trim()), msg: 'Excel generado (' + o.trim() + ' bytes)', secs: Math.round((Date.now() - t) / 1000) }; } catch (e) { return { f: 'excel.mjs', ok: false, msg: 'se cayó' }; } })(),
   run('crawl.js', o => { const d = JSON.parse(o); return { ok: !d.issues.length, msg: d.clicks + ' botones, ' + d.fields + ' campos, ' + d.forms + ' formularios en ' + d.routes + ' pantallas' + (d.issues.length ? '\n' + d.issues.map(x => '  - ' + x.where + ': ' + x.what).join('\n') : '') }; }),
+  run('paneles.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
+    return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'paneles: estrellas, emociones, pastillas, rutina y voz bien' }; }),
 ];
 let failed = 0;
 for (const r of results) { console.log((r.ok ? '✓ ' : '✗ ') + r.f + (r.secs !== undefined ? ' (' + r.secs + ' s)' : '') + '\n  ' + String(r.msg).replace(/\n/g, '\n  ')); if (!r.ok) failed++; }
