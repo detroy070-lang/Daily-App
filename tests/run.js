@@ -29,7 +29,7 @@ const results = [
   run('faceid.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'Face ID: botón primero, contraseña de respaldo, activar y entrar con la cara' }; }),
   run('calma.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
-    return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'calma: gota y frase al entrar, hábitos de un toque y espacios con líquido' }; }),
+    return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'calma: logo y Face ID, gota con frase y brillo, 2 cuadros, avisos, líquido en vivo, estrellitas y Plata ordenada' }; }),
   run('teclado.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'teclado: escribir sin que se cierre, buscar, enviar y avisos bien' }; }),
   run('datos.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);

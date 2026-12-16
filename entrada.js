@@ -1,8 +1,8 @@
 // Pantalla de entrada (Daily App calmada).
-// Al entrar: la gota se llena (2,5 s), luego una frase al azar (3 s) y pasa sola al inicio.
+// Al entrar: la frase al azar aparece mientras la gota se llena (2,5 s); al llenarse brilla y pasa sola al inicio.
 // Tocar en cualquier parte la salta. Se muestra al abrir la app y al volver después de un rato.
 (function () {
-  const LLENA = 2500, FRASE = 3000, SALIDA = 500, VOLVER_MIN = 15;
+  const LLENA = 2500, BRILLO = 2000, SALIDA = 500, VOLVER_MIN = 15, ANTES = 300;
   const KEY = 'da-frases-bolsa';
   let shown = false, el = null, timers = [], hiddenAt = 0;
 
@@ -40,7 +40,7 @@
         '<path d="M60 6C60 6 14 64 14 100a46 46 0 0 0 92 0C106 64 60 6 60 6Z" fill="rgba(255,255,255,.05)" stroke="rgba(234,219,194,.35)" stroke-width="1.5"/>' +
         '<g clip-path="url(#eGotaClip)"><g class="e-nivel"><path class="e-ola" fill="url(#eGotaG)" d="M-120 12 Q-90 2 -60 12 T0 12 T60 12 T120 12 T180 12 T240 12 V200 H-120Z"/></g></g>' +
         '<ellipse cx="44" cy="92" rx="6" ry="14" fill="rgba(255,255,255,.22)"/>' +
-      '</svg></div>' +
+      '</svg><span class="e-brillo"></span>' + Array.from({ length: 10 }, (_, i) => '<i class="e-chispa" style="--a:' + (i * 36) + 'deg;--d:' + (54 + (i % 3) * 14) + 'px;--t:' + (i % 4) * 0.06 + 's"></i>').join('') + '</div>' +
       '<p class="e-frase"></p>' +
       '<div class="e-pie"><div class="e-barra"><i></i></div><span>Toca para entrar</span></div>';
     el.querySelector('.e-frase').textContent = tx;
@@ -50,8 +50,9 @@
     document.body.appendChild(el);
     try { el.focus({ preventScroll: true }); } catch (e) {}
     const llena = quieto() ? 0 : LLENA;
-    timers.push(setTimeout(() => { if (el) el.classList.add('con-frase'); }, llena));
-    timers.push(setTimeout(cerrar, llena + FRASE + (quieto() ? 1000 : 0)));
+    timers.push(setTimeout(() => { if (el) el.classList.add('con-frase'); }, quieto() ? 0 : ANTES));
+    timers.push(setTimeout(() => { if (el) el.classList.add('llena'); }, llena));
+    timers.push(setTimeout(cerrar, llena + BRILLO + (quieto() ? 2500 : 0)));
   }
 
   // Se llama al entrar con sesión (sd-cloud) o cuando la app ya cargó; solo una vez por apertura.

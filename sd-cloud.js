@@ -8,6 +8,7 @@
   // Face ID / huella (passkeys de Supabase, experimental). Si el celular o la base no lo permiten, queda correo y contraseña.
   const PK = !!(SB && SB.auth && SB.auth.signInWithPasskey && window.PublicKeyCredential);
   const pkMsg = e => { const c = String(e && (e.code || e.name || e.message) || ''); return /NotAllowed|cancel|abort/i.test(c) ? 'Cancelaste Face ID. Puedes intentar de nuevo o entrar con tu correo.' : /credential_not_found/i.test(c) ? 'Este celular aún no tiene Face ID activado. Entra con tu correo y actívalo en Ajustes.' : /passkey_disabled/i.test(c) ? 'Face ID todavía no está listo. Entra con tu correo y contraseña.' : 'No se pudo con Face ID. Entra con tu correo y contraseña.'; };
+  const FACE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16c1.4 1 3.6 1 5 0"/></svg>';
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
   const err = (code, message) => Object.assign(new Error(message || code), { code });
@@ -225,10 +226,12 @@
     invalid: 'El correo o el código no coinciden.', locked: 'Demasiados intentos. Espera 15 minutos y vuelve a intentar.', network: 'Sin conexión. Revisa tu internet.', error: 'Algo falló. Intenta de nuevo.' };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const brand = () => '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><img src="/icons/logo-96.png" width="48" height="48" alt="" style="border-radius:14px"><div><div style="font-weight:800;font-size:18px;letter-spacing:-.3px">Daily App</div><div class="sub">Tu día, tu plata y tus planes</div></div></div>';
+  // Pantalla de entrada con el logo de fondo: Face ID primero; correo y contraseña guardados abajo.
+  const logoHero = () => '<div class="gh" aria-hidden="false"><div class="gh-logo"><img src="/icons/icon-192.png" width="96" height="96" alt=""></div><h1 class="gh-t">Daily App</h1><p class="gh-s">Un día a la vez</p></div>';
   function gateBox() { let el = document.getElementById('gate'); if (!el) { el = document.createElement('div'); el.id = 'gate'; document.body.appendChild(el); } return el; }
   const card = inner => '<div class="g card" style="max-width:380px;width:100%;padding:22px">' + inner + '</div>';
   function codeScreen(code, email, password, title) {
-    const el = gateBox();
+    const el = gateBox(); el.classList.remove('logo');
     el.innerHTML = card(brand() + '<h1 style="font-size:26px;margin-bottom:6px">' + esc(title) + '</h1>' +
       '<p style="margin:0 0 12px;font-size:15px">Este es tu <strong>código de recuperación</strong>. Si algún día olvidas la contraseña, lo necesitas junto con tu correo. Guárdalo en tus notas o hazle captura de pantalla.</p>' +
       '<div class="g card ambar tint" style="text-align:center"><div class="num" style="letter-spacing:2px;font-size:24px">' + esc(code) + '</div></div>' +
@@ -242,18 +245,25 @@
       const r = await SB.auth.signInWithPassword({ email, password }); if (r.error) { m.style.color = 'var(--coral-t)'; m.textContent = 'No se pudo entrar. Toca Entrar de nuevo.'; } };
   }
   function gate(msg) {
-    const el = gateBox();
-    el.innerHTML = card(brand() + '<h1 style="font-size:28px;margin-bottom:6px">Entrar</h1><p class="sub" style="margin:0 0 16px">Tu día, tu plata y tus planes en un solo lugar.</p>' +
-      (PK ? '<button class="btn pri" type="button" id="gatePk" style="width:100%">Entrar con Face ID</button><p class="sub" style="text-align:center;margin:10px 0 14px">o con tu correo y contraseña</p>' : '') +
-      '<form id="gateForm" class="stack"><label class="f">Correo<input name="email" type="email" autocomplete="username" required></label>' +
+    const el = gateBox(); el.classList.add('logo');
+    const form = '<form id="gateForm" class="stack"><label class="f">Correo<input name="email" type="email" autocomplete="username" required></label>' +
       '<label class="f">Contraseña<input name="pass" type="password" autocomplete="current-password" minlength="8" required></label>' +
-      '<p id="gateMsg" role="alert" style="margin:0;font-size:14px;color:var(--coral-t)">' + esc(msg || '') + '</p>' +
       '<button class="btn ' + (PK ? 'gl' : 'pri') + '" name="go" value="in">Entrar</button><button class="btn gl" name="go" value="up">Crear mi cuenta</button>' +
-      '<button class="btn tx sm" type="button" id="gateReset">Olvidé mi contraseña</button></form>');
+      '<button class="btn tx sm" type="button" id="gateReset">Olvidé mi contraseña</button></form>';
+    el.innerHTML = '<div class="gw">' + logoHero() + '<div class="gb">' +
+      (PK ? '<button class="btn pri gpk" type="button" id="gatePk">' + FACE + 'Entrar con Face ID</button>' : '') +
+      '<p id="gateMsg" role="alert" style="margin:0;font-size:14px;color:var(--coral-t);text-align:center">' + esc(msg || '') + '</p>' +
+      (PK ? '<button class="btn tx sm" type="button" id="gateMasB" aria-expanded="false" aria-controls="gateMas">Usar correo y contraseña</button><div id="gateMas" hidden>' + form + '</div>' : form) +
+      '</div></div>';
+    const mb = el.querySelector('#gateMasB'); if (mb) mb.onclick = () => { const box = el.querySelector('#gateMas'); box.hidden = !box.hidden; mb.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) { const i = box.querySelector('input'); if (i) i.focus(); } };
     const f = el.querySelector('#gateForm'); const m = el.querySelector('#gateMsg');
     const pkB = el.querySelector('#gatePk');
-    if (pkB) pkB.onclick = async () => { m.style.color = 'var(--mu)'; m.textContent = 'Mirando tu cara…'; pkB.disabled = true;
-      try { const r = await SB.auth.signInWithPasskey(); if (r && r.error) throw r.error; lsSet('da-pk', '1'); } catch (e) { m.style.color = 'var(--coral-t)'; m.textContent = pkMsg(e); } pkB.disabled = false; };
+    const tryPk = async silencio => { m.style.color = 'var(--mu)'; m.textContent = 'Mirando tu cara…'; pkB.disabled = true;
+      try { const r = await SB.auth.signInWithPasskey(); if (r && r.error) throw r.error; lsSet('da-pk', '1'); } catch (e) { m.style.color = 'var(--coral-t)'; m.textContent = silencio ? '' : pkMsg(e); } pkB.disabled = false; };
+    if (pkB) pkB.onclick = () => tryPk(false);
+    // Si este celular ya tiene Face ID activado, lo pedimos solo al abrir, sobre el logo (sin mostrar el formulario).
+    let ls = null; try { ls = localStorage.getItem('da-pk'); } catch (e) {}
+    if (pkB && ls === '1' && !msg && !gate.auto) { gate.auto = true; setTimeout(() => { if (document.body.contains(pkB)) tryPk(true); }, 350); }
     f.addEventListener('submit', async e => { e.preventDefault(); const mode = (e.submitter && e.submitter.value) || 'in';
       const email = f.querySelector('[name=email]').value.trim().toLowerCase(), password = f.querySelector('[name=pass]').value;
       m.style.color = 'var(--mu)'; m.textContent = mode === 'up' ? 'Creando tu cuenta…' : 'Entrando…';
@@ -264,7 +274,7 @@
     el.querySelector('#gateReset').addEventListener('click', () => recoverGate(f.querySelector('[name=email]').value.trim()));
   }
   function recoverGate(email0) {
-    const el = gateBox();
+    const el = gateBox(); el.classList.remove('logo');
     el.innerHTML = card(brand() + '<h1 style="font-size:26px;margin-bottom:6px">Recuperar cuenta</h1><p class="sub" style="margin:0 0 14px">Usa el código de recuperación que guardaste al crear tu cuenta.</p>' +
       '<form id="recForm" class="stack"><label class="f">Correo<input name="email" type="email" autocomplete="username" required value="' + esc(email0 || '') + '"></label>' +
       '<label class="f">Código de recuperación<input name="code" required autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX"></label>' +
@@ -279,16 +289,18 @@
       if (!r.ok) { m.style.color = 'var(--coral-t)'; m.textContent = REASON[r.reason] || REASON.error; return; }
       codeScreen(r.code, email, password, 'Contraseña cambiada'); });
   }
-  const ungate = () => { const el = document.getElementById('gate'); if (el) el.remove(); };
+  const ungate = () => { clearTimeout(vigia); const el = document.getElementById('gate'); if (el) el.remove(); };
 
-  let started = false;
+  let started = false, vigia = null;
   async function start() {
     if (started || !session) return; started = true; ungate(); window.DA_SESION_OK = true; if (window.DA_ENTRADA) window.DA_ENTRADA();
     try { const q = JSON.parse(localStorage.getItem(QK()) || '[]'); for (const op of q) pending.set(op.k, op); } catch (e) {}
     loadCache(session.user.id); emit();
-    try { const p = await SB.from('profiles').select('id,name').eq('id', session.user.id).maybeSingle(); me = p && p.data;
+    // Vigía: si la red se queda colgada, la app abre igual con lo guardado en el celular (sin página en blanco).
+    const tope = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r({ error: { message: 'timeout' } }), ms))]);
+    try { const p = await tope(SB.from('profiles').select('id,name').eq('id', session.user.id).maybeSingle(), 6000); me = p && p.data;
       if (!me && !p.error) { const ins = await SB.from('profiles').insert({ id: session.user.id, name: ((session.user.email || '').split('@')[0].replace(/[._\d]+/g, ' ').trim().split(' ')[0] || '').replace(/^./, c => c.toUpperCase()) }).select('id,name').maybeSingle(); me = ins && ins.data; } } catch (e) {}
-    try { const c = await SB.rpc('ensure_couple'); if (!c.error) couple = c.data; } catch (e) {}
+    try { const c = await tope(SB.rpc('ensure_couple'), 6000); if (!c.error) couple = c.data; } catch (e) {}
     try { if (couple) localStorage.setItem('sd-couple-' + session.user.id, JSON.stringify(couple)); else couple = JSON.parse(localStorage.getItem('sd-couple-' + session.user.id) || 'null'); } catch (e) {}
     resolveReady();
     try { await loadAll(); } catch (e) { console.error(e); }
@@ -296,5 +308,7 @@
   }
   if (!SB) { document.addEventListener('DOMContentLoaded', () => { const m = document.getElementById('main'); if (m) m.innerHTML = '<p class="g card">Falta configurar la base de datos (config.js).</p>'; }); return; }
   SB.auth.onAuthStateChange((ev, s) => { session = s; if (s) start(); });
-  SB.auth.getSession().then(({ data }) => { session = data.session; if (session) start(); else gate(); });
+  // Si el celular no responde al revisar la sesión en 8 s, mostramos la entrada en vez de dejar la pantalla vacía.
+  vigia = setTimeout(() => { if (!started && !document.getElementById('gate')) gate('Tu celular tardó en abrir la sesión. Entra de nuevo.'); }, 8000);
+  SB.auth.getSession().then(({ data }) => { session = data.session; if (session) start(); else gate(); }).catch(() => { if (!started) gate('No pudimos abrir tu sesión. Entra de nuevo.'); });
 })();

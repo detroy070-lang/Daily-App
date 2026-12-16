@@ -17,18 +17,18 @@ const { open, BE, sleep } = require('./harness.js');
   // 2. Pago agendado cada mes
   await A.say('tengo que pagar el arriendo 900 mil el 5 cada mes'); out.tarjetaPago = /Cada mes/.test(A.txt('#sheet') || ''); await save();
   await sleep(700); out.fijoGuardado = (doc().fijos || []).some(f => f.nombre === 'Arriendo' && f.valor === 900000 && f.dia === 5);
-  await A.go('plata'); out.porPagarMuestra = /Por pagar.*Arriendo/.test(A.txt());
+  await A.go('porpagar'); out.porPagarMuestra = /Por pagar.*Arriendo/.test(A.txt());
 
   // 3. Pagar desde «Por pagar» crea el gasto y lo quita de la lista
   const b = $$('[data-a=payNow]').find(x => /Pagué/.test(x.textContent)); A.click(b); await sleep(80);
   out.pagoCreaGasto = movs().some(m => m.concepto === 'Arriendo' && m.valor === 900000);
-  out.pagoSaleDeLista = !/Por pagar.*Arriendo.*Pagué/.test(A.txt().split('Deudas')[0]);
+  out.pagoSaleDeLista = !$$('#main [data-a=payNow]').some(x => /Arriendo/.test(x.closest('.row').textContent));
   A.click($('#toastBtn')); await sleep(80); out.deshacerPago = !movs().some(m => m.concepto === 'Arriendo');
 
   // 4. Deuda: le debo a mamá
   await A.say('le debo 200 mil a mi mamá, se lo pago el 30'); out.tarjetaDeuda = /Yo debo/.test(A.txt('#sheet') || ''); await save();
   await sleep(700); const d0 = (doc().deudas || [])[0] || {}; out.deudaGuardada = d0.dir === 'debo' && d0.total === 200000 && d0.quien === 'Mamá';
-  await A.go('plata'); out.deudaVisible = /Deudas.*Mamá.*Faltan \$\s?200\.000/.test(A.txt());
+  await A.go('deudas'); out.deudaVisible = /Deudas.*Mamá.*Faltan \$\s?200\.000/.test(A.txt());
 
   // 5. Abonar con el botón
   A.click($('[data-a=abonoAsk]')); await sleep(20); const f = $('form[data-form=abono]'); f.querySelector('[name=valor]').value = '50000'; await submit(f);
@@ -53,9 +53,9 @@ const { open, BE, sleep } = require('./harness.js');
   await A.say('Juan me debe 30 lucas'); await save(); await A.go('plata'); out.meDeben = /Me deben\s?\$\s?30\.000/.test(A.txt()); if (!out.meDeben) out.plataTxt = A.txt().slice(A.txt().indexOf('Deudas'), A.txt().indexOf('Deudas') + 300);
 
   // 10. Formularios manuales
-  await A.go('plata'); const fp = $('form[data-form=pagoNew]'); fp.querySelector('[name=nombre]').value = 'Celular'; fp.querySelector('[name=valor]').value = '60000'; fp.querySelector('[name=fecha]').value = '2026-12-20'; await submit(fp);
+  await A.go('porpagar'); const fp = $('form[data-form=pagoNew]'); fp.querySelector('[name=nombre]').value = 'Celular'; fp.querySelector('[name=valor]').value = '60000'; fp.querySelector('[name=fecha]').value = '2026-12-20'; await submit(fp);
   await sleep(700); out.formPago = (doc().pagos || []).some(p => p.nombre === 'Celular' && p.valor === 60000);
-  const fd = $('form[data-form=deudaNew]'); fd.querySelector('[name=quien]').value = 'Banco'; fd.querySelector('[name=valor]').value = '1000000'; await submit(fd);
+  await A.go('deudas'); const fd = $('form[data-form=deudaNew]'); fd.querySelector('[name=quien]').value = 'Banco'; fd.querySelector('[name=valor]').value = '1000000'; await submit(fd);
   await sleep(700); out.formDeuda = (doc().deudas || []).some(d => d.quien === 'Banco' && d.total === 1000000);
 
   out.errors = A.errors;

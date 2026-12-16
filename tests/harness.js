@@ -80,7 +80,7 @@ async function open(name, existingSession, opts) { opts = opts || {};
   const errors = [];
   const vc = new (require('jsdom').VirtualConsole)(); vc.on('jsdomError', e => /Not implemented/.test(String(e && e.message)) ? 0 : errors.push('JS: ' + (e && (e.detail && e.detail.stack || e.message) || e).toString().slice(0, 300)));
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://sd.vercel.app/', pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { const c = client(name); if (existingSession) c._setSession(existingSession); w.supabase = { createClient: () => c }; w._c = c; if (opts.pk) w.PublicKeyCredential = function () {};
+    beforeParse(w) { const c = client(name); if (existingSession) c._setSession(existingSession); w.supabase = { createClient: () => c }; w._c = c; if (opts.pk) w.PublicKeyCredential = function () {}; if (opts.colgar) c.auth.getSession = () => new Promise(() => {});
       w.matchMedia = () => ({ matches: false, addEventListener() {} }); w.scrollTo = () => {}; w.HTMLElement.prototype.focus = function () {};
       w.addEventListener('error', e => errors.push(e.message + ' @' + e.lineno)); } });
   const w = dom.window, d = w.document; w.console.error = (...a) => errors.push(a.map(String).join(' '));

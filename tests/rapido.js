@@ -70,7 +70,7 @@ const { open, BE, sleep } = require('./harness.js');
 
   // 6. Versículo fijado
   A.click($('[data-a=openMsg]')); await sleep(20); A.click($('[data-a=versoFijar]')); await sleep(20);
-  out.versoFijado = /📌 Tu versículo/.test(A.txt());
+  out.versoFijado = /Tu versículo/.test(A.txt());
   A.click($('[data-a=openMsg]')); await sleep(20); out.versoSoltarVisible = !!$('[data-a=versoSoltar]'); A.click($('[data-a=closeSheet]')); await sleep(10);
 
   // 7. Avisos
