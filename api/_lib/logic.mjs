@@ -384,7 +384,43 @@ const L = (() => {
     for (const m of RMED) { if (r.med[m.id]) continue; const ok = m.n ? Math.max(r.record, v.count) >= m.n : m.ok(r, c); if (ok) { r.med[m.id] = hoy; nuevas.push(m); } }
     return nuevas; };
   const racha = { norm: rachaNorm, sync: rachaSync, view: rachaView, medals: rachaMedals, MED: RMED, process: rachaProcess, len: rachaLen };
-  return { catGuess, when, firstNum, parse, parseOne, plata, setSaldo, money, ymd, fromYmd, addDays, longDate, shortDate, norm, sums, budget, daily, streak, racha, suggestions, review, nextDue, monthOf, prevMonth, weekStart, BOLSILLO, MESES };
+  // Unir cambios de dos aparatos sobre la misma versión de partida (base):
+  // lo que cambió en «mío» y lo que cambió en «suyo» se conservan los dos.
+  // Listas con id se unen por id; si los dos cambian el mismo dato, gana «mío» (lo último que se tocó aquí).
+  const J = v => JSON.stringify(v);
+  const same = (a, b) => J(a) === J(b);
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const byId = a => Array.isArray(a) && a.length > 0 && a.every(x => isObj(x) && x.id !== undefined && x.id !== null);
+  function merge3(base, mine, theirs) {
+    if (same(mine, theirs)) return mine;
+    if (same(mine, base)) return theirs;
+    if (same(theirs, base)) return mine;
+    if (isObj(mine) && isObj(theirs)) { const b = isObj(base) ? base : {}; const out = {};
+      for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
+        const inM = k in mine, inT = k in theirs, inB = k in b;
+        if (inM && inT) out[k] = merge3(b[k], mine[k], theirs[k]);
+        else if (inM) { if (!inB || !same(mine[k], b[k])) out[k] = mine[k]; }      // ellos lo borraron: se queda solo si yo lo cambié
+        else if (!inB || !same(theirs[k], b[k])) out[k] = theirs[k]; }              // yo lo borré: se queda solo si ellos lo cambiaron
+      return out; }
+    if (Array.isArray(mine) && Array.isArray(theirs)) { const b = Array.isArray(base) ? base : [];
+      if ((byId(mine) || !mine.length) && (byId(theirs) || !theirs.length) && (byId(b) || !b.length) && (mine.length || theirs.length)) {
+        const key = x => String(x.id); const mB = new Map(b.map(x => [key(x), x])), mM = new Map(mine.map(x => [key(x), x])), mT = new Map(theirs.map(x => [key(x), x]));
+        const out = [];
+        for (const x of mine) { const k = key(x), bx = mB.get(k);
+          if (mT.has(k)) out.push(merge3(bx, x, mT.get(k)));
+          else if (!bx || !same(x, bx)) out.push(x); }                             // ellos lo borraron y yo no lo toqué: se va
+        for (const x of theirs) { const k = key(x); if (mM.has(k)) continue; const bx = mB.get(k);
+          if (!bx || !same(x, bx)) out.push(x); }                                   // yo lo borré y ellos no lo tocaron: se va
+        return out; }
+      // Listas simples (ids, textos, registros sin id): se suman las altas y se quitan las bajas de cada lado
+      const bS = new Set(b.map(J)), mS = new Set(mine.map(J)), tS = new Set(theirs.map(J));
+      const out = theirs.filter(x => !(bS.has(J(x)) && !mS.has(J(x))));
+      const have = new Set(out.map(J));
+      for (const x of mine) { const k = J(x); if (!bS.has(k) && !tS.has(k) && !have.has(k)) { out.push(x); have.add(k); } }
+      return out; }
+    return mine;
+  }
+  return { merge3, catGuess, when, firstNum, parse, parseOne, plata, setSaldo, money, ymd, fromYmd, addDays, longDate, shortDate, norm, sums, budget, daily, streak, racha, suggestions, review, nextDue, monthOf, prevMonth, weekStart, BOLSILLO, MESES };
 })();
 
 export { L };

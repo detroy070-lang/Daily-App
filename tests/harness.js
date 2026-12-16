@@ -18,7 +18,7 @@ function client(storageKey) {
   const ensure = () => { const me = tok().id; if (!BE.members[me]) { const id = 'c' + BE.couples.length; BE.couples.push({ id, code: 'CODE' + BE.couples.length }); BE.members[me] = id; }
     const cid = BE.members[me]; const pid = Object.keys(BE.members).find(u => u !== me && BE.members[u] === cid); const pr = BE.tables.profiles.find(p => p.id === pid);
     return { couple_id: cid, code: BE.couples.find(c => c.id === cid).code, partner_id: pid || null, partner_name: pr ? pr.name : null }; };
-  const broadcast = (t, ev, nw, old) => { for (const c of BE.chans) for (const h of c.hs) if (h.table === t) { if (h.filter) { const [f, v] = h.filter.split('=eq.'); const rec = ev === 'DELETE' ? old : nw; if (ev !== 'DELETE' && rec[f] !== v) continue; }  setTimeout(() => h.cb({ eventType: ev, new: nw || {}, old: old || {} }), 5); } };
+  const broadcast = (t, ev, nw, old) => { for (const c of BE.chans) if (!(BE.asleep && BE.asleep.has(c.who))) for (const h of c.hs) if (h.table === t) { if (h.filter) { const [f, v] = h.filter.split('=eq.'); const rec = ev === 'DELETE' ? old : nw; if (ev !== 'DELETE' && rec[f] !== v) continue; }  setTimeout(() => h.cb({ eventType: ev, new: nw || {}, old: old || {} }), 5); } };
   function q(t) { const st = { t, f: [], op: 'select', lim: 1e9 };
     const api = {
       select() { if (st.op === 'insert') st.ret = true; else st.op = 'select'; return api; }, eq(k, v) { st.f.push(r => r[k] === v); return api; }, in(k, vs) { st.f.push(r => vs.includes(r[k])); return api; }, limit(n) { st.lim = n; return api; }, order(k, o) { st.ord = [k, !(o && o.ascending === false)]; return api; },
@@ -28,6 +28,7 @@ function client(storageKey) {
     function run() { const T = BE.tables[t];
       if (st.op === 'select') { const rows = T.filter(r => rls(t, r) && st.f.every(f => f(r))).sort((a, z) => st.ord ? (String(a[st.ord[0]]) < String(z[st.ord[0]]) ? -1 : String(a[st.ord[0]]) > String(z[st.ord[0]]) ? 1 : 0) * (st.ord[1] ? 1 : -1) : 0).slice(0, st.lim).map(r => JSON.parse(JSON.stringify(r))); return { data: st.single ? rows[0] || null : rows, error: null }; }
       if (BE.offline && st.op !== 'select') return { data: null, error: { message: 'TypeError: Failed to fetch' } };
+      if (BE.reject && st.op !== 'select' && t !== 'client_errors') return { data: null, error: { message: 'new row violates row-level security policy' } };
       if (st.op === 'upsert' || st.op === 'insert') { const row = Object.assign({}, st.row); if (t === 'items' || t === 'feedback' || t === 'client_errors') row.user_id = row.user_id || tok().id;
         if (!rls(t, row)) return { data: null, error: { message: 'new row violates row-level security policy' } };
         const pk = t === 'items' ? r => r.user_id === row.user_id && r.col === row.col && r.id === row.id : t === 'shared' ? r => r.couple_id === row.couple_id && r.id === row.id : (t === 'feedback' || t === 'client_errors') ? () => false : r => r.id === row.id;
@@ -68,7 +69,7 @@ function client(storageKey) {
       if (n === 'api_key_info') return { data: BE.api && BE.api[tok().id] ? { created_at: 'x' } : null, error: null };
       if (n === 'request_sheet_rebuild') { BE.rebuilds = (BE.rebuilds || 0) + 1; return { data: null, error: null }; }
       return { data: null, error: { message: 'unknown rpc ' + n } }; },
-    channel: () => { const c = { hs: [], user: null }; const api = { on: (_, o, cb) => { c.hs.push({ table: o.table, filter: o.filter, cb }); if (o.filter) c.user = o.filter.split('=eq.')[1]; return api; }, subscribe: () => { BE.chans.push(c); return api; } }; return api; },
+    channel: () => { const c = { hs: [], user: null, who: storageKey }; const api = { on: (_, o, cb) => { c.hs.push({ table: o.table, filter: o.filter, cb }); if (o.filter) c.user = o.filter.split('=eq.')[1]; return api; }, subscribe: () => { BE.chans.push(c); return api; } }; return api; },
     _setSession: s => { session = s; }
   };
 }
