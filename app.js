@@ -300,7 +300,7 @@ function widgets(v, pasoOk, seen) {
   const h = hab(T()), meta = S.app.aguaMeta || 8;
   const on = k => k === 'agua' ? (h.agua || 0) >= meta : !!h[k];
   const hechos = HABITOS.filter(([k]) => on(k)).length;
-  const insp = S.app.msg.on ? '<button class="g wid" data-a="openMsg" aria-label="Abrir la palabra del día"><span class="wt">' + ic('sun') + (S.app.versoFijo ? 'Tu versículo' : 'Inspiración') + (seen ? '' : '<span class="dot"></span>') + '</span><span class="vq">«' + esc(v[0]) + '»</span><span class="vr">' + esc(v[1]) + (pasoOk ? ' · paso hecho' : '') + '</span></button>' : '';
+  const insp = S.app.msg.on ? '<button class="g wid" data-a="openMsg" aria-label="Abrir la palabra del día"><span class="wt">' + ic('sun') + (S.app.versoFijo ? '📌 Tu versículo' : 'Inspiración') + (seen ? '' : '<span class="dot"></span>') + '</span><span class="vq">«' + esc(v[0]) + '»</span><span class="vr">' + esc(v[1]) + (pasoOk ? ' · paso hecho' : '') + '</span></button>' : '';
   const row = ([k, n]) => k === 'agua'
     ? '<button class="tg" data-a="addAgua" aria-pressed="' + on(k) + '" aria-label="Sumar un vaso de agua, llevas ' + (h.agua || 0) + ' de ' + meta + '"><span>' + n + ' <small>' + (h.agua || 0) + '/' + meta + '</small></span><i></i></button>'
     : '<button class="tg" data-a="habTog" data-v="' + k + '" aria-pressed="' + on(k) + '"><span>' + n + '</span><i></i></button>';

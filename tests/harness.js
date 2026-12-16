@@ -5,7 +5,7 @@ const W = require('path').join(__dirname, '..') + '/';
 let html = fs.readFileSync(W + 'index.html', 'utf8');
 html = html.replace('<script src="/config.js"></script>', '<script>window.SD_CONFIG={supabaseUrl:"https://x.supabase.co",supabaseKey:"anon"};</script>')
   .replace('<script src="/vendor/supabase.js"></script>', '')
-  .replace(/<script src="\/(version|sd-cloud|logic|app)\.js"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(W + f + '.js', 'utf8') + '</script>');
+  .replace(/<script src="\/(version|frases|entrada|sd-cloud|logic|app)\.js"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(W + f + '.js', 'utf8') + '</script>');
 const sleep = ms => new Promise(r => setTimeout(r, ms)); const STEP = (n) => process.stderr.write('· ' + n + '\n');
 // ---- backend en memoria ----
 const BE = { users: {}, tables: { items: [], shared: [], profiles: [], feedback: [], client_errors: [] }, couples: [], members: {}, chans: [] };
