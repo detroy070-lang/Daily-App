@@ -4,7 +4,11 @@
    persona (tabla items) y el espacio Nosotros compartido (tabla shared). */
 (function () {
   const CFG = window.SD_CONFIG || {};
-  const SB = window.supabase && CFG.supabaseUrl ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
+  const SB = window.supabase && CFG.supabaseUrl ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, experimental: { passkey: true } } }) : null;
+  // Face ID / huella (passkeys de Supabase, experimental). Si el celular o la base no lo permiten, queda correo y contraseña.
+  const PK = !!(SB && SB.auth && SB.auth.signInWithPasskey && window.PublicKeyCredential);
+  const pkMsg = e => { const c = String(e && (e.code || e.name || e.message) || ''); return /NotAllowed|cancel|abort/i.test(c) ? 'Cancelaste Face ID. Puedes intentar de nuevo o entrar con tu correo.' : /credential_not_found/i.test(c) ? 'Este celular aún no tiene Face ID activado. Entra con tu correo y actívalo en Ajustes.' : /passkey_disabled/i.test(c) ? 'Face ID todavía no está listo. Entra con tu correo y contraseña.' : 'No se pudo con Face ID. Entra con tu correo y contraseña.'; };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
   const err = (code, message) => Object.assign(new Error(message || code), { code });
   const mapErr = e => { const m = String(e && (e.message || e.code) || e); if (/JWT|auth|401/i.test(m)) return err('revoked', m); if (/row-level|permission|42501|403/i.test(m)) return err('invalid_argument', m); if (/fetch|network|Failed/i.test(m)) return err('unavailable', m); return err('internal', m); };
@@ -183,7 +187,12 @@
   document.addEventListener('securitypolicyviolation', e => reportError('CSP bloqueó ' + (e.violatedDirective || '') + ' ' + String(e.blockedURI || '').slice(0, 120), (e.sourceFile || '') + ':' + (e.lineNumber || '')));
   addEventListener('unhandledrejection', e => { const r = e && e.reason; if (r && /AbortError|NotAllowedError/.test(r.name || '')) return; reportError((r && r.message) || String(r), r && r.stack); });
   const rpcErr = e => { const m = String(e && e.message || e); return /codigo_invalido/.test(m) ? 'Ese código no existe. Revísalo.' : /pareja_completa/.test(m) ? 'Ese código ya lo usan dos personas.' : /fetch|network/i.test(m) ? 'Sin conexión. Intenta de nuevo.' : 'No se pudo. Intenta de nuevo.'; };
-  window.SD_CLOUD = { signOut: () => USER.signOut(), status: () => ({ online: navigator.onLine, pending: pending.size, failed: failed.size, loaded }), retry: () => { retryMs = 8000; return flushQueue(); },
+  window.SD_CLOUD = { signOut: () => USER.signOut(),
+    // Face ID: activar en este celular (necesita sesión abierta) y saber si ya hay uno.
+    passkey: { supported: () => PK, active: () => { try { return localStorage.getItem('da-pk') === '1'; } catch (e) { return false; } },
+      register: async () => { if (!PK) return { ok: false, msg: 'Este celular no permite Face ID para la app.' };
+        try { const r = await SB.auth.registerPasskey(); if (r && r.error) throw r.error; lsSet('da-pk', '1'); return { ok: true }; }
+        catch (e) { const c = String(e && (e.code || e.name || e.message) || ''); if (/credential_exists/i.test(c)) { lsSet('da-pk', '1'); return { ok: true }; } return { ok: false, msg: /NotAllowed|cancel|abort/i.test(c) ? 'Cancelaste Face ID. Puedes intentarlo cuando quieras.' : /passkey_disabled/i.test(c) ? 'Face ID todavía no está listo en la app. Te aviso cuando lo esté.' : 'No se pudo activar Face ID. Intenta de nuevo.' }; } } }, status: () => ({ online: navigator.onLine, pending: pending.size, failed: failed.size, loaded }), retry: () => { retryMs = 8000; return flushQueue(); },
     couple: () => couple,
     profile: () => me,
     email: () => session ? session.user.email : '',
@@ -235,17 +244,22 @@
   function gate(msg) {
     const el = gateBox();
     el.innerHTML = card(brand() + '<h1 style="font-size:28px;margin-bottom:6px">Entrar</h1><p class="sub" style="margin:0 0 16px">Tu día, tu plata y tus planes en un solo lugar.</p>' +
+      (PK ? '<button class="btn pri" type="button" id="gatePk" style="width:100%">Entrar con Face ID</button><p class="sub" style="text-align:center;margin:10px 0 14px">o con tu correo y contraseña</p>' : '') +
       '<form id="gateForm" class="stack"><label class="f">Correo<input name="email" type="email" autocomplete="username" required></label>' +
       '<label class="f">Contraseña<input name="pass" type="password" autocomplete="current-password" minlength="8" required></label>' +
       '<p id="gateMsg" role="alert" style="margin:0;font-size:14px;color:var(--coral-t)">' + esc(msg || '') + '</p>' +
-      '<button class="btn pri" name="go" value="in">Entrar</button><button class="btn gl" name="go" value="up">Crear mi cuenta</button>' +
+      '<button class="btn ' + (PK ? 'gl' : 'pri') + '" name="go" value="in">Entrar</button><button class="btn gl" name="go" value="up">Crear mi cuenta</button>' +
       '<button class="btn tx sm" type="button" id="gateReset">Olvidé mi contraseña</button></form>');
     const f = el.querySelector('#gateForm'); const m = el.querySelector('#gateMsg');
+    const pkB = el.querySelector('#gatePk');
+    if (pkB) pkB.onclick = async () => { m.style.color = 'var(--mu)'; m.textContent = 'Mirando tu cara…'; pkB.disabled = true;
+      try { const r = await SB.auth.signInWithPasskey(); if (r && r.error) throw r.error; lsSet('da-pk', '1'); } catch (e) { m.style.color = 'var(--coral-t)'; m.textContent = pkMsg(e); } pkB.disabled = false; };
     f.addEventListener('submit', async e => { e.preventDefault(); const mode = (e.submitter && e.submitter.value) || 'in';
       const email = f.querySelector('[name=email]').value.trim().toLowerCase(), password = f.querySelector('[name=pass]').value;
       m.style.color = 'var(--mu)'; m.textContent = mode === 'up' ? 'Creando tu cuenta…' : 'Entrando…';
       if (mode === 'up') { const r = await account({ action: 'signup', email, password }); if (!r.ok) { m.style.color = 'var(--coral-t)'; m.textContent = REASON[r.reason] || REASON.error; return; } codeScreen(r.code, email, password, '¡Cuenta creada!'); return; }
       const r = await SB.auth.signInWithPassword({ email, password });
+      if (!r.error && PK) lsSet('da-pk-ofrecer', '1');
       if (r.error) { m.style.color = 'var(--coral-t)'; m.textContent = /Invalid login/i.test(r.error.message) ? 'Correo o contraseña incorrectos.' : /fetch|network/i.test(r.error.message) ? REASON.network : r.error.message; } });
     el.querySelector('#gateReset').addEventListener('click', () => recoverGate(f.querySelector('[name=email]').value.trim()));
   }

@@ -43,6 +43,9 @@ function client(storageKey) {
       signUp: async ({ email, password }) => { if (BE.users[email]) return { error: { message: 'User already registered' } }; BE.users[email] = { id: 'uid_' + email.split('@')[0], email, password }; session = { user: { id: BE.users[email].id, email } }; authCbs.forEach(f => f('SIGNED_IN', session)); return { data: { session }, error: null }; },
       signInWithPassword: async ({ email, password }) => { const u = BE.users[email]; if (!u || u.password !== password) return { error: { message: 'Invalid login credentials' } }; session = { user: { id: u.id, email } }; authCbs.forEach(f => f('SIGNED_IN', session)); return { data: { session }, error: null }; },
       updateUser: async ({ password }) => { const u = Object.values(BE.users).find(x => x.id === tok().id); u.password = password; return { data: {}, error: null }; },
+      // Face ID (passkeys): una llave por celular (nombre del cliente). BE.pkOff simula que Supabase aún no lo tiene encendido.
+      registerPasskey: async () => { if (BE.pkOff) return { error: { code: 'passkey_disabled', message: 'Passkeys are disabled' } }; if (!tok()) return { error: { message: 'no session' } }; BE.pk = BE.pk || {}; BE.pk[storageKey] = tok(); return { data: {}, error: null }; },
+      signInWithPasskey: async () => { if (BE.pkOff) return { error: { code: 'passkey_disabled', message: 'Passkeys are disabled' } }; const u = BE.pk && BE.pk[storageKey]; if (!u) return { error: { code: 'webauthn_credential_not_found', message: 'not found' } }; session = { user: u }; authCbs.forEach(f => f('SIGNED_IN', session)); return { data: { session }, error: null }; },
       signOut: async () => { session = null; authCbs.forEach(f => f('SIGNED_OUT', null)); }, resetPasswordForEmail: async () => ({})
     },
     functions: { invoke: async (name, { body }) => {
@@ -73,11 +76,11 @@ function client(storageKey) {
     _setSession: s => { session = s; }
   };
 }
-async function open(name, existingSession) {
+async function open(name, existingSession, opts) { opts = opts || {};
   const errors = [];
   const vc = new (require('jsdom').VirtualConsole)(); vc.on('jsdomError', e => /Not implemented/.test(String(e && e.message)) ? 0 : errors.push('JS: ' + (e && (e.detail && e.detail.stack || e.message) || e).toString().slice(0, 300)));
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://sd.vercel.app/', pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { const c = client(name); if (existingSession) c._setSession(existingSession); w.supabase = { createClient: () => c }; w._c = c;
+    beforeParse(w) { const c = client(name); if (existingSession) c._setSession(existingSession); w.supabase = { createClient: () => c }; w._c = c; if (opts.pk) w.PublicKeyCredential = function () {};
       w.matchMedia = () => ({ matches: false, addEventListener() {} }); w.scrollTo = () => {}; w.HTMLElement.prototype.focus = function () {};
       w.addEventListener('error', e => errors.push(e.message + ' @' + e.lineno)); } });
   const w = dom.window, d = w.document; w.console.error = (...a) => errors.push(a.map(String).join(' '));

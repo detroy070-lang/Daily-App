@@ -287,7 +287,7 @@ function vHome() {
   const t = T(), d = today(), sug = allSuggestions(), sps = spaces().filter(x => x.on !== false).slice(0, HOME_SP);
   const v = verse(), pasoOk = !!hab(t).paso, seen = S.app.msg.visto === t;
   return '<div class="top"><button class="ib g" data-a="openSettings" aria-label="Menú y ajustes">' + ic('menu') + '</button><span style="display:flex;align-items:center;gap:10px">' + rachaChip() + '<a class="ib g" href="#ayuda" aria-label="Cómo usar Daily App">' + ic('help') + '</a><button class="av" data-a="goDatos" aria-label="Mis datos y perfil"><span>' + esc((myFirst() || 'D').charAt(0).toUpperCase()) + '</span></button></span></div>' +
-  '<div class="hola"><h1>' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1><p>Un día a la vez · ' + esc(L.longDate(d)) + '</p></div>' + noticeBar() + widgets(v, pasoOk, seen) +
+  '<div class="hola"><h1>' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1><p>Un día a la vez · ' + esc(L.longDate(d)) + '</p></div>' + noticeBar() + pkOffer() + widgets(v, pasoOk, seen) +
   (sug.length && S.app.home.hoy !== false ? '<button class="hoy g" data-a="openSug" style="margin-top:10px"><span class="mini ' + sug[0].c + '">' + ic('chev') + '</span><span style="flex:1;min-width:0"><span class="sub" style="display:block">Hoy' + (sug.length > 1 ? ' · ' + sug.length + ' cosas' : '') + '</span><span style="display:block;font-weight:600">' + esc(sug[0].tx) + '</span></span></button>' : '') +
   (S.app.home.rec !== false ? remRow() : '') + firstRows() +
   (sps.length ? '<div class="grid2" style="margin-top:14px">' + sps.map(tileOf).join('') + '</div>' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
@@ -296,6 +296,14 @@ function vHome() {
 }
 // Inicio calmado: Inspiración (palabra del día) y Hábitos de hoy, cada uno con un toque.
 const HABITOS = [['entreno', 'Ejercicio'], ['agua', 'Agua'], ['medita', 'Meditar'], ['leer', 'Leer']];
+// Face ID: después de entrar con contraseña, ofrecerlo una vez en el inicio.
+const PKC = () => window.SD_CLOUD && SD_CLOUD.passkey;
+const lsPut = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+function pkOffer() { const P = PKC(); if (!P || !P.supported() || P.active() || lsGet('da-pk-ofrecer') !== '1') return '';
+  return '<div class="g card" style="margin:0 0 12px"><div class="lbl">Entrar más fácil</div><p style="margin:4px 0 10px;font-size:14px">Activa Face ID en este celular y la próxima vez entras con tu cara. Tu contraseña sigue sirviendo.</p><p class="sub" id="pkMsg" role="alert" style="margin:0 0 8px"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="pkOn">Activar Face ID</button><button class="btn gl sm" data-a="pkLater">Ahora no</button></div></div>'; }
+function pkRow() { const P = PKC(); if (!P || S.mode !== 'db') return '';
+  if (!P.supported()) return '<p class="sub" style="margin:0">Este celular o navegador no permite Face ID para la app. Entras con correo y contraseña.</p>';
+  return P.active() ? '<p class="sub" style="margin:0">✓ Face ID activo en este celular.</p><button class="btn gl" data-a="pkOn">Activar Face ID otra vez</button><p class="sub" id="pkMsg" role="alert" style="margin:0"></p>' : '<button class="btn gl" data-a="pkOn">Activar Face ID para entrar</button><p class="sub" id="pkMsg" role="alert" style="margin:0"></p>'; }
 function widgets(v, pasoOk, seen) {
   const h = hab(T()), meta = S.app.aguaMeta || 8;
   const on = k => k === 'agua' ? (h.agua || 0) >= meta : !!h[k];
@@ -873,7 +881,7 @@ function settingsSheet() {
   (window.SD_CLOUD && S.mode === 'db' ? accountSection() : '<h2>Google Sheets</h2><div class="g card stack"><label class="chk"><input type="checkbox" data-f="sheetOn"' + (a.sheet.on ? ' checked' : '') + '>Copiar cada movimiento nuevo a mi hoja</label><label class="f">ID o enlace de la hoja<input data-f="sheetId" value="' + esc(a.sheet.id) + '" placeholder="Pega el enlace de la hoja"></label><p class="sub" style="margin:0">La hoja necesita una pestaña llamada Movimientos.' + (MCP ? '' : ' La conexión con la hoja aún no está activada en esta versión.') + '</p></div>') +
   (S.mode === 'db' ? '<h2>Tu opinión</h2><div class="g card"><p style="margin:0 0 10px;font-size:14px">Cuéntanos qué mejorar. Cada comentario se revisa.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gl" data-a="feedbackSheet">Enviar un comentario</button><button class="btn gl" data-a="ideasSheet">Mis ideas</button></div></div>' : '') +
   '<h2>Avisos y app</h2><div class="g card stack"><p style="margin:0;font-size:14px">Activa los avisos de recordatorios en este celular e instala Daily App como ícono.</p><button class="btn gl" data-a="notifSheet">Notificaciones</button>' + (S.mode === 'db' ? '<button class="btn gl" data-a="siriSheet">Siri, widgets y calendario</button>' : '') + '<button class="btn gl" data-a="homeSheet">Personalizar inicio</button><button class="btn gl" data-a="goHash" data-v="recordatorios">Recordatorios</button><button class="btn gl" data-a="installSheet">Instalar en este celular</button><button class="btn gl" data-a="vHelp">Cómo usar el micrófono</button><button class="btn gl" data-a="goHash" data-v="ayuda">Cómo usar Daily App</button></div>' +
-  '<h2>Tus datos</h2><div class="g card stack"><button class="btn gl" data-a="goDatos">Abrir Mis datos</button><button class="btn gl" data-a="review">Revisión semanal</button><button class="btn gl" data-a="signOut">Cerrar sesión</button><button class="btn tx" style="color:var(--coral-t)" data-a="wipeAsk">Borrar todos mis datos</button><div id="wipeBox"></div></div>' +
+  '<h2>Tus datos</h2><div class="g card stack"><button class="btn gl" data-a="goDatos">Abrir Mis datos</button><button class="btn gl" data-a="review">Revisión semanal</button>' + pkRow() + '<button class="btn gl" data-a="signOut">Cerrar sesión</button><button class="btn tx" style="color:var(--coral-t)" data-a="wipeAsk">Borrar todos mis datos</button><div id="wipeBox"></div></div>' +
   '<button class="btn pri" style="width:100%;margin-top:18px" data-a="closeSheet">Listo</button><p class="sub" style="text-align:center;margin:12px 0 0">Versión ' + esc(window.APP_VERSION || '') + '</p>');
 }
 const planMsg = () => { const p = S.app.plan, s = p.fijos + p.libre + p.ahorro; return s === 100 ? 'Suma 100 %.' : 'Ojo: suma ' + s + ' %, debería ser 100 %.'; };
@@ -1369,6 +1377,11 @@ const A = {
   setTheme: (id, v) => { setApp(a => { a.theme = v; }); applyTheme(); settingsSheet(); },
   addAgua: () => { habSet(T(), h => { h.agua = (h.agua || 0) + 1; }); if ($('#shade').classList.contains('open')) sugSheet(); },
   subAgua: () => habSet(T(), h => { h.agua = Math.max(0, (h.agua || 0) - 1); }),
+  pkOn: async () => { const P = PKC(); if (!P) return; const m = $('#pkMsg'); if (m) { m.style.color = ''; m.textContent = 'Mirando tu cara…'; }
+    const r = await P.register(); lsPut('da-pk-ofrecer', null);
+    if (r.ok) { toast('Listo, Face ID activado en este celular'); if ($('#shade').classList.contains('open')) settingsSheet(); else render(); }
+    else if (m) { m.style.color = 'var(--coral-t)'; m.textContent = r.msg; } else toast(r.msg); },
+  pkLater: () => { lsPut('da-pk-ofrecer', null); render(); },
   habTog: (id, v) => { if (!['entreno', 'medita', 'leer'].includes(v)) return; habSet(T(), h => { h[v] = !h[v]; }); const n = { entreno: 'Ejercicio', medita: 'Meditar', leer: 'Leer' }[v]; logEv(n + (hab(T())[v] ? ' hecho hoy' : ' desmarcado')); },
   toggleEntreno: () => { habSet(T(), h => { h.entreno = !h.entreno; }); logEv(hab(T()).entreno ? 'Entreno hecho' : 'Desmarcaste el entreno'); },
   setMovMeta: (id, v) => setApp(a => { a.movMeta = v; }),
