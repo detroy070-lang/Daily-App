@@ -40,17 +40,30 @@
     pending.set(op.k, op); saveQueue();
     try {
       let r;
+      // Documentos enteros (app, log): antes de subir se leen del servidor y se unen los cambios de otros aparatos
+      // (otro celular, Siri) con los de aquí, para que ninguno borre lo del otro.
+      let merged = false;
+      if (op.t === 'items' && !op.del && op.base !== undefined && typeof L !== 'undefined' && L.merge3) {
+        const cur = await SB.from('items').select('data').eq('user_id', session.user.id).eq('col', op.col).eq('id', op.id).maybeSingle();
+        if (cur.error) throw cur.error;
+        const srv = cur.data ? cur.data.data : undefined;
+        if (srv !== undefined && JSON.stringify(srv) !== op.base) { op.data = L.merge3(op.base ? JSON.parse(op.base) : {}, op.data, srv); merged = true; } }
       if (op.t === 'items') r = op.del ? await SB.from('items').delete().eq('user_id', session.user.id).eq('col', op.col).eq('id', op.id)
         : await SB.from('items').upsert({ user_id: session.user.id, col: op.col, id: op.id, data: op.data, updated_at: new Date().toISOString() });
       else { const cid = op.cid || (couple && couple.couple_id); if (!cid) throw err('unavailable');
         r = op.del ? await SB.from('shared').delete().eq('couple_id', cid).eq('id', op.id)
         : await SB.from('shared').upsert({ couple_id: cid, id: op.id, data: op.data, by: session.user.id, updated_at: new Date().toISOString() }); }
       if (r.error) throw r.error;
-      if (pending.get(op.k) === op) { pending.delete(op.k); saveQueue(); }
-    } catch (e) { const m = mapErr(e); if (m.code === 'unavailable') { scheduleRetry(); return; } pending.delete(op.k); saveQueue(); throw m; }
+      retryMs = 8000; failed.delete(op.k);
+      if (pending.get(op.k) === op) { pending.delete(op.k); saveQueue(); if (merged) setLocal({ t: op.t, col: op.col, id: op.id }, clone(op.data)); }
+      return { data: op.data, merged };
+    } catch (e) { const m = mapErr(e);
+      // Nada se descarta: si el servidor no lo acepta, queda guardado en este celular y se reintenta solo.
+      scheduleRetry(); if (m.code === 'unavailable') return; failed.add(op.k); throw m; }
   }
-  let rt = null; function scheduleRetry() { clearTimeout(rt); rt = setTimeout(flushQueue, 8000); }
-  async function flushQueue() { for (const op of [...pending.values()]) { try { await write(op); } catch (e) {} } }
+  let rt = null, retryMs = 8000; const failed = new Set();
+  function scheduleRetry() { clearTimeout(rt); rt = setTimeout(flushQueue, retryMs); retryMs = Math.min(retryMs * 2, 300000); }
+  async function flushQueue() { for (const op of [...pending.values()]) { try { await write(op); } catch (e) {} } if (!pending.size) failed.clear(); }
   addEventListener('online', flushQueue);
 
   function setLocal(loc, data) {
@@ -63,7 +76,8 @@
     const get = () => loc.t === 'shared' ? cache.shared[loc.id] : cache.items[key(loc.col, loc.id)];
     return {
       id: loc.id, path,
-      async set(data) { const d = clone(data); setLocal(loc, d); await write({ k: loc.t + ':' + (loc.col || '') + ':' + loc.id, t: loc.t, col: loc.col, id: loc.id, data: d, cid: couple && couple.couple_id }); },
+      // opts.base: la última versión que este aparato vio en el servidor (texto JSON). Con ella se unen cambios ajenos.
+      async set(data, opts) { const d = clone(data); setLocal(loc, d); return write({ k: loc.t + ':' + (loc.col || '') + ':' + loc.id, t: loc.t, col: loc.col, id: loc.id, data: d, cid: couple && couple.couple_id, base: opts && typeof opts.base === 'string' ? opts.base : undefined }); },
       async delete() { setLocal(loc, null); await write({ k: loc.t + ':' + (loc.col || '') + ':' + loc.id, t: loc.t, col: loc.col, id: loc.id, del: true, cid: couple && couple.couple_id }); },
       async get() { const v = get(); return { id: loc.id, exists: v !== undefined, data: () => clone(v), metadata: { fromCache: !loaded } }; },
       onSnapshot(next, onErr) { const f = () => { const v = get(); next({ id: loc.id, exists: v !== undefined, data: () => clone(v), metadata: { fromCache: !loaded, hasPendingWrites: false } }); };
@@ -169,7 +183,7 @@
   document.addEventListener('securitypolicyviolation', e => reportError('CSP bloqueó ' + (e.violatedDirective || '') + ' ' + String(e.blockedURI || '').slice(0, 120), (e.sourceFile || '') + ':' + (e.lineNumber || '')));
   addEventListener('unhandledrejection', e => { const r = e && e.reason; if (r && /AbortError|NotAllowedError/.test(r.name || '')) return; reportError((r && r.message) || String(r), r && r.stack); });
   const rpcErr = e => { const m = String(e && e.message || e); return /codigo_invalido/.test(m) ? 'Ese código no existe. Revísalo.' : /pareja_completa/.test(m) ? 'Ese código ya lo usan dos personas.' : /fetch|network/i.test(m) ? 'Sin conexión. Intenta de nuevo.' : 'No se pudo. Intenta de nuevo.'; };
-  window.SD_CLOUD = { signOut: () => USER.signOut(), status: () => ({ online: navigator.onLine, pending: pending.size, loaded }),
+  window.SD_CLOUD = { signOut: () => USER.signOut(), status: () => ({ online: navigator.onLine, pending: pending.size, failed: failed.size, loaded }), retry: () => { retryMs = 8000; return flushQueue(); },
     couple: () => couple,
     profile: () => me,
     email: () => session ? session.user.email : '',

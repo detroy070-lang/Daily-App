@@ -15,6 +15,7 @@ npm test
 | `data.js` | Dos teléfonos con la misma cuenta, sin señal, recargar, editar/borrar/deshacer |
 | `excel.mjs` | Que el Excel se genere con sus fórmulas |
 | `teclado.js` | Que el teclado no se cierre solo: lo que llega por detrás no borra el campo donde se escribe |
+| `datos.js` | Que no se pierdan datos: dos celulares con la misma cuenta se unen y lo que la nube rechace se queda y se reintenta |
 | `crawl.js` | Recorre todas las pantallas, toca cada botón, llena cada formulario y busca errores o textos rotos |
 
 Regla: antes de subir cualquier cambio a `main`, `npm test` debe decir **Todo bien**.

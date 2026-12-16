@@ -28,6 +28,8 @@ const results = [
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors.length : 'racha: encender, día 7, protector, medallas, rota y congelada bien' }; }),
   run('teclado.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'teclado: escribir sin que se cierre, buscar, enviar y avisos bien' }; }),
+  run('datos.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
+    return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'datos: dos celulares se unen, nada se pierde si la nube rechaza' }; }),
   run('scriptable.mjs', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'error: ' + d.errors[0] : 'widget de iPhone (Scriptable): todos los estados bien' }; }),
   run('api.mjs', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);

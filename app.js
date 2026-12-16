@@ -113,19 +113,36 @@ let DB = null, USER = null, DICT = null, DL = null, MCP = null;
 const LS = { get() { try { return JSON.parse(localStorage.getItem('dua-v1') || 'null'); } catch (e) { return null; } }, set(v) { try { localStorage.setItem('dua-v1', JSON.stringify(v)); S.lastSaved = Date.now(); } catch (e) { S.notice = 'Este navegador no deja guardar más datos. Exporta un respaldo.'; } } };
 const local = () => S.mode !== 'db';
 function saveLocal() { if (local()) LS.set({ app: S.app, movs: S.movs, recs: S.recs, shared: S.shared, log: S.log, rems: S.rems }); }
-function saver(path, body) { let t = null, busy = false, again = false;
+// opt.base(): la última versión que este aparato vio en el servidor; opt.done(): qué hacer si al subir se unieron cambios de otro aparato.
+function saver(path, body, opt) { let t = null, busy = false, again = false;
   const flush = async () => { t = null; if (busy) { again = true; return; } busy = true;
-    try { const j = JSON.stringify(body()); if (path().endsWith('/app')) S.appSeen = j; await DB.doc(path()).set(JSON.parse(j)); S.lastSaved = Date.now(); } catch (e) { dbErr(e); }
+    try { const j = JSON.stringify(body()); if (path().endsWith('/app')) S.appSeen = j;
+      const r = await DB.doc(path()).set(JSON.parse(j), opt ? { base: opt.base() || '' } : undefined);
+      if (opt && r && r.data !== undefined) opt.done(j, r.data, r.merged); S.lastSaved = Date.now(); } catch (e) { dbErr(e); }
     busy = false; if (again) { again = false; flush(); } };
   return { save() { if (local()) { saveLocal(); return; } clearTimeout(t); t = setTimeout(flush, 500); }, pending: () => busy || !!t }; }
-const appSaver = saver(() => 'data/users/' + S.uid + '/app', () => { const cut = L.ymd(L.addDays(today(), -60)); S.app.tasks = S.app.tasks.filter(k => !k.hecho || !k.fecha || k.fecha >= cut); return S.app; });
-const logSaver = saver(() => 'data/users/' + S.uid + '/log', () => ({ items: S.log.slice(0, 300) }));
+const plain = v => JSON.parse(JSON.stringify(v));
+const sortLog = a => a.slice().sort((x, z) => (z.at || 0) - (x.at || 0)).slice(0, 300);
+// Dos aparatos con la misma cuenta (o Siri) no se borran cosas: lo que llegó de otro lado se une con lo de aquí.
+const appSaver = saver(() => 'data/users/' + S.uid + '/app', () => { const cut = L.ymd(L.addDays(today(), -60)); S.app.tasks = S.app.tasks.filter(k => !k.hecho || !k.fecha || k.fecha >= cut); return S.app; },
+  { base: () => S.appBase, done: (sent, data, merged) => { const dj = JSON.stringify(data); S.appBase = dj; S.appSeen = dj; if (merged) { S.app = merge(L.merge3(merge(JSON.parse(sent)), plain(S.app), merge(data))); renderSoon(); } } });
+const logSaver = saver(() => 'data/users/' + S.uid + '/log', () => ({ items: sortLog(S.log) }),
+  { base: () => S.logBase, done: (sent, data, merged) => { S.logBase = JSON.stringify(data); if (merged) { S.log = sortLog(L.merge3(JSON.parse(sent), { items: S.log }, data).items || []); rachaSoon(); } } });
+function onRemoteApp(d) { const j = JSON.stringify(d); S.appSeen = j; const T0 = merge(d);
+  // ¿hay cambios de aquí que aún no llegan al servidor? Se unen con los de allá en vez de perderse.
+  const mine = plain(S.app), B = S.appBase !== undefined ? merge(JSON.parse(S.appBase || '{}')) : null;
+  const keep = B && JSON.stringify(mine) !== JSON.stringify(B);
+  S.app = keep ? merge(L.merge3(B, mine, T0)) : T0; S.appBase = j; if (keep && JSON.stringify(S.app) !== JSON.stringify(T0)) saveApp(); }
+function onRemoteLog(d) { const items = (d.items || []).slice(); const B = S.logBase !== undefined ? JSON.parse(S.logBase || '{"items":[]}') : null;
+  const keep = B && JSON.stringify(sortLog(S.log)) !== JSON.stringify(sortLog(B.items || []));
+  S.log = sortLog(keep ? (L.merge3(B, { items: S.log }, { items }).items || []) : items); S.logBase = JSON.stringify(d); if (keep) logSaver.save(); }
+let RSOON = 0; function renderSoon() { if (RSOON) return; RSOON = setTimeout(() => { RSOON = 0; render(); }, 16); }
 const saveApp = () => appSaver.save();
 const col = n => DB.doc('data/users/' + S.uid + '/app').collection(n);
 async function put(kind, x) { if (local()) { saveLocal(); return; } if (kind === 'recs' && x && isShared(x.sp)) { kind = 'shared'; x = { id: 'rec_' + x.id, kind: 'rec', rec: x, by: S.uid }; } try { await (kind === 'shared' ? DB.collection('pareja') : col(kind)).doc(x.id).set(JSON.parse(JSON.stringify(x))); S.lastSaved = Date.now(); } catch (e) { dbErr(e); } }
 async function del(kind, id) { if (local()) { saveLocal(); return; } if (kind === 'recs' && S.shared.some(z => z.id === 'rec_' + id)) { kind = 'shared'; id = 'rec_' + id; } try { await (kind === 'shared' ? DB.collection('pareja') : col(kind)).doc(id).delete(); S.lastSaved = Date.now(); } catch (e) { dbErr(e); } }
 function logEv(tx) { S.log.unshift({ at: Date.now(), tx: String(tx).slice(0, 140) }); if (S.log.length > 300) S.log.length = 300; logSaver.save(); rachaSoon(); }
-function dbErr(e) { const c = e && e.code; S.notice = c === 'quota_exceeded' ? 'La base de datos está llena. Exporta un respaldo y borra registros viejos en Mis datos.' : c === 'invalid_argument' ? 'Tu cuenta no tiene permiso para guardar. Revisa que tu correo esté autorizado.' : c === 'revoked' ? 'Se perdió el acceso a los datos. Recarga la página.' : 'No se pudo guardar. Revisa tu conexión.'; render(); }
+function dbErr(e) { const c = e && e.code; S.notice = c === 'quota_exceeded' ? 'La base de datos está llena. Exporta un respaldo y borra registros viejos en Mis datos.' : c === 'invalid_argument' ? 'La nube no aceptó un cambio. Quedó guardado en este celular y lo vuelvo a intentar solo.' : c === 'revoked' ? 'Se perdió el acceso a los datos. Lo que anotaste quedó en este celular: recarga la página para subirlo.' : 'No se pudo subir a la nube. Quedó guardado en este celular y lo vuelvo a intentar solo.'; render(); }
 
 async function init() {
   const lc = LS.get();
@@ -146,13 +163,13 @@ async function init() {
   const mark = k => { if (seen[k]) return; seen[k] = 1; if (++got === need) { clearTimeout(slow); ready(); } };
   const slow = setTimeout(() => { S.notice = 'Los datos tardan en llegar. Revisa tu conexión.'; ready(); }, 10000);
   const appRef = DB.doc('data/users/' + S.uid + '/app');
-  appRef.onSnapshot(snap => { if (snap.exists) { const j = JSON.stringify(snap.data()); if (!appSaver.pending() && j !== S.appSeen) { S.appSeen = j; S.app = merge(snap.data()); } } else if (!snap.metadata.fromCache) maybeOwner();
-    if (!snap.metadata.fromCache) mark('app'); render(); }, e => { dbErr(e); mark('app'); });
-  DB.doc('data/users/' + S.uid + '/log').onSnapshot(snap => { if (snap.exists && !logSaver.pending()) { S.log = (snap.data().items || []).slice(); rachaSoon(); } if (!snap.metadata.fromCache) mark('log'); }, () => mark('log'));
-  col('movs').orderBy('fecha', 'desc').limit(3000).onSnapshot(q => { S.movs = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (!q.metadata.fromCache) mark('movs'); render(); }, e => { dbErr(e); mark('movs'); });
-  col('recs').limit(2000).onSnapshot(q => { S._recsPriv = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); recomputeRecs(); if (!q.metadata.fromCache) mark('recs'); render(); }, e => { dbErr(e); mark('recs'); });
-  col('rem').limit(1000).onSnapshot(q => { S.rems = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); render(); }, () => {});
-  DB.collection('pareja').onSnapshot(q => { S.shared = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); recomputeRecs(); resolveNames(); if (!q.metadata.fromCache) mark('pareja'); render(); }, () => mark('pareja'));
+  appRef.onSnapshot(snap => { if (snap.exists) { const d = snap.data(); if (!appSaver.pending() && JSON.stringify(d) !== S.appSeen) onRemoteApp(d); } else if (!snap.metadata.fromCache) maybeOwner();
+    if (!snap.metadata.fromCache) mark('app'); renderSoon(); }, e => { dbErr(e); mark('app'); });
+  DB.doc('data/users/' + S.uid + '/log').onSnapshot(snap => { if (snap.exists && !logSaver.pending()) { const d = snap.data(); if (JSON.stringify(d) !== S.logBase) { onRemoteLog(d); rachaSoon(); } } if (!snap.metadata.fromCache) mark('log'); }, () => mark('log'));
+  col('movs').orderBy('fecha', 'desc').limit(3000).onSnapshot(q => { S.movs = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (!q.metadata.fromCache) mark('movs'); renderSoon(); }, e => { dbErr(e); mark('movs'); });
+  col('recs').limit(2000).onSnapshot(q => { S._recsPriv = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); recomputeRecs(); if (!q.metadata.fromCache) mark('recs'); renderSoon(); }, e => { dbErr(e); mark('recs'); });
+  col('rem').limit(1000).onSnapshot(q => { S.rems = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); renderSoon(); }, () => {});
+  DB.collection('pareja').onSnapshot(q => { S.shared = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); recomputeRecs(); resolveNames(); if (!q.metadata.fromCache) mark('pareja'); renderSoon(); }, () => mark('pareja'));
 }
 async function maybeOwner() { try { if (USER && await USER.isOwner() && !S.app.sheet.id) { S.app.sheet.id = OWNER_SHEET; S.app.sheet.on = true; saveApp(); render(); } } catch (e) {} }
 async function resolveNames() { if (!USER || !USER.profiles) return; const ids = [...new Set(S.shared.map(x => x.by).filter(Boolean))].filter(i => !(i in S.names)); if (!ids.length) return;
@@ -702,7 +719,7 @@ function vDatos() {
   const ago = S.lastSaved ? Math.max(0, Math.round((Date.now() - S.lastSaved) / 60000)) : null;
   return header('Mis datos', 'Todo lo que has registrado', 'cielo') +
   '<div class="g card" style="margin-top:14px"><div class="grid3">' + [['Movimientos', cnt.plata], ['Tareas', cnt.agenda], ['Días activos', cnt.movimiento], ['Compartido', cnt.nosotros], ['En espacios', cnt.esp], ['Tamaño', (size / 1024).toFixed(0) + ' KB']].map(([n, v]) => '<div><div class="num" style="font-size:20px">' + esc(v) + '</div><div class="sub">' + n + '</div></div>').join('') + '</div>' +
-  '<p class="sub" style="margin:12px 0 0">' + esc(saveLabel()) + (ago !== null ? ' · último guardado ' + (ago < 1 ? 'hace un momento' : 'hace ' + ago + ' min') : '') + (S.app.sheet.on && S.app.sheet.id ? ' · Google Sheets vinculada' : '') + (window.SD_CLOUD && window.SD_CLOUD.status().pending ? ' · ' + window.SD_CLOUD.status().pending + (window.SD_CLOUD.status().pending === 1 ? ' cambio esperando' : ' cambios esperando') + ' conexión' : '') + '</p></div>' +
+  '<p class="sub" style="margin:12px 0 0">' + esc(saveLabel()) + (ago !== null ? ' · último guardado ' + (ago < 1 ? 'hace un momento' : 'hace ' + ago + ' min') : '') + (S.app.sheet.on && S.app.sheet.id ? ' · Google Sheets vinculada' : '') + (window.SD_CLOUD && window.SD_CLOUD.status().pending ? ' · ' + window.SD_CLOUD.status().pending + (window.SD_CLOUD.status().pending === 1 ? ' cambio esperando' : ' cambios esperando') + ' conexión' : '') + '</p>' + (window.SD_CLOUD && window.SD_CLOUD.status().failed ? '<p class="sub" style="margin:6px 0 0;color:var(--ambar-t)">Hay cambios guardados en este celular que la nube no ha aceptado. No se borran; los reintento solo. <button class="btn tx sm" data-a="syncRetry">Reintentar ahora</button></p>' : '') + '</div>' +
   '<div class="g card" style="margin-top:12px"><label class="sr" for="qIn">Buscar</label><input id="qIn" data-f="q" type="search" placeholder="Buscar: empanadas, SOAT, internet…" value="' + esc(S.q) + '"><div class="pills" style="margin-top:10px" role="group" aria-label="Filtrar">' + fl.map(([k, n]) => '<button class="pill" data-a="qf" data-v="' + k + '" aria-pressed="' + (S.qf === k) + '">' + n + '</button>').join('') + '</div></div>' +
   '<div class="g card" id="qRes" style="margin-top:12px">' + (shown.length ? shown.slice(0, 150).map(r => '<div class="row"><button class="rowb" data-a="edit" data-v="' + r.kind + '" data-id="' + esc(r.id) + '"><span style="font-weight:700;display:block">' + esc(r.t) + '</span><span class="sub">' + esc((r.d ? L.shortDate(r.d) + ' · ' : '') + r.s) + '</span></button>' + (r.v ? '<span class="amt">' + esc(r.v) + '</span>' : '') + '</div>').join('') + (shown.length > 150 ? '<p class="sub">Mostrando 150 de ' + shown.length + '. Afina la búsqueda.</p>' : '') : '<p class="sub" style="margin:4px 0">No hay registros' + (S.q ? ' con «' + esc(S.q) + '»' : '') + '.</p>') + '</div>' +
   '<h2>Respaldo</h2><div class="g card stack">' + (DL ? '<button class="btn gl" data-a="exportJson">Descargar respaldo completo (.json)</button><button class="btn gl" data-a="exportCsv">Exportar movimientos (CSV)</button>' : '<p class="sub" style="margin:0">Las descargas no están disponibles en esta vista.</p>') + '<label class="btn gl" for="impIn" style="cursor:pointer">Importar un respaldo</label><input id="impIn" type="file" accept=".json,application/json" class="sr" data-f="import"><p class="sub" style="margin:0">Importar suma lo que no tengas. No borra nada.</p></div>' +
@@ -1320,6 +1337,7 @@ const A = {
   goDatos: (id, v) => { closeSheet(); if (v) S.qf = v; location.hash = 'datos'; },
   goSp: id => { closeSheet(); location.hash = 'sp-' + id; },
   dismissNotice: () => { S.notice = ''; render(); },
+  syncRetry: async () => { toast('Reintentando…'); try { await window.SD_CLOUD.retry(); } catch (e) {} const st = window.SD_CLOUD.status(); toast(st.pending ? 'Todavía quedan ' + st.pending + ' sin subir. Lo intento otra vez solo.' : 'Listo: todo quedó en la nube.'); render(); },
   toggleNeed: (id, v) => { S.need.has(v) ? S.need.delete(v) : S.need.add(v); onboardSheet(); },
   applyNeeds: () => { const picked = NEEDS.filter(([k]) => S.need.has(k)).map(([k]) => k).slice(0, MAX_SP);
     const keep = ownSpaces().filter(x => picked.includes(x.tpl)); S.app.spaces = keep; for (const k of picked) if (!keep.some(x => x.tpl === k)) createSpace(k);

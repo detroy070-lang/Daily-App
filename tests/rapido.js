@@ -1,4 +1,7 @@
 // Guardar al instante, ventana «Guardado» (Editar/Deshacer), preguntas y búsqueda, personalizar, versículo fijado, avisos.
+// La prueba usa «a las 6»: fijamos una zona donde ahora es mediodía para que el resultado no dependa de la hora en que se corre.
+{ let off = 12 - new Date().getUTCHours(); if (off > 14) off -= 24; if (off < -12) off += 24;
+  process.env.TZ = 'Etc/GMT' + (off > 0 ? '-' + off : off < 0 ? '+' + (-off) : ''); }
 const { open, BE, sleep } = require('./harness.js');
 (async () => {
   const out = {};
