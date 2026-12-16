@@ -269,7 +269,7 @@
 
   let started = false;
   async function start() {
-    if (started || !session) return; started = true; ungate();
+    if (started || !session) return; started = true; ungate(); window.DA_SESION_OK = true; if (window.DA_ENTRADA) window.DA_ENTRADA();
     try { const q = JSON.parse(localStorage.getItem(QK()) || '[]'); for (const op of q) pending.set(op.k, op); } catch (e) {}
     loadCache(session.user.id); emit();
     try { const p = await SB.from('profiles').select('id,name').eq('id', session.user.id).maybeSingle(); me = p && p.data;
