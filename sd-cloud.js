@@ -6,7 +6,40 @@
   const CFG = window.SD_CONFIG || {};
   const SB = window.supabase && CFG.supabaseUrl ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, experimental: { passkey: true } } }) : null;
   // Face ID / huella (passkeys de Supabase, experimental). Si el celular o la base no lo permiten, queda correo y contraseña.
-  const PK = !!(SB && SB.auth && SB.auth.signInWithPasskey && window.PublicKeyCredential);
+  // En las vistas previas (…-detroy.vercel.app) Face ID no sirve: la llave está atada a dailyapp-murex.vercel.app.
+  const PK = !!(SB && SB.auth && SB.auth.signInWithPasskey && window.PublicKeyCredential) && !/-detroy\.vercel\.app$/.test(location.hostname);
+  // Safari (iPhone) solo abre Face ID si se pide justo en el toque. Por eso traemos el «permiso» de Supabase antes
+  // (prep) y al tocar llamamos a Face ID de una vez, sin esperar la red. Sin eso, Safari lo cancela solo.
+  const b64u = { dec: s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; },
+    enc: buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } };
+  const pkIds = l => l && l.length ? l.map(x => Object.assign({}, x, { id: b64u.dec(x.id), type: x.type || 'public-key' })) : undefined;
+  const pkCreateOpts = o => { try { if (PublicKeyCredential.parseCreationOptionsFromJSON) return PublicKeyCredential.parseCreationOptionsFromJSON(o); } catch (e) {}
+    const c = Object.assign({}, o, { challenge: b64u.dec(o.challenge), user: Object.assign({}, o.user, { id: b64u.dec(o.user.id) }) }); const ex = pkIds(o.excludeCredentials); if (ex) c.excludeCredentials = ex; else delete c.excludeCredentials; return c; };
+  const pkGetOpts = o => { try { if (PublicKeyCredential.parseRequestOptionsFromJSON) return PublicKeyCredential.parseRequestOptionsFromJSON(o); } catch (e) {}
+    const c = Object.assign({}, o, { challenge: b64u.dec(o.challenge) }); const al = pkIds(o.allowCredentials); if (al) c.allowCredentials = al; else delete c.allowCredentials; return c; };
+  const pkJSON = cr => { try { if (typeof cr.toJSON === 'function') return cr.toJSON(); } catch (e) {}
+    const r = cr.response, o = { id: cr.id, rawId: cr.id, type: 'public-key', clientExtensionResults: cr.getClientExtensionResults ? cr.getClientExtensionResults() : {}, authenticatorAttachment: cr.authenticatorAttachment || undefined, response: { clientDataJSON: b64u.enc(r.clientDataJSON) } };
+    if (r.attestationObject) { o.response.attestationObject = b64u.enc(r.attestationObject); if (r.getTransports) try { o.response.transports = r.getTransports(); } catch (e) {} }
+    else { o.response.authenticatorData = b64u.enc(r.authenticatorData); o.response.signature = b64u.enc(r.signature); if (r.userHandle) o.response.userHandle = b64u.enc(r.userHandle); }
+    return o; };
+  const PKFAST = !!(PK && SB.auth._startPasskeyRegistration && SB.auth._verifyPasskeyRegistration && SB.auth._startPasskeyAuthentication && SB.auth._verifyPasskeyAuthentication && navigator.credentials && navigator.credentials.create);
+  const PKP = { reg: null, auth: null }, PK_VIVE = 100000;
+  function pkPrep(kind) { if (!PKFAST) return; const c = PKP[kind]; if (c && (c.cargando || Date.now() - c.t < PK_VIVE)) return;
+    const e = PKP[kind] = { cargando: true, t: Date.now(), data: null };
+    (kind === 'reg' ? SB.auth._startPasskeyRegistration() : SB.auth._startPasskeyAuthentication({ options: {} })).then(r => { e.cargando = false; e.t = Date.now(); if (r && !r.error && r.data) e.data = r.data; else PKP[kind] = null; }, () => { if (PKP[kind] === e) PKP[kind] = null; }); }
+  // Devuelve el permiso ya traído (si sigue fresco) y lo gasta: cada permiso sirve una sola vez.
+  const pkTomar = kind => { const c = PKP[kind]; if (!c || !c.data) return null; PKP[kind] = null; return Date.now() - c.t < PK_VIVE ? c.data : null; };
+  async function pkRegistrar() { if (!PKFAST) { const r = await SB.auth.registerPasskey(); if (r && r.error) throw r.error; return; }
+    let d = pkTomar('reg'); if (!d) { const r = await SB.auth._startPasskeyRegistration(); if (r.error) throw r.error; d = r.data; }
+    const cr = await navigator.credentials.create({ publicKey: pkCreateOpts(d.options) });
+    if (!cr) throw new Error('Face ID no devolvió la llave');
+    const v = await SB.auth._verifyPasskeyRegistration({ challengeId: d.challenge_id, credential: pkJSON(cr) }); if (v && v.error) throw v.error; }
+  async function pkEntrar() { if (!PKFAST) { const r = await SB.auth.signInWithPasskey(); if (r && r.error) throw r.error; return; }
+    let d = pkTomar('auth'); if (!d) { const r = await SB.auth._startPasskeyAuthentication({ options: {} }); if (r.error) throw r.error; d = r.data; }
+    const cr = await navigator.credentials.get({ publicKey: pkGetOpts(d.options) });
+    if (!cr) throw new Error('Face ID no devolvió la llave');
+    const v = await SB.auth._verifyPasskeyAuthentication({ challengeId: d.challenge_id, credential: pkJSON(cr) }); if (v && v.error) throw v.error; }
+  const pkErrTx = e => String((e && (e.name || '')) + ' ' + (e && (e.code || '')) + ' ' + (e && e.message || e)).trim().slice(0, 300);
   const pkMsg = e => { const c = String(e && (e.code || e.name || e.message) || ''); return /NotAllowed|cancel|abort/i.test(c) ? 'Cancelaste Face ID. Puedes intentar de nuevo o entrar con tu correo.' : /credential_not_found/i.test(c) ? 'Este celular aún no tiene Face ID activado. Entra con tu correo y actívalo en Ajustes.' : /passkey_disabled/i.test(c) ? 'Face ID todavía no está listo. Entra con tu correo y contraseña.' : 'No se pudo con Face ID. Entra con tu correo y contraseña.'; };
   const FACE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16c1.4 1 3.6 1 5 0"/></svg>';
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -190,10 +223,10 @@
   const rpcErr = e => { const m = String(e && e.message || e); return /codigo_invalido/.test(m) ? 'Ese código no existe. Revísalo.' : /pareja_completa/.test(m) ? 'Ese código ya lo usan dos personas.' : /fetch|network/i.test(m) ? 'Sin conexión. Intenta de nuevo.' : 'No se pudo. Intenta de nuevo.'; };
   window.SD_CLOUD = { signOut: () => USER.signOut(),
     // Face ID: activar en este celular (necesita sesión abierta) y saber si ya hay uno.
-    passkey: { supported: () => PK, active: () => { try { return localStorage.getItem('da-pk') === '1'; } catch (e) { return false; } },
+    passkey: { supported: () => PK, prep: () => pkPrep('reg'), active: () => { try { return localStorage.getItem('da-pk') === '1'; } catch (e) { return false; } },
       register: async () => { if (!PK) return { ok: false, msg: 'Este celular no permite Face ID para la app.' };
-        try { const r = await SB.auth.registerPasskey(); if (r && r.error) throw r.error; lsSet('da-pk', '1'); return { ok: true }; }
-        catch (e) { const c = String(e && (e.code || e.name || e.message) || ''); if (/credential_exists/i.test(c)) { lsSet('da-pk', '1'); return { ok: true }; } return { ok: false, msg: /NotAllowed|cancel|abort/i.test(c) ? 'Cancelaste Face ID. Puedes intentarlo cuando quieras.' : /passkey_disabled/i.test(c) ? 'Face ID todavía no está listo en la app. Te aviso cuando lo esté.' : 'No se pudo activar Face ID. Intenta de nuevo.' }; } } }, status: () => ({ online: navigator.onLine, pending: pending.size, failed: failed.size, loaded }), retry: () => { retryMs = 8000; return flushQueue(); },
+        try { await pkRegistrar(); lsSet('da-pk', '1'); return { ok: true }; }
+        catch (e) { const c = String(e && (e.code || e.name || e.message) || ''); if (!/credential_exists/i.test(c)) { reportError('Face ID (activar): ' + pkErrTx(e), e && e.stack); pkPrep('reg'); } if (/credential_exists/i.test(c)) { lsSet('da-pk', '1'); return { ok: true }; } return { ok: false, msg: /NotAllowed|cancel|abort/i.test(c) ? 'Cancelaste Face ID. Puedes intentarlo cuando quieras.' : /passkey_disabled/i.test(c) ? 'Face ID todavía no está listo en la app. Te aviso cuando lo esté.' : 'No se pudo activar Face ID. Intenta de nuevo.' }; } } }, status: () => ({ online: navigator.onLine, pending: pending.size, failed: failed.size, loaded }), retry: () => { retryMs = 8000; return flushQueue(); },
     couple: () => couple,
     profile: () => me,
     email: () => session ? session.user.email : '',
@@ -259,8 +292,8 @@
     const f = el.querySelector('#gateForm'); const m = el.querySelector('#gateMsg');
     const pkB = el.querySelector('#gatePk');
     const tryPk = async silencio => { m.style.color = 'var(--mu)'; m.textContent = 'Mirando tu cara…'; pkB.disabled = true;
-      try { const r = await SB.auth.signInWithPasskey(); if (r && r.error) throw r.error; lsSet('da-pk', '1'); } catch (e) { m.style.color = 'var(--coral-t)'; m.textContent = silencio ? '' : pkMsg(e); } pkB.disabled = false; };
-    if (pkB) pkB.onclick = () => tryPk(false);
+      try { await pkEntrar(); lsSet('da-pk', '1'); } catch (e) { m.style.color = 'var(--coral-t)'; m.textContent = silencio ? '' : pkMsg(e); pkPrep('auth'); } pkB.disabled = false; };
+    if (pkB) { pkB.onclick = () => tryPk(false); pkPrep('auth'); const iv = setInterval(() => { if (!document.body.contains(pkB)) clearInterval(iv); else pkPrep('auth'); }, 30000); }
     // Si este celular ya tiene Face ID activado, lo pedimos solo al abrir, sobre el logo (sin mostrar el formulario).
     let ls = null; try { ls = localStorage.getItem('da-pk'); } catch (e) {}
     if (pkB && ls === '1' && !msg && !gate.auto) { gate.auto = true; setTimeout(() => { if (document.body.contains(pkB)) tryPk(true); }, 350); }

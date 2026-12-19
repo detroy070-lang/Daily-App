@@ -346,6 +346,7 @@ const lsPut = (k, v) => { try { v == null ? localStorage.removeItem(k) : localSt
 function pkOffer() { const P = PKC(); if (!P || !P.supported() || P.active() || lsGet('da-pk-ofrecer') !== '1') return '';
   return '<div class="g card" style="margin:0 0 12px"><div class="lbl">Entrar más fácil</div><p style="margin:4px 0 10px;font-size:14px">Activa Face ID en este celular y la próxima vez entras con tu cara. Tu contraseña sigue sirviendo.</p><p class="sub" id="pkMsg" role="alert" style="margin:0 0 8px"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="pkOn">Activar Face ID</button><button class="btn gl sm" data-a="pkLater">Ahora no</button></div></div>'; }
 function pkRow() { const P = PKC(); if (!P || S.mode !== 'db') return '';
+  if (P.supported() && P.prep) setTimeout(() => P.prep(), 0);
   if (!P.supported()) return '<p class="sub" style="margin:0">Este celular o navegador no permite Face ID para la app. Entras con correo y contraseña.</p>';
   return P.active() ? '<p class="sub" style="margin:0">✓ Face ID activo en este celular.</p><button class="btn gl" data-a="pkOn">Activar Face ID otra vez</button><p class="sub" id="pkMsg" role="alert" style="margin:0"></p>' : '<button class="btn gl" data-a="pkOn">Activar Face ID para entrar</button><p class="sub" id="pkMsg" role="alert" style="margin:0"></p>'; }
 function vHome() {
@@ -429,15 +430,15 @@ document.addEventListener('scroll', e => { const el = e.target; if (!el.classLis
 // Después de cada dibujo: el líquido sube o baja desde donde estaba, y el carrusel vuelve a la tarjeta en que ibas.
 const LIQ = {};
 function despuesDeDibujar() {
+  if (document.querySelector('[data-a=pkOn]')) { const P = PKC(); if (P && P.prep) P.prep(); }
   document.querySelectorAll('#main .car-in').forEach(el => { const i = CAR[el.parentNode.dataset.car] || 0; if (i) carIr(el, i, false); });
   const q = document.querySelectorAll('#main .lq[data-to]'); if (!q.length) return;
   const go = () => q.forEach(l => { l.style.height = l.dataset.to + '%'; });
   if (window.requestAnimationFrame) requestAnimationFrame(() => requestAnimationFrame(go)); else go(); }
 // Líquido de color que llena la tarjeta según cómo va (0 a 1). Sin dato, queda un fondo bajito.
 function liquido(pct, key) { const p = pct === null || pct === undefined || isNaN(pct) ? 0.12 : Math.max(0.06, Math.min(1, pct)), to = Math.round(p * 82);
-  const ola = '<svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q25 0 50 6 T100 6 T150 6 T200 6 V12 H0Z"/></svg>';
   const desde = key ? (LIQ[key] === undefined ? 5 : LIQ[key]) : to; if (key) LIQ[key] = to;
-  return '<span class="lq" aria-hidden="true" style="height:' + desde + '%"' + (desde !== to ? ' data-to="' + to + '"' : '') + '><span class="w1">' + ola + '</span><span class="w2">' + ola + '</span>' + (key ? estrellas(3) : '') + '</span>'; }
+  return '<span class="lq" aria-hidden="true" style="height:' + desde + '%"' + (desde !== to ? ' data-to="' + to + '"' : '') + '><span class="ola atras"></span><span class="ola frente"></span>' + (key ? estrellas(3) : '') + '</span>'; }
 function tileOf(sp) {
   const d = spDef(sp); const href = isCore(sp) ? '#' + sp.tpl : '#sp-' + sp.id; let num = '', sub = '', pct = null, warn = false;
   if (sp.tpl === 'plata') { const b = L.budget(S.app, S.movs, today()); const pl = L.plata(S.app, S.movs); num = pl ? L.money(pl.total) : b.semanal ? L.money(b.dispSemana) : L.money(b.hoy); sub = pl ? (b.semanal ? 'tu plata · ' + L.money(b.dispSemana) + ' libres semana' : 'tu plata') : b.semanal ? 'libres esta semana' : 'gastado hoy'; pct = b.semanal ? Math.max(0, b.dispSemana) / b.semanal : null; warn = b.semanal && b.dispSemana < 0; }
