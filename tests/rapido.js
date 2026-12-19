@@ -111,7 +111,7 @@ const { open, BE, sleep } = require('./harness.js');
   // Varios sin categoría → tarjeta en Plata y hoja para clasificar
   await A.say('gasté 9 mil'); await sleep(60); await A.say('gasté 11 mil'); await sleep(60);
   A.w.location.hash = 'plata'; await sleep(60);
-  out.tarjetaPlata = /2 gastos en «Otros»/.test(A.txt('main'));
+  out.tarjetaPlata = /2 gastos sin categoría/.test(A.txt('main'));
   A.click($('main [data-a=clasifSheet]')); await sleep(40);
   A.click($('#sheet [data-a=catFix][data-v=Gustos]')); await sleep(80);
   out.clasificar = movs().filter(m => m.cat === 'Otros').length === 1 && /Gastos sin categoría/.test(A.txt('#sheet'));

@@ -5,7 +5,7 @@ const { open, BE, sleep } = require('./harness.js');
   const A = await open('id'); await A.login('id@x.co', 'secreta123', 'up');
   A.click(A.d.querySelector('[data-a=applyNeeds]')); await sleep(30);
   const $ = s => A.d.querySelector(s); const t = m => new Date(Date.now() - m * 60000).toISOString();
-  A.click($('[data-a=feedbackSheet]')); await sleep(30);
+  A.click($('[data-a=openSettings]')); await sleep(10); A.click($('#sheet [data-a=feedbackSheet]')); await sleep(30);
   $('#sheet textarea[name=t]').value = 'Quiero un modo oscuro más negro'; $('#sheet form').dispatchEvent(new A.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(120);
   out.abreMisIdeas = /Mis ideas/.test(A.txt('#sheet')) && /Quiero un modo oscuro/.test(A.txt('#sheet'));
   const row = BE.tables.feedback.find(r => /modo oscuro/.test(r.texto)); const uid = row.user_id;

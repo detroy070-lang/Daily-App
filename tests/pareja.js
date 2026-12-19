@@ -65,7 +65,7 @@ const STEP = () => {};
   // Pedro intenta usar el código de la pareja completa
   const cf = C.d.querySelector('form[data-form=joinCode]'); cf.querySelector('[name=code]').value = code; cf.dispatchEvent(new C.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(30); out.fullCode = C.txt('#joinMsg');
   // comentario
-  await C.go(''); C.click(C.d.querySelector('[data-a=feedbackSheet]')); await sleep(10);
+  await C.go(''); C.click(C.d.querySelector('[data-a=openSettings]')); await sleep(10); C.click(C.d.querySelector('#sheet [data-a=feedbackSheet]')); await sleep(10);
   const ff = C.d.querySelector('form[data-form=feedback]'); ff.querySelector('[name=t]').value = 'Me gustaría un modo para el gimnasio'; ff.dispatchEvent(new C.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(30);
   out.feedback = BE.tables.feedback.map(f => f.user_id + ': ' + f.texto + ' ' + JSON.stringify(f.ctx).slice(0, 60));
   const D = await open('x'); await D.login('daniel@x.co', 'mala', 'in'); out.badPass = D.txt('#gateMsg');
@@ -77,7 +77,7 @@ const STEP = () => {};
   out.recLoggedIn = !D.d.querySelector('#gate') && BE.users['daniel@x.co'].password === 'otra99999';
   out.tables = { items: BE.tables.items.length, shared: BE.tables.shared.map(r => r.couple_id + ':' + (r.data.texto || r.data.concepto || r.data.kind)) };
   const A4 = await open('daniel', { user: { id: 'uid_daniel', email: 'daniel@x.co' } }); await sleep(1300);
-  out.homeSheetHref = (A4.d.querySelector('#main a.btn[href*="excel?k="]') || {}).href; await A4.go('plata'); out.plataTop = A4.txt().match(/Mi hoja de economía.{0,60}/)?.[0];
+  await A4.go('plata'); out.homeSheetHref = (A4.d.querySelector('#main a.btn[href*="excel?k="]') || {}).href; out.plataTop = A4.txt().match(/Mi hoja de economía.{0,60}/)?.[0];
   await A4.go('nosotros'); out.nosCoupleSheet = (A4.d.querySelector('#main a[href*="t=pareja"]') || {}).href;
   out.errors = [A, B, B2, A3, B3, C, D, A4].map(x => x.errors);
   console.log(JSON.stringify(out, null, 1)); process.exit(0);

@@ -30,7 +30,7 @@ const { open, BE, sleep } = require('./harness.js');
 
   await A.go('plata'); const t = A.txt();
   out.tarjetaPlataYCancelar = /Tu plata/.test(t) && /\$\s?330\.000/.test(t); // 330 = el «Nequi» se canceló
-  out.tiposDistintos = !!A.d.querySelector('.tipo.coral') && !!A.d.querySelector('.tipo.menta') && !!A.d.querySelector('.tipo.cielo');
+  out.tiposDistintos = !!A.d.querySelector('.mov-p.coral') && !!A.d.querySelector('.mov-p.menta') && !!A.d.querySelector('.mov-p.cielo');
 
   await A.say('¿cuánta plata tengo?'); await sleep(60);
   out.pregunta = /\$\s?330\.000/.test(A.txt('#sheet') || '');
