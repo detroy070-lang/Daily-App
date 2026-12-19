@@ -416,7 +416,7 @@ h3.paso{font-size:15px;margin:18px 2px 8px}
 .fila-v{flex:1;font-weight:600}
 .hoy-c{margin-top:12px;padding:4px 14px}
 .emos-mini{flex:1;display:flex;justify-content:space-between;gap:2px}
-.emos-mini button{width:34px;height:34px;border-radius:17px;border:0;background:none;font-size:21px;line-height:1;cursor:pointer;transition:transform .2s,background .2s}
+.emos-mini button{width:30px;height:32px;border-radius:16px;border:0;background:none;padding:0;font-size:20px;line-height:1;cursor:pointer;transition:transform .2s,background .2s}
 .emos-mini button:active{transform:scale(1.2)}
 .emos-mini button[aria-pressed=true]{background:rgba(var(--lila),.22)}
 .gotas-in{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
@@ -469,6 +469,8 @@ h3.paso{font-size:15px;margin:18px 2px 8px}
 /* Títulos de cada pantalla en la misma línea y con la misma letra */
 .card .top strong,.card summary strong{font-family:var(--serif);font-weight:500;font-size:17px;color:var(--crema)}
 h2{margin:22px 4px 10px}
+.card.liq .sub,.card.liq p{position:relative;z-index:1;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+.card.liq .big{text-shadow:0 2px 14px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
