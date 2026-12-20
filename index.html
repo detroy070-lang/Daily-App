@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calma y precisión, un asistente personal que no grita.
    IDEA: un tablero de cristal, como el inicio del iPhone, con cuatro espacios.
@@ -29,6 +29,29 @@
 [data-t=niebla],[data-t=arena]{--capbg:rgba(255,255,255,.97);color-scheme:light;--bg:#EDF0F5;--ink:#14161B;--mu:#565B66;--glass:rgba(255,255,255,.58);--line:rgba(255,255,255,.95);--hi:inset 0 1px 0 #fff;--sh:0 10px 30px rgba(40,50,80,.10);--orb:.38;--ta:.30;--tb:.10;--field:rgba(255,255,255,.7);--dim:rgba(20,22,27,.35);
 --coral-t:#B8402F;--menta-t:#167A52;--cielo-t:#1F62AE;--lila-t:#6544B8;--ambar-t:#8A5B00}
 [data-t=arena]{--bg:#F4EEE6;--ink:#1E1A16;--mu:#5E564D;--glass:rgba(255,255,255,.55);--sh:0 10px 30px rgba(80,60,30,.10);--orb:.32}
+/* Tema Calma: viva, emotiva y serena */
+[data-t=calma]{--capbg:rgba(9,13,12,.97);--bg:#090D0C;--ink:#F2F5F3;--mu:#9AA5A0;--glass:rgba(255,255,255,.05);--line:rgba(255,255,255,.10);--hi:inset 0 1px 0 rgba(255,255,255,.10);--sh:0 14px 34px rgba(0,0,0,.42);--orb:.30;--ta:.20;--tb:.04;--field:rgba(255,255,255,.06);--dim:rgba(0,0,0,.6)}
+[data-t=calma] h1,[data-t=calma] h2,[data-t=calma] .serif{font-family:"Playfair Display",Georgia,serif;font-weight:600;letter-spacing:-.3px}
+[data-t=calma] h1{font-size:30px}[data-t=calma] h2{font-size:21px}
+[data-t=calma] .eb{letter-spacing:1.2px;color:rgba(var(--menta),.85)}
+[data-t=calma] .g{border-radius:26px}
+[data-t=calma] .tile{position:relative;overflow:hidden;isolation:isolate}
+[data-t=calma] .tile>*:not(.wv){position:relative;z-index:1}
+[data-t=calma] .tile .wv{display:block;position:absolute;left:0;right:0;bottom:0;width:100%;z-index:0;pointer-events:none;fill:rgba(var(--c),.34)}
+[data-t=calma] .tile .wv path+path{fill:rgba(var(--c),.20)}
+[data-t=calma] .tile .sub{color:var(--ink);opacity:.72}
+[data-t=calma] .tile .num{font-size:21px}
+[data-t=calma] .t3 .chk span.done{opacity:.55}
+[data-t=calma] #capForm{border-radius:32px;border-color:rgba(var(--menta),.22)}
+[data-t=calma] .mic{background:rgba(var(--menta),.14);border:1px solid rgba(var(--menta),.40)}
+[data-t=calma] .mic svg{stroke:rgb(var(--menta))}
+[data-t=calma] .mini{box-shadow:none;background:rgba(var(--c),.16)}
+[data-t=calma] .mini svg{stroke:rgb(var(--c))}
+.wv{display:none}
+.t3 .hd{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px}
+.t3 .hd b{font-size:19px}.t3 .hd span{font-size:13px;color:var(--mu)}
+.t3 .it{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.t3 .it:first-of-type{border-top:0}.t3 .it .chk{flex:1}.t3 .it .hr{font-size:12.5px;color:rgb(var(--ambar));white-space:nowrap}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
