@@ -1683,7 +1683,7 @@ function wzAbrir(html) { openSheet('<div class="wz">' + html + '</div>'); $('#sh
 function sugHora() { const d = today(), m = d.getHours() * 60 + d.getMinutes(), r = Math.min(23 * 60 + 30, Math.ceil((m + 1) / 30) * 30); return hDe(r); }
 function wzPaso() { const p = WZ.paso, pr = PRIO[WZ.tipo] || PRIO.quiero;
   if (p === 1) return wzAbrir(wzNav(1, 4, 'wzAtras') + wzTit('¿Qué tan importante es?', 'Elige uno. Después me dices qué es.') + '<div class="wz-prio">' + Object.entries(PRIO).map(([k, [n, s, c]]) => '<button type="button" class="wz-pr ' + c + '" data-a="wzPrio" data-v="' + k + '" aria-pressed="' + (WZ.tipo === k) + '"><i></i><b>' + n + '</b><span>' + s + '</span></button>').join('') + '</div>');
-  if (p === 2) { const sug = [...new Set(S.app.tasks.slice().reverse().map(x => String(x.texto || '').trim()))].filter(x => x && x.length <= 26 && L.norm(x) !== L.norm(WZ.tx)).slice(0, 4);
+  if (p === 2) { const sug = [...new Set(S.app.tasks.slice().reverse().map(x => String(x.texto || '').trim()))].filter(x => x && x.length <= 26 && L.norm(x) !== L.norm(WZ.tx) && !planOrden().some(z => L.norm(z.texto || '') === L.norm(x))).slice(0, 4);
     wzAbrir(wzNav(2, 4, 'wzAtras') + wzChip(WZ.tipo, pr[0]) + wzTit('¿Qué vas a hacer?', 'Una frase corta basta.') + '<form data-form="wzTx" class="wz-f"><input id="wzTx" name="tx" class="wz-campo" maxlength="80" value="' + esc(WZ.tx) + '" placeholder="Ej.: ir al gimnasio" enterkeyhint="next" autocomplete="off" aria-label="¿Qué vas a hacer?">' +
       (sug.length ? '<div class="wz-sug">' + sug.map(s => '<button type="button" data-a="wzSug" data-v="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>' : '') + '<p class="sub wz-msg" id="wzMsg" role="alert"></p><span class="wz-esp"></span><button class="btn pri wz-sig">Siguiente</button></form>');
     setTimeout(() => { const i = $('#wzTx'); if (i) i.focus({ preventScroll: true }); }, 60); return; }
@@ -1790,18 +1790,18 @@ function caraBtn() { const h = hab(T()), v = caraHoy(); if (!v) return '<button 
   return '<button class="cara6 on" style="--b:' + b.toFixed(2) + '" data-a="caraAbrir" aria-label="Te sientes ' + esc(CARAS[v - 1][2].toLowerCase()) + '. Toca para cambiar"><span aria-hidden="true">' + CARAS[v - 1][1] + '</span></button>'; }
 function caraAbrir() { caraCerrar(); const v = caraHoy() || 3, orden = [5, 4, 3, 2, 1], b = $('.cara6'), r = b ? b.getBoundingClientRect() : { top: 80, right: innerWidth - 16, bottom: 120 };
   const el = document.createElement('div'); el.id = 'caraCapa'; el.className = 'cara-capa';
-  el.innerHTML = '<div class="cara-fondo" data-a="caraCerrar"></div><div class="cara-bar" role="dialog" aria-label="¿Cómo te sientes?" style="top:' + Math.max(8, Math.round(r.top - 2 * 60)) + 'px;right:' + Math.max(8, Math.round(innerWidth - r.right - 10)) + 'px"><div class="cara-col" data-sel="' + orden.indexOf(v) + '"><div class="cara-pad"></div>' + orden.map(n => '<button class="cara-it" data-a="caraSel" data-v="' + n + '" aria-label="' + CARAS[n - 1][2] + '" aria-pressed="' + (n === v) + '">' + CARAS[n - 1][1] + '</button>').join('') + '<div class="cara-pad"></div></div><small>¿Cómo te sientes?</small></div>';
+  el.innerHTML = '<div class="cara-fondo" data-a="caraCerrar"></div><div class="cara-bar" role="dialog" aria-label="¿Cómo te sientes?" style="top:' + Math.max(8, Math.round(r.top - 2 * 60)) + 'px;right:' + Math.max(8, Math.round(document.body.getBoundingClientRect().right - r.right - 10)) + 'px"><div class="cara-col" data-sel="' + orden.indexOf(v) + '"><div class="cara-pad"></div>' + orden.map(n => '<button class="cara-it" data-a="caraSel" data-v="' + n + '" aria-label="' + CARAS[n - 1][2] + '" aria-pressed="' + (n === v) + '">' + CARAS[n - 1][1] + '</button>').join('') + '<div class="cara-pad"></div></div><small>¿Cómo te sientes?</small></div>';
   document.body.appendChild(el); const c = el.querySelector('.cara-col'); c.scrollTop = orden.indexOf(v) * 60; setTimeout(() => { c.scrollTop = orden.indexOf(v) * 60; const s = el.querySelector('[aria-pressed=true]'); if (s) s.focus({ preventScroll: true }); }, 20); }
 function caraCerrar() { const el = $('#caraCapa'); if (el) el.remove(); const p = $('#caraPreg'); if (p) p.remove(); }
 function caraSel(n) { if (!CARAS[n - 1]) return; const tarde = today().getHours() >= 18, h0 = hab(T());
   habSet(T(), h => { h.ahora = n; h.caraAt = Date.now(); if (!h.ini && !tarde) { h.ini = n; h.animo = CARA_A_ANIMO[n]; } if (tarde) h.fin = n; });
-  if (!h0.ini && !tarde) { const e = emoSp(); if (e) setDaily(e.id, blkOf(e, 'mood').id, T(), CARA_A_ANIMO[n]); }
+  { const e = emoSp(); if (e) setDaily(e.id, blkOf(e, 'mood').id, T(), CARA_A_ANIMO[n]); }
   caraCerrar(); logEv('Cómo te sientes: ' + CARAS[n - 1][2]); render(); if (tarde && n <= 2) notaSheet(); else toast(CARAS[n - 1][1] + ' Anotado'); }
 // De vez en cuando (máx. 2 al día, 3 h después) pregunta si sigues igual. Se va sola si no respondes.
 function caraPregTick() { if (window.DA_SIN_BURBUJA || !S.app || route() !== '' && route() !== 'home') return; const h = hab(T()), t = T(), n = +(lsGet('da-cara-n-' + t) || 0), ult = +(lsGet('da-cara-ult') || 0);
   if (!h.ahora || n >= 2 || Date.now() - (h.caraAt || 0) < 3 * 36e5 || Date.now() - ult < 3 * 36e5 || $('#shade').classList.contains('open') || $('#caraPreg') || $('#caraCapa') || document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   caraPregar(); lsSet('da-cara-n-' + t, String(n + 1)); lsSet('da-cara-ult', String(Date.now())); }
-function caraPregar() { const b = $('.cara6'); if (!b) return; const r = b.getBoundingClientRect(), el = document.createElement('div'); el.id = 'caraPreg'; el.className = 'cara-preg'; el.style.top = Math.round(r.bottom + 10) + 'px'; el.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
+function caraPregar() { const b = $('.cara6'); if (!b) return; const r = b.getBoundingClientRect(), el = document.createElement('div'); el.id = 'caraPreg'; el.className = 'cara-preg'; el.style.top = Math.round(r.bottom + 10) + 'px'; el.style.right = Math.max(8, Math.round(document.body.getBoundingClientRect().right - r.right)) + 'px';
   el.innerHTML = '<p>¿Sigues así o cambió algo?</p><div class="gym-acc"><button class="btn gl sm" data-a="caraPreg" data-v="1">Mejor</button><button class="btn gl sm" data-a="caraPreg" data-v="0">Igual</button><button class="btn gl sm" data-a="caraPreg" data-v="-1">Peor</button></div>';
   document.body.appendChild(el); setTimeout(() => { if (el.parentNode) el.remove(); }, 15e3); }
 setInterval(caraPregTick, 60e3);
@@ -1826,7 +1826,10 @@ async function gotaResponde(tx) { const n = L.norm(tx), out = { de: 'g', tx: '',
   if (CRISIS.test(n)) { out.tx = 'Gracias por contármelo. Tu vida importa y mereces ayuda ahora mismo. No tienes que pasar por esto sin compañía.'; out.ayuda = true; return out; }
   const items = gotaPartes(tx); let anoto = false;
   if (items.length) { S.pend = items; S.pendSilencio = true; await savePend(); const r = S.pendSilencio; S.pendSilencio = null;
-    if (r && r.made) { anoto = true; const u = 'u' + Date.now().toString(36); GOTA_UNDO[u] = r.undo; r.lines.forEach((l, i) => out.cards.push({ tx: 'Anoté ' + l.t.replace(/^[^\wÁÉÍÓÚáéíóúñ$+−-]+\s*/, '') + (l.s && !/^Actualizado/.test(l.s) ? ' · ' + l.s : ''), u: i === 0 ? u : '' })); } }
+    if (r && r.made) { anoto = true; const u = 'u' + Date.now().toString(36); GOTA_UNDO[u] = r.undo; r.lines.forEach((l, i) => { const it = items[i], mv = it && it.kind === 'mov' && +it.valor > 0;
+      const tx = mv ? (it.tipo === 'Gasto' ? '−' : '+') + L.money(+it.valor) + (it.concepto ? ' en ' + String(it.concepto).toLowerCase() : '') + (it.fecha && it.fecha !== T() ? ' (' + L.longDate(L.fromYmd(it.fecha)) + ')' : '')
+        : l.t.replace(/^[^\wÁÉÍÓÚáéíóúñ$+−-]+\s*/, '') + (l.s && !/^Actualizado/.test(l.s) ? ' · ' + l.s : '');
+      out.cards.push({ tx: 'Anoté ' + tx, u: i === 0 ? u : '' }); }); } }
   let sent = 0; for (const [re, v] of SENTIR) if (re.test(n)) { sent = v; break; }
   if (sent && /(me siento|estoy|ando|sigo|me encuentro|hoy)/.test(n)) { const tarde = today().getHours() >= 18; habSet(T(), h => { h.ahora = sent; h.caraAt = Date.now(); if (!h.ini && !tarde) { h.ini = sent; h.animo = CARA_A_ANIMO[sent]; } if (tarde) h.fin = sent; }); out.cards.push({ tx: 'Anoté cómo te sientes: ' + CARAS[sent - 1][1] }); }
   const partes = [];
