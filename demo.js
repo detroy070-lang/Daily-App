@@ -5,7 +5,7 @@
     const p = new URLSearchParams(location.search), vacio = p.has('vacio'), d = new Date();
     const ymd = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
     const t = ymd(d), mk = t.slice(0, 7), dia = n => ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() - n));
-    const key = 'dua-v1', marca = 'demo3-' + t + (vacio ? '-v' : '') + (p.has('claro') ? '-c' : '');
+    const key = 'dua-v1', marca = 'demo4-' + t + (vacio ? '-v' : '') + (p.has('claro') ? '-c' : '');
     if (localStorage.getItem('da-demo') === marca) return;
     const id = s => s + Math.random().toString(36).slice(2, 8);
     const tareas = vacio ? [] : [

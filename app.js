@@ -1826,8 +1826,10 @@ async function gotaResponde(tx) { const n = L.norm(tx), out = { de: 'g', tx: '',
   if (CRISIS.test(n)) { out.tx = 'Gracias por contármelo. Tu vida importa y mereces ayuda ahora mismo. No tienes que pasar por esto sin compañía.'; out.ayuda = true; return out; }
   const items = gotaPartes(tx); let anoto = false;
   if (items.length) { S.pend = items; S.pendSilencio = true; await savePend(); const r = S.pendSilencio; S.pendSilencio = null;
+    if (r && r.made && items.some(it => it.kind === 'habit' && it.entreno && (!it.fecha || it.fecha === T())) && gymHoy() && !gymRes()) gymMarcar('si');
     if (r && r.made) { anoto = true; const u = 'u' + Date.now().toString(36); GOTA_UNDO[u] = r.undo; r.lines.forEach((l, i) => { const it = items[i], mv = it && it.kind === 'mov' && +it.valor > 0;
-      const tx = mv ? (it.tipo === 'Gasto' ? '−' : '+') + L.money(+it.valor) + (it.concepto ? ' en ' + String(it.concepto).toLowerCase() : '') + (it.fecha && it.fecha !== T() ? ' (' + L.longDate(L.fromYmd(it.fecha)) + ')' : '')
+      const tx = mv ? (it.tipo === 'Gasto' ? '−' : '+') + L.money(+it.valor) + (it.cat && it.cat !== 'Otros' ? ' · ' + it.cat : it.concepto ? ' · ' + it.concepto : '') + (it.fecha && it.fecha !== T() ? ' (' + L.longDate(L.fromYmd(it.fecha)) + ')' : '')
+        : it && it.kind === 'habit' ? [it.entreno ? 'entreno de hoy' : '', it.agua ? it.agua + (it.agua === 1 ? ' vaso' : ' vasos') + ' de agua' : '', it.pasos ? it.pasos + ' pasos' : '', it.km ? it.km + ' km' : ''].filter(Boolean).join(', ') || 'Movimiento'
         : l.t.replace(/^[^\wÁÉÍÓÚáéíóúñ$+−-]+\s*/, '') + (l.s && !/^Actualizado/.test(l.s) ? ' · ' + l.s : '');
       out.cards.push({ tx: 'Anoté ' + tx, u: i === 0 ? u : '' }); }); } }
   let sent = 0; for (const [re, v] of SENTIR) if (re.test(n)) { sent = v; break; }
@@ -2091,7 +2093,7 @@ const FORMS = {
   pwValor: fd => { const v = num(fd.get('v')); if (!v || v <= 0) { const m = $('#wzMsg'); if (m) m.textContent = 'Escribe cuánto fue, por ejemplo 20000.'; return; } PW.valor = v; PW.paso = 2; pwPaso(); },
   pwQue: fd => { PW.concepto = String(fd.get('c') || '').trim().slice(0, 60); const c = String(fd.get('cat') || ''); if (c) PW.cat = c; PW.paso = 3; pwPaso(); },
   gotaMsg: async fd => { const tx = String(fd.get('m') || '').trim().slice(0, 400); if (!tx) return; const i = $('#gotaIn'); if (i) i.value = '';
-    S.app.gota = (S.app.gota || []).concat([{ de: 'yo', tx, at: Date.now() }]); render(); const r = await gotaResponde(tx); r.at = Date.now();
+    S.app.gota = ((S.app.gota || []).length ? S.app.gota : [{ de: 'g', tx: gotaHola(), at: Date.now() }]).concat([{ de: 'yo', tx, at: Date.now() }]); render(); const r = await gotaResponde(tx); r.at = Date.now();
     setApp(a => { a.gota = (a.gota || []).concat([r]).slice(-80); }); gotaBajar(); setTimeout(() => { const j = $('#gotaIn'); if (j && !('ontouchstart' in window)) j.focus({ preventScroll: true }); }, 60); },
   objPlan: fd => { const tab = String(fd.get('tab')), key = objKey(tab), out = [];
     for (let i = 0; i < 8; i++) { const tx = String(fd.get('ob' + i) || '').trim().slice(0, 80); if (tx) out.push({ t: tx, hecho: fd.get('ok' + i) === 'on' }); }

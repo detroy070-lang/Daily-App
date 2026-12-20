@@ -79,6 +79,8 @@ const { open, sleep } = require('./harness.js');
   const cards = $$('#gotaChat .tarj6');
   out.anotaDosCosas = cards.length >= 2 && /20\.000/.test(A.txt('#gotaChat')) && $$('#gotaChat [data-a=gotaDeshacer]').length === 1;
   if (!out.anotaDosCosas) out.dbgGota = A.txt('#gotaChat');
+  out.tarjetasClaras = /−\$ ?20\.000 · Comida/.test(A.txt('#gotaChat')) && /entreno de hoy/.test(A.txt('#gotaChat'));
+  out.saludoSeQueda = /Hola, Sofia/.test(A.txt('#gotaChat .bu6'));
   out.respuestaCorta = $$('#gotaChat .bu6.ia').pop().textContent.length < 120;
   A.click($('#gotaChat [data-a=gotaDeshacer]')); await sleep(80);
   out.deshacer = !$('#gotaChat [data-a=gotaDeshacer]') && /Deshecho/.test($('#toastTx').textContent);
