@@ -172,6 +172,7 @@
     if (name === 'db') { await readyP; return DB; }
     if (name === 'user') { await readyP; return USER; }
     if (name === 'downloads') return DL;
+    if (name === 'token') { await readyP; try { const r = SB && await SB.auth.getSession(); return r && r.data && r.data.session ? r.data.session.access_token : null; } catch (e) { return null; } }
     if (name === 'dictation') { const d = makeDict(); if (!d) throw err('unsupported'); return d; }
     if (name === 'mcp') { if (!MCP) throw err('unsupported'); return MCP; }
     throw err('unsupported'); } };
