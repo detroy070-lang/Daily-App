@@ -100,6 +100,11 @@ textarea{padding:10px 12px;min-height:72px;resize:vertical}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid rgb(var(--cielo));outline-offset:2px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--mu)}
 .fr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* iPhone: fecha y búsqueda no se montan uno sobre otro (el campo de fecha ignoraba el ancho de su columna) */
+.fr>label.f{min-width:0;overflow:hidden}
+label.f input,label.f select{display:block;width:100%;min-width:0;max-width:100%;height:44px;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
+input[type=date]{text-align:left;line-height:44px}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0}
 .chk{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer}
 .chk input{width:24px;height:24px;min-height:0;accent-color:rgb(var(--cielo));flex:none}
 .done{text-decoration:line-through;color:var(--mu)}
