@@ -609,6 +609,17 @@ input,select,textarea{max-width:100%}
 .pl-hora select:focus-visible{outline:2px solid var(--menta-t)}
 .pl-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 @media (prefers-reduced-motion:reduce){.pl-chip span{transition:none}}
+
+/* Orden visual (20 dic, 17 h): pestañas que caben sin moverse, botones de Plata compactos, chip de hora del mismo alto */
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible;gap:4px;margin:16px 0 0;padding:4px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.tab{flex:none;min-height:40px;padding:0 4px;border:0;border-radius:12px;background:transparent;font-size:13.5px;overflow:hidden;text-overflow:ellipsis}
+.tab[aria-selected=true]{background:var(--glass2,rgba(255,255,255,.1));color:var(--ink)}
+.rapidos{margin-top:16px}
+.rap{flex-direction:row;justify-content:center;gap:8px;padding:0 8px;min-height:48px;border-radius:14px;font-size:14px}
+.rap .mini{width:26px;height:26px}
+.pl-hora select{height:34px;min-height:34px;line-height:34px;padding:0 12px}
+.pl-chip span{line-height:18px}
+.tile.liq .t-h .sub{color:var(--ink);opacity:.72}
 </style>
 </head>
 <body>

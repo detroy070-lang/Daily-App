@@ -6,8 +6,9 @@ const { open, sleep } = require('./harness.js');
   const A = await open('orden'); const $ = s => A.d.querySelector(s);
   await A.login('laura.gomez@x.co', 'secreta123', 'up');
   if ($('#sheet [data-a=applyNeeds]')) { A.click($('#sheet [data-a=applyNeeds]')); await sleep(40); }
-  A.click($('[data-a=closeSheet]')); await sleep(20);
-  await A.go('#'); await sleep(1200);
+  if ($('[data-a=closeSheet]')) { A.click($('[data-a=closeSheet]')); await sleep(20); }
+  await A.go('#'); await sleep(300); if ($('#entrada')) { $('#entrada').click(); await sleep(600); }
+  await sleep(1300);
   out.planeaTuDiaSolo = /Planea tu día/.test(A.txt('#sheet')) && $('#shade').classList.contains('open');
   A.click($('[data-a=closeSheet]')); await sleep(20); await A.go('plata'); await A.go('#'); await sleep(1200);
   out.soloUnaVezAlDia = !$('#shade').classList.contains('open');
