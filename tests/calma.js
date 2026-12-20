@@ -23,14 +23,14 @@ const { open, sleep } = require('./harness.js');
   // 1. Dos cuadros arriba
   out.inspiracionIzquierda = !!$('.wids > .wid.insp:first-child .wid-b[data-a=openMsg]');
   out.metasDerecha = !!$('.wids > .wid.car[data-car=r]') && $$('.wid.car[data-car=r] .sl').length >= 3;
-  out.puntosDelCarrusel = $$('.wid.car .car-dots i').length === $$('.wid.car[data-car=r] .sl').length;
-  out.cuatroChecks = $$('.wids .chip').length === 4 && /Tus metas hoy/.test(A.txt('.wids'));
-  A.click($('.chip[data-v=leer]')); await sleep(40);
-  out.leerConUnToque = $('.chip[data-v=leer]').getAttribute('aria-pressed') === 'true' && /1 de 4/.test(A.txt('.wids'));
+  out.puntosDelCarrusel = $$('.car-dots.out i').length === $$('.wid.car[data-car=r] .sl').length;
+  out.cuatroChecks = $$('.habits-grid .habit-item').length === 4 && /Hoy/.test(A.txt('.wids')) && /pendientes? hoy/.test(A.txt('.wids'));
+  A.click($('.habit-item[data-v=leer]')); await sleep(40);
+  out.leerConUnToque = $('.habit-item[data-v=leer]').getAttribute('aria-pressed') === 'true';
   const lq = () => { const t = $$('.tile.liq').find(x => /Movimiento/.test(x.textContent)); return t ? parseFloat(t.querySelector('.lq').style.height) : NaN; };
   await sleep(80); const antes = lq();
-  A.click($('.chip[data-a=addAgua]')); await sleep(150);
-  out.aguaSumaUnVaso = /Agua 1\//.test(A.txt('.wids'));
+  A.click($('.habit-item[data-a=addAgua]')); await sleep(150);
+  out.aguaSumaUnVaso = /Agua\s*1\//.test(A.txt('.habits-grid'));
   out.liquidoSubeEnVivo = lq() > antes;
   if (!out.liquidoSubeEnVivo) out.dbgLiq = [antes, lq()];
   out.estrellitas = $$('#main .estrellas i').length > 0;
@@ -48,7 +48,7 @@ const { open, sleep } = require('./harness.js');
 
   // 3. Cambiar los cuadros
   A.click($('.wid-e[data-v=l]')); await sleep(30);
-  out.hojaCuadro = $$('#sheet [data-a=setCuadro]').length === 5;
+  out.hojaCuadro = $$('#sheet [data-a=setCuadro]').length === 6;
   A.click($('#sheet [data-a=setCuadro][data-v="l:avisos"]')); await sleep(60);
   out.izquierdoAvisos = !!$('.wid.car[data-car=l]') && !$('.wid.insp');
   A.click($('.wid-e[data-v=l]')); await sleep(30); A.click($('#sheet [data-a=setCuadro][data-v="l:nada"]')); await sleep(60);
