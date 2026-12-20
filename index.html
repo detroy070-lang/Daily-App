@@ -401,7 +401,7 @@ html.entrando,html.entrando body{overflow:hidden}
 h3.paso{font-size:15px;margin:18px 2px 8px}
 .rdia{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center}
 .rdia .btn{grid-column:2;justify-self:start;padding:0}
-@media (max-width:360px){.paneles{grid-template-columns:1fr}.emos{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:360px){.paneles{grid-template-columns:1fr}}
 /* ===== Sistema gota (19 dic): cajas alineadas, menos texto, todo como la gotica ===== */
 .sec{display:flex;align-items:baseline;gap:10px;margin:20px 4px 10px;min-height:28px}
 .sec .btn.tx{margin-left:auto;padding:0 4px;min-height:28px}
@@ -620,6 +620,17 @@ input,select,textarea{max-width:100%}
 .pl-hora select{height:34px;min-height:34px;line-height:34px;padding:0 12px}
 .pl-chip span{line-height:18px}
 .tile.liq .t-h .sub{color:var(--ink);opacity:.72}
+
+/* Ronda 5 · todo en orden (resto de pantallas) */
+.ib.suave{width:36px;height:36px;border-radius:18px;background:none;border:0;opacity:.55}
+.ib.suave svg{width:17px;height:17px}
+.metas5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}
+.metas5 button{height:36px;border-radius:18px;border:1px solid var(--line);background:var(--glass);color:var(--mu);font:inherit;font-size:12.5px;font-weight:600;padding:0 2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metas5 button[aria-pressed=true]{background:rgba(var(--coral),.2);border-color:rgba(var(--coral),.55);color:var(--ink)}
+.emos{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.emos .emo{padding:8px 0;border-radius:12px;min-width:0}
+.emos .emo span{font-size:22px}.emos .emo small{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-tx .sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 </style>
 </head>
 <body>
