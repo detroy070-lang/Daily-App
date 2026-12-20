@@ -949,7 +949,7 @@ function render(opts) {
   RENDER_LATER = false; applyLook(); const r0 = route(), r = PL_RUTA[r0] ? (PL.tab = PL_RUTA[r0], 'plata') : r0; const y = window.scrollY; const prev = main.dataset.v;
   const sp = r.startsWith('sp-') ? findSp(r.slice(3)) : null;
   main.innerHTML = r === 'plata' ? vPlata() : r === 'movimiento' ? vMov() : r === 'agenda' ? vAgenda() : r === 'nosotros' ? vNos() : r === 'datos' ? vDatos() : r === 'recordatorios' ? vRem() : r === 'ayuda' ? vAyuda() : r === 'gota' ? vGota() : r.startsWith('sp-') ? vSpace(sp) : vHome();
-  main.dataset.v = r; document.body.classList.toggle('en-gota', r === 'gota'); if (r !== '' && r !== 'home') caraCerrar(); if (prev === r && r !== 'gota') window.scrollTo(0, y); else window.scrollTo(0, 0); despuesDeDibujar(); if (r === 'gota') gotaBajar();
+  main.dataset.v = r; document.body.classList.toggle('en-gota', r === 'gota'); if (r !== '' && r !== 'home') caraCerrar(); if (prev === r && r !== 'gota') window.scrollTo(0, y); else window.scrollTo(0, 0); despuesDeDibujar(); if (r === 'gota') gotaBajar(); else if (prev === 'gota') setTimeout(celebraNext, 500);
 }
 // Búsqueda en Mis datos: solo se cambian los resultados; la caja donde escribe no se toca.
 function qRefresh() { const box = $('#qRes'); if (!box || route() !== 'datos') { render(); return; } const t = document.createElement('template'); t.innerHTML = vDatos(); const n = t.content.querySelector('#qRes'); if (n) box.innerHTML = n.innerHTML; }
@@ -1222,7 +1222,7 @@ function rachaSheet() { const r = L.racha.norm(S.app.racha), v = L.racha.view(r,
 function confetti() { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return ''; const cs = ['#ff5a1f', '#ffc02e', '#5fe3b0', '#6fb6ff', '#c79bff', '#ff7aa2']; let h = '<div class="confetti" aria-hidden="true">';
   for (let i = 0; i < 36; i++) h += '<i style="left:' + Math.round(Math.random() * 100) + '%;background:' + cs[i % cs.length] + ';animation-delay:' + (Math.random() * 0.6).toFixed(2) + 's;animation-duration:' + (1.6 + Math.random() * 1.2).toFixed(2) + 's;transform:rotate(' + Math.round(Math.random() * 360) + 'deg)"></i>';
   return h + '</div>'; }
-function celebraNext() { if (CELEB_ON || !CELEB.length) return; const c = CELEB.shift(); CELEB_ON = true; let el = $('#celebra');
+function celebraNext() { if (CELEB_ON || !CELEB.length || route() === 'gota') return; const c = CELEB.shift(); CELEB_ON = true; let el = $('#celebra');
   if (!el) { el = document.createElement('div'); el.id = 'celebra'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
   const v = c.v; let body = '', big = v.count >= 7 && v.count % 7 === 0;
   if (c.k === 'dia' || c.k === 'intro') { big = big || c.k === 'intro';
