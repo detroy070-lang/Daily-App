@@ -512,9 +512,9 @@ function plataTabs() { const nd = (S.app.deudas || []).filter(d => saldoDeuda(d)
   return '<div class="tabs" role="tablist" aria-label="Secciones de Plata">' + tabs.map(([k, n]) => '<button class="tab" role="tab" data-a="plTab" data-v="' + k + '" aria-selected="' + (PL.tab === k) + '">' + n + '</button>').join('') + '</div>'; }
 const DIAS_C = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 function plataDia() { const t = T(), d0 = PL.dia || t, base = today(), dias = [];
-  for (let i = 0; i < 14; i++) { const x = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i); dias.push([L.ymd(x), x]); }
+  for (let i = 0; i < 7; i++) { const x = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i); dias.push([L.ymd(x), x]); }
   const strip = '<div class="dias" role="group" aria-label="Elige el día">' + dias.map(([k, x]) => { const n = S.movs.filter(m => m.fecha === k).length; return '<button class="dia" data-a="plDia" data-v="' + k + '" aria-pressed="' + (k === d0) + '"><small>' + (k === t ? 'hoy' : DIAS_C[x.getDay()]) + '</small><b>' + x.getDate() + '</b>' + (n ? '<i></i>' : '') + '</button>'; }).join('') + '</div>';
-  return '<div class="g card" style="margin-top:14px">' + strip + '<div class="fr" style="margin-top:10px"><label class="f">Otro día<input type="date" data-f="plDiaIn" value="' + esc(d0) + '" max="' + t + '"></label><label class="f">Buscar<input type="search" data-f="plQ" placeholder="almuerzo, Nequi, arriendo…" value="' + esc(PL.q) + '"></label></div></div>' +
+  return '<div class="g card" style="margin-top:14px">' + strip + '<div class="fr" style="margin-top:10px"><label class="f">Otro día<input type="date" data-f="plDiaIn" value="' + esc(d0) + '" max="' + t + '"></label><label class="f">Buscar<input type="search" data-f="plQ" placeholder="Ej.: almuerzo" value="' + esc(PL.q) + '"></label></div></div>' +
     '<div id="plList">' + plLista(d0) + '</div>'; }
 function plLista(d0) { const q = L.norm(PL.q || '').trim();
   const ms = q ? S.movs.filter(m => L.norm([m.concepto, m.cat, m.medio, m.tipo].join(' ')).includes(q)).sort((a, z) => z.fecha.localeCompare(a.fecha) || (z.at || 0) - (a.at || 0)).slice(0, 40) : S.movs.filter(m => m.fecha === d0).sort((a, z) => (z.at || 0) - (a.at || 0));
