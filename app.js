@@ -291,12 +291,22 @@ function pkOffer() { const P = PKC(); if (!P || !P.supported() || P.active() || 
 function pkRow() { const P = PKC(); if (!P || S.mode !== 'db') return '';
   if (!P.supported()) return '<p class="sub" style="margin:0">Este celular o navegador no permite Face ID para la app. Entras con correo y contraseña.</p>';
   return P.active() ? '<p class="sub" style="margin:0">✓ Face ID activo en este celular.</p><button class="btn gl" data-a="pkOn">Activar Face ID otra vez</button><p class="sub" id="pkMsg" role="alert" style="margin:0"></p>' : '<button class="btn gl" data-a="pkOn">Activar Face ID para entrar</button><p class="sub" id="pkMsg" role="alert" style="margin:0"></p>'; }
+// «¿Cómo estás?» (prototipo de Gemini): 5 caritas, se guarda en el día (hab.animo) y lo ve la app en el resumen.
+const CARAS = [[1, '😞', 'Mal'], [2, '😕', 'Regular'], [3, '😐', 'Normal'], [4, '🙂', 'Bien'], [5, '😄', 'Genial']];
+function animoCard() { const v = +hab(T()).animo || 0;
+  return '<div class="g card ani" style="margin-top:12px"><div class="hd"><b class="serif">¿Cómo estás?</b><span>' + (v ? CARAS[v - 1][2] : 'Toca una') + '</span></div><div class="caras" role="group" aria-label="¿Cómo estás hoy?">' + CARAS.map(([n, e, t]) => '<button class="cara" data-a="animoHome" data-v="' + n + '" aria-pressed="' + (v === n) + '" aria-label="' + t + '">' + e + '</button>').join('') + '</div></div>'; }
+// «Tus 3 de hoy»: lo próximo de tu agenda con check; si no hay nada, no ocupa lugar.
+function top3Card() {
+  const t = T(), tk = S.app.tasks || [], open = tk.filter(x => !x.hecho && (!x.fecha || x.fecha <= t)).sort((p, q) => (p.hora || '99').localeCompare(q.hora || '99'));
+  const done = tk.filter(x => x.hecho && x.fecha === t); if (!open.length && !done.length) return '';
+  const list = [...open.slice(0, 3 - Math.min(done.length, 1)), ...done.slice(0, 1)].slice(0, 3);
+  return '<div class="g card t3" style="margin-top:12px"><div class="hd"><b class="serif">Tus 3 de hoy</b><span>' + done.length + ' de ' + (done.length + open.length) + '</span></div>' + list.map(x => '<div class="row" style="min-height:44px"><label class="chk" style="flex:1"><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + '><span class="' + (x.hecho ? 'done' : '') + '" style="font-weight:700">' + esc(x.texto) + '</span></label>' + (x.hora ? '<span class="sub">' + esc(x.hora) + '</span>' : '') + '</div>').join('') + '</div>'; }
 function vHome() {
   const d = today(), sps = spaces().filter(x => x.on !== false).slice(0, HOME_SP);
   const fr = window.DA_FRASES && DA_FRASES.length ? DA_FRASES[dayIdx() % DA_FRASES.length] : '';
   return '<div class="top"><button class="ib g" data-a="openSettings" aria-label="Menú y ajustes">' + ic('menu') + '</button><span style="display:flex;align-items:center;gap:10px">' + rachaChip() + '<button class="av" data-a="goDatos" aria-label="Mis datos y perfil"><span>' + esc((myFirst() || 'D').charAt(0).toUpperCase()) + '</span></button></span></div>' +
-  '<div class="hola">' + estrellas(5) + '<h1>' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1><p>Un día a la vez · ' + esc(L.longDate(d)) + '</p></div>' + noticeBar() + pkOffer() + cuadros() +
-  (sps.length ? '<div class="grid2" style="margin-top:14px">' + sps.map(tileOf).join('') + '</div>' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
+  '<div class="hola">' + estrellas(5) + '<h1>' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1><p>Un día a la vez · ' + esc(L.longDate(d)) + '</p></div>' + noticeBar() + pkOffer() + cuadros() + animoCard() + top3Card() +
+  (sps.length ? '<h2 class="h2s">Tus espacios</h2><div class="grid2" style="margin-top:8px">' + sps.map(tileOf).join('') + '</div>' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
   (fr ? '<p class="cita">«' + esc(fr) + '»</p>' : '') +
   (S.app.home.atajos === false ? '<div style="display:flex;justify-content:center;margin-top:12px"><button class="btn tx sm" data-a="homeSheet">Personalizar inicio</button></div>' : '<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn gl sm" data-a="homeSheet">' + ic('gear') + 'Personalizar</button>' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">' + ic('plus') + 'Espacio</button>' : '') + (S.mode === 'db' && window.SD_CLOUD ? sheetBtn('user', 'Mi hoja') : '') + (S.mode === 'db' ? '<button class="btn gl sm" data-a="feedbackSheet">' + ic('edit') + 'Opinar</button>' : '') + '</div>') +
   (S.movs.length + S.app.tasks.length + S.recs.length === 0 ? '<p class="note" style="text-align:center;margin-top:16px">Escribe o dicta abajo. Ej.: «gasté 12 mil en empanadas», «recuérdame pagar internet el 10», «comprar leche».</p>' : '');
@@ -1471,6 +1481,7 @@ const A = {
     if (r.ok) { toast('Listo, Face ID activado en este celular'); if ($('#shade').classList.contains('open')) settingsSheet(); else render(); }
     else if (m) { m.style.color = 'var(--coral-t)'; m.textContent = r.msg; } else toast(r.msg); },
   pkLater: () => { lsPut('da-pk-ofrecer', null); render(); },
+  animoHome: (id, v) => { const n = +v; if (!(n >= 1 && n <= 5)) return; habSet(T(), h => { h.animo = h.animo === n ? 0 : n; }); if (hab(T()).animo) logEv('Ánimo: ' + CARAS[n - 1][2]); },
   habTog: (id, v) => { if (!['entreno', 'medita', 'leer'].includes(v)) return; habSet(T(), h => { h[v] = !h[v]; }); const n = { entreno: 'Ejercicio', medita: 'Meditar', leer: 'Leer' }[v]; logEv(n + (hab(T())[v] ? ' hecho hoy' : ' desmarcado')); },
   toggleEntreno: () => { habSet(T(), h => { h.entreno = !h.entreno; }); logEv(hab(T()).entreno ? 'Entreno hecho' : 'Desmarcaste el entreno'); },
   setMovMeta: (id, v) => setApp(a => { a.movMeta = v; }),
@@ -1652,7 +1663,7 @@ $('#micBtn').addEventListener('click', () => {
 /* ---- Voz por servidor: un toque graba (sin teclado), se transcribe en /api/voz y el texto queda editable en la barra ---- */
 let VZ = false, vz = null, vzBusy = false, vzLv = [];
 const vzTxt = (b, sub) => '<span class="vtx"><b>' + b + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</span>';
-function vzListen() { vzLv = []; vbar('<span class="vdot" aria-hidden="true"></span><span class="vtx"><b>Te escucho… <em id="vzT">0:00</em></b><span class="vwave" aria-hidden="true">' + '<i></i>'.repeat(14) + '</span><span>Tu voz se envía a OpenAI solo para pasarla a texto. No se guarda.</span></span><button type="button" class="ib" data-a="vzCancel" aria-label="Cancelar grabación">' + ic('x') + '</button><button type="button" class="btn pri sm" data-a="vzDone">Listo</button>'); }
+function vzListen() { vzLv = []; vbar('<span class="vdot" aria-hidden="true"></span><span class="vtx"><b>Te escucho… <em id="vzT">0:00</em></b><span class="vwave" aria-hidden="true">' + '<i></i>'.repeat(14) + '</span><span>Tu voz se envía a un servicio de transcripción solo para pasarla a texto. No se guarda.</span></span><button type="button" class="ib" data-a="vzCancel" aria-label="Cancelar grabación">' + ic('x') + '</button><button type="button" class="btn pri sm" data-a="vzDone">Listo</button>'); }
 function vzDraw(l) { vzLv.push(l); if (vzLv.length > 14) vzLv.shift(); const bs = document.querySelectorAll('#vbar .vwave i'); bs.forEach((el, i) => { const v = vzLv[vzLv.length - bs.length + i]; el.style.transform = 'scaleY(' + (0.12 + Math.min(1, v || 0) * 0.88).toFixed(2) + ')'; }); }
 function vzFail(text, code) { vz = null; $('#micBtn').classList.remove('on'); $('#micBtn').setAttribute('aria-pressed', 'false');
   if (code === 'sin_proveedor') { VZ = false; vbar(''); toast('La voz por servidor no está activada. Usa el micrófono del teclado.'); return; }
