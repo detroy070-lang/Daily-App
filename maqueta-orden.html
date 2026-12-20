@@ -1,0 +1,329 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily App: ronda 5, Orden</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+/* Ronda 5 «Orden»: maqueta de pantallas de celular. Tema noche de Daily App (cristal + luz verde azulada y ámbar).
+   Firma: inicio con solo 2 widgets y una línea fina de ánimo. Sin reglas omitidas. */
+:root{--bg:#101417;--ink:#EEF0F0;--mu:#9DA6A8;--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--line:rgba(255,255,255,.10);--crema:#EADBC2;
+--menta:95,208,181;--ambar:229,180,95;--coral:238,138,120;--cielo:106,166,230;--menta-t:#5FD0B5;--ambar-t:#E5B45F;--coral-t:#EE8A78;--cielo-t:#6AA6E6;
+--serif:"Newsreader",Georgia,serif;--sans:"Inter",system-ui,-apple-system,sans-serif;--ease-out:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+body{background:radial-gradient(600px 400px at 10% -5%,rgba(var(--menta),.16),transparent 70%),radial-gradient(500px 420px at 95% 105%,rgba(var(--ambar),.12),transparent 70%),var(--bg);background-attachment:fixed}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+header.int h1{font:500 34px/1.15 var(--serif);color:var(--crema);margin:0 0 8px;overflow-wrap:break-word}
+header.int p{margin:0;color:var(--mu);max-width:60ch}
+.tel-fila{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:26px;margin-top:28px}
+figure{margin:0}
+figcaption{margin-top:10px;font-size:14px;color:var(--mu)}
+figcaption b{color:var(--ink);font-weight:600}
+.tel{position:relative;width:100%;max-width:320px;aspect-ratio:9/19.2;margin:0 auto;border-radius:38px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(var(--menta),.10),transparent 38%),linear-gradient(0deg,rgba(var(--ambar),.08),transparent 40%),#0d1114;overflow:hidden;padding:18px 14px 14px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.sb{display:flex;justify-content:space-between;font-size:11px;color:var(--mu);padding:0 6px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.ib{width:32px;height:32px;border-radius:16px;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}
+.ib svg{width:16px;height:16px}
+.av{position:relative;width:34px;height:34px;border-radius:17px;padding:2px;background:linear-gradient(145deg,rgb(var(--menta)),rgba(var(--cielo),.85))}
+.av span{display:grid;place-items:center;width:30px;height:30px;border-radius:15px;background:var(--bg);font-weight:800;font-size:13px}
+.av i{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:6px;background:var(--menta-t);border:2px solid #0d1114}
+.hola h2{margin:0;font:500 24px/1.1 var(--serif);color:var(--crema)}
+.hola p{margin:2px 0 0;color:var(--mu);font-size:12px}
+.g{background:var(--glass);border:1px solid var(--line);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.wids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wid{padding:10px;min-height:118px;display:flex;flex-direction:column;gap:4px}
+.wt{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mu);font-weight:600}
+.wt .d{width:6px;height:6px;border-radius:3px;background:var(--ambar-t)}
+.wid .vq{font:400 13px/1.35 var(--serif);font-style:italic;color:var(--crema)}
+.wid .vr{font-size:10.5px;color:var(--mu);margin-top:auto}
+.wid .rt{font-size:12.5px;font-weight:600;line-height:1.3}
+.puntos{display:flex;gap:4px;margin-top:auto}.puntos i{width:5px;height:5px;border-radius:3px;background:var(--line)}.puntos i.on{background:var(--ink)}
+.vacio{border:1.5px dashed rgba(255,255,255,.18);background:transparent;align-items:center;justify-content:center;color:var(--mu);text-align:center}
+.mas{width:38px;height:38px;border-radius:19px;display:grid;place-items:center;background:var(--glass2);font-size:22px;color:var(--ink);line-height:1}
+.sec{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px}
+.sec b{font-size:13px}.sec span{font-size:11px;color:var(--mu)}
+.dia{padding:10px 12px}
+.linea{list-style:none;margin:0;padding:0 0 0 12px;border-left:2px solid rgba(var(--menta),.5)}
+.linea li{display:grid;grid-template-columns:52px minmax(0,1fr) 16px;gap:6px;align-items:center;padding:4px 0;position:relative}
+.linea li::before{content:"";position:absolute;left:-17px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:4px;background:#0d1114;border:2px solid var(--menta-t)}
+.linea li.ok::before{background:var(--menta-t)}
+.linea li.ahora::before{border-color:var(--ambar-t);box-shadow:0 0 0 3px rgba(var(--ambar),.22)}
+.linea .h{font-size:11px;color:var(--mu);font-variant-numeric:tabular-nums}
+.linea .x{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linea li.ok .x{color:var(--mu);text-decoration:line-through}
+.ck{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--line)}
+.ck.on{background:var(--menta-t);border-color:var(--menta-t)}
+.animo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.animo span{font-size:11px;color:var(--mu)}
+.caras{display:flex;gap:6px}
+.cara{width:24px;height:24px;border-radius:12px;display:grid;place-items:center;font-size:14px;opacity:.55}
+.cara.on{opacity:1;background:var(--glass2);box-shadow:0 0 0 1.5px var(--ambar-t)}
+.esp{display:flex;justify-content:space-between;gap:6px}
+.esp div{flex:1;text-align:center;font-size:10.5px;color:var(--mu)}
+.esp i{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 3px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-style:normal;color:var(--ink)}
+.esp i svg{width:16px;height:16px}
+.cap{margin-top:auto;padding:9px 12px;border-radius:22px;background:var(--glass2);border:1px solid var(--line);color:var(--mu);font-size:12px;display:flex;justify-content:space-between;align-items:center}
+.cap svg{width:15px;height:15px;color:var(--ink)}
+.velo{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.hoja{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 16px;border-radius:24px 24px 0 0;background:#171c20;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.hoja .asa{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 4px}
+.hoja h3{margin:0;font:500 20px/1.15 var(--serif);color:var(--crema)}
+.hoja p.s{margin:0;color:var(--mu);font-size:12px}
+.op{display:grid;grid-template-columns:30px minmax(0,1fr) 16px;gap:8px;align-items:center;padding:8px 10px}
+.op .ico{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(var(--c),.16);color:rgb(var(--c))}
+.op .ico svg{width:15px;height:15px}
+.op b{display:block;font-size:12.5px;font-weight:600}.op small{display:block;font-size:11px;color:var(--mu);line-height:1.3}
+.op.sel{border-color:rgba(var(--menta),.6)}
+.radio{width:14px;height:14px;border-radius:7px;border:1.5px solid var(--line)}.op.sel .radio{border:4px solid var(--menta-t)}
+.pest{display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--glass)}
+.pest span{flex:1;text-align:center;padding:5px 0;border-radius:9px;font-size:11.5px;color:var(--mu)}
+.pest span.on{background:var(--glass2);color:var(--ink);font-weight:600}
+.act{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center;padding:7px 10px}
+.act .h{font-size:11px;color:var(--mu);font-variant-numeric:tabular-nums;line-height:1.25}
+.act b{font-size:12.5px;font-weight:600}.act small{display:block;font-size:10.5px;color:var(--mu)}
+.tag{display:inline-block;font-size:10px;padding:0 6px;border-radius:8px;background:rgba(var(--c),.16);color:rgb(var(--c));font-weight:600;margin-left:4px}
+.btn{display:block;text-align:center;padding:10px;border-radius:14px;font-weight:700;font-size:13px}
+.btn.pri{background:var(--crema);color:#14161B}
+.btn.gl{background:var(--glass2);border:1px solid var(--line)}
+.lnk{font-size:12px;color:var(--menta-t);text-align:center}
+.paso{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:start;padding:7px 10px}
+.paso .n{width:22px;height:22px;border-radius:11px;background:var(--glass2);display:grid;place-items:center;font-size:11px;font-weight:700}
+.paso b{font-size:12.5px}.paso small{display:block;font-size:11px;color:var(--mu);line-height:1.35}
+.nota{padding:10px;font-size:12px;color:var(--mu);min-height:62px}
+.sem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;align-items:end;height:86px;padding:8px 10px}
+.sem div{position:relative;height:100%}
+.sem i{position:absolute;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:4px}
+.sem i.a{background:var(--ambar-t)}.sem i.b{background:var(--cielo-t)}
+.sem s{position:absolute;left:50%;width:2px;margin-left:-1px;background:var(--line)}
+.sem-d{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:0 10px;font-size:10px;color:var(--mu);text-align:center}
+.ley{display:flex;gap:12px;font-size:10.5px;color:var(--mu);padding:0 4px}.ley i{display:inline-block;width:7px;height:7px;border-radius:4px;margin-right:4px}
+.cifras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cif{padding:9px 10px}
+.cif span{display:block;font-size:10.5px;color:var(--mu)}
+.cif b{font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.cif.q b{color:var(--menta-t)}
+.dia-tope{padding:9px 12px;display:flex;justify-content:space-between;align-items:center}
+.dia-tope b{font-size:18px;font-variant-numeric:tabular-nums}
+.fijo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:7px 10px;border-bottom:1px solid var(--line)}
+.fijo:last-child{border:0}
+.fijo b{font-size:12.5px;font-weight:600}.fijo span{font-size:12.5px;font-variant-numeric:tabular-nums;text-align:right}
+.fijo small{font-size:10.5px;color:var(--mu)}.fijo small.av2{color:var(--ambar-t)}.fijo small.ok{color:var(--menta-t)}
+.esc{position:relative;display:grid;place-items:center;aspect-ratio:1/1.05;border-radius:20px;border:1.5px dashed rgba(var(--ambar),.55);background:rgba(var(--ambar),.05);text-align:center;color:var(--mu);font-size:11px;padding:10px}
+.esc b{display:block;color:var(--ambar-t);font-size:12px}
+.gtag{display:flex;justify-content:space-between;align-items:center;padding:8px 10px}
+.gtag b{font-size:14px}.gtag small{display:block;font-size:10.5px;color:var(--mu)}
+.estado{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.estado .g{padding:8px 10px}
+.estado span{display:block;font-size:10.5px;color:var(--mu)}
+.barra{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}
+.barra i{display:block;height:100%;width:var(--p);background:var(--ambar-t);border-radius:3px}
+.msg{padding:9px 11px;font-size:12px;line-height:1.4;border-color:rgba(var(--coral),.35)}
+.tienda{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tienda div{aspect-ratio:1;border-radius:12px;border:1.5px dashed rgba(255,255,255,.16);display:grid;place-items:center;font-size:9.5px;color:var(--mu);text-align:center;padding:2px}
+section.exp{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px}
+section.exp article{padding:20px 22px}
+section.exp h2{margin:0 0 10px;font:500 24px/1.2 var(--serif);color:var(--crema);overflow-wrap:break-word}
+section.exp table{width:100%;border-collapse:collapse;font-size:14px}
+section.exp td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+section.exp td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
+section.exp p,section.exp li{font-size:14.5px;color:var(--ink)}
+section.exp p.s{color:var(--mu)}
+section.exp ul{padding-left:18px;margin:8px 0}
+a{color:var(--menta-t)}
+a:focus-visible{outline:2px solid var(--menta-t);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+<header class="int"><h1>Ronda 5: Orden</h1><p>Maqueta para que Daniel la mire antes de construir. Los cuadros punteados dorados son imágenes que Daniel va a crear; los textos y números son de ejemplo.</p></header>
+
+<div class="tel-fila">
+
+<!-- 1. Inicio la primera vez -->
+<figure><div class="tel" role="img" aria-label="Inicio la primera vez: dos widgets vacíos con un más">
+<div class="sb"><span>6:42</span><span>100%</span></div>
+<div class="top"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span class="av"><span>D</span></span></div>
+<div class="hola"><h2>Buenos días, Daniel</h2><p>Domingo 20 de diciembre</p></div>
+<div class="wids"><div class="g wid vacio"><span class="mas">+</span><span style="font-size:11px">Elige qué ver aquí</span></div><div class="g wid vacio"><span class="mas">+</span><span style="font-size:11px">Elige qué ver aquí</span></div></div>
+<p style="margin:0;font-size:11.5px;color:var(--mu);text-align:center">Toca + para elegir. Déjalo apretado para cambiarlo cuando quieras.</p>
+<div class="g dia"><div class="sec"><b>Tu día</b><span>Aún sin plan</span></div><p style="margin:6px 0 8px;font-size:12px;color:var(--mu)">Organiza tu día en 2 minutos.</p><span class="btn pri" style="padding:8px">Planear mi día</span></div>
+<div class="animo"><span>¿Cómo empiezas el día?</span><span class="caras"><span class="cara">😞</span><span class="cara">🙁</span><span class="cara">😐</span><span class="cara">🙂</span><span class="cara">😄</span></span></div>
+<div class="cap"><span>Escribe o toca para hablar</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+</div><figcaption><b>Inicio, primera vez.</b> Solo 2 widgets vacíos con +, el plan del día y la línea de ánimo. Nada más.</figcaption></figure>
+
+<!-- 2. Inicio armado -->
+<figure><div class="tel" role="img" aria-label="Inicio con proverbio, recordatorios, plan del día y línea de ánimo">
+<div class="sb"><span>9:15</span><span>86%</span></div>
+<div class="top"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span class="av"><span>D</span><i></i></span></div>
+<div class="hola"><h2>Hola, Daniel</h2><p>Domingo 20 de diciembre</p></div>
+<div class="wids">
+<div class="g wid"><span class="wt">Proverbio</span><span class="vq">Pon en manos del Señor todas tus obras, y tus proyectos se cumplirán.</span><span class="vr">Proverbios 16:3</span></div>
+<div class="g wid"><span class="wt"><span class="d"></span>Recuerda</span><span class="rt">A las 3:00 p. m. tienes llamada con Lucas</span><span style="font-size:11px;color:var(--mu)">2 de 4 pendientes hoy</span><span class="puntos"><i class="on"></i><i></i><i></i><i></i></span></div>
+</div>
+<div class="g dia"><div class="sec"><b>Tu día</b><span>2 de 5 hechas</span></div>
+<ul class="linea" style="margin-top:6px">
+<li class="ok"><span class="h">7:00</span><span class="x">Gimnasio</span><span class="ck on"></span></li>
+<li class="ok"><span class="h">8:30</span><span class="x">Trabajo: correos</span><span class="ck on"></span></li>
+<li class="ahora"><span class="h">10:00</span><span class="x">Propuesta Luxor</span><span class="ck"></span></li>
+<li><span class="h">3:00 p. m.</span><span class="x">Llamada con Lucas</span><span class="ck"></span></li>
+<li><span class="h">Noche</span><span class="x">Pagar internet</span><span class="ck"></span></li>
+</ul></div>
+<div class="animo"><span>Empezaste así</span><span class="caras"><span class="cara">😞</span><span class="cara">🙁</span><span class="cara">😐</span><span class="cara on">🙂</span><span class="cara">😄</span></span></div>
+<div class="esp"><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12h2"/></svg></i>Plata</div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></i>Agenda</div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></i>Metas</div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg></i>Emociones</div></div>
+<div class="cap"><span>Escribe o toca para hablar</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+</div><figcaption><b>Inicio armado.</b> Toque corto en Recuerda abre Mi agenda de hoy. Arriba a la derecha, tu inicial con un punto que dice cómo va tu muñeco.</figcaption></figure>
+
+<!-- 3. Elegir widget -->
+<figure><div class="tel" role="img" aria-label="Hoja para elegir qué widget ver">
+<div class="sb"><span>9:16</span><span>86%</span></div>
+<div class="hola" style="opacity:.4"><h2>Hola, Daniel</h2></div>
+<div class="velo"></div>
+<div class="hoja"><span class="asa"></span><h3>¿Qué quieres ver aquí?</h3><p class="s">Se queda fijo hasta que lo cambies. Lado derecho.</p>
+<div class="g op" style="--c:var(--ambar)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/></svg></span><span><b>Proverbio o versículo</b><small>Una frase para el día</small></span><span class="radio"></span></div>
+<div class="g op sel" style="--c:var(--coral)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/></svg></span><span><b>Recordatorios y agenda</b><small>Pasan solos: «recuerda que a las 3 tienes…»</small></span><span class="radio"></span></div>
+<div class="g op" style="--c:var(--menta)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/></svg></span><span><b>Plata del mes</b><small>Cuánto te queda y cuánto por día</small></span><span class="radio"></span></div>
+<div class="g op" style="--c:var(--cielo)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><span><b>Metas</b><small>Lo de la semana y el mes</small></span><span class="radio"></span></div>
+<div class="g op" style="--c:var(--ambar)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/></svg></span><span><b>Ánimo de la semana</b><small>Cómo empezaste y terminaste cada día</small></span><span class="radio"></span></div>
+<span class="btn gl" style="padding:8px">Dejarlo vacío</span>
+</div></div><figcaption><b>Elegir widget.</b> Sale al tocar + o al dejar apretado cualquier widget.</figcaption></figure>
+
+<!-- 4. Planea tu día -->
+<figure><div class="tel" role="img" aria-label="Ventana Planea tu día con actividades por hora">
+<div class="sb"><span>6:30</span><span>100%</span></div>
+<div class="velo"></div>
+<div class="hoja" style="top:34px"><span class="asa"></span><h3>Planea tu día</h3><p class="s">¿Qué vas a hacer hoy y a qué hora?</p>
+<div class="pest"><span class="on">Día</span><span>Semana</span><span>Mes</span><span>Año</span></div>
+<div class="g act" style="--c:var(--coral)"><span class="h">7:00<br>8:00</span><span><b>Gimnasio<span class="tag">Sí o sí</span></b><small>Espalda</small></span></div>
+<div class="g act" style="--c:var(--coral)"><span class="h">8:30<br>12:00</span><span><b>Trabajo<span class="tag">Sí o sí</span></b><small>Correos y propuesta</small></span></div>
+<div class="g act" style="--c:var(--cielo)"><span class="h">3:00 p. m.<br>3:30 p. m.</span><span><b>Llamada con Lucas<span class="tag">Quiero</span></b><small>Desde Recordatorios</small></span></div>
+<div class="g act" style="--c:var(--menta)"><span class="h">Noche</span><span><b>Pagar internet<span class="tag">Plata</span></b><small>Vence el 22</small></span></div>
+<span class="btn gl" style="padding:8px">+ Agregar actividad</span>
+<span class="btn pri">Listo, este es mi día</span>
+<span class="lnk">¿Cómo planear mi día?</span>
+</div></div><figcaption><b>Planea tu día.</b> Sale al abrir la app la primera vez del día y con el aviso de las 6:30 a. m. (lo cambias en Ajustes).</figcaption></figure>
+
+<!-- 5. Guía -->
+<figure><div class="tel" role="img" aria-label="Guía de cuatro pasos para planear el día">
+<div class="sb"><span>6:31</span><span>100%</span></div>
+<div class="hola"><h2>¿Cómo planear mi día?</h2><p>4 pasos, 2 minutos</p></div>
+<div class="g paso"><span class="n">1</span><span><b>Lo que tienes que hacer sí o sí</b><small>Trabajo, citas, pagos. Anótalo primero.</small></span></div>
+<div class="g paso"><span class="n">2</span><span><b>Lo que quieres hacer</b><small>Gimnasio, leer, ver a alguien.</small></span></div>
+<div class="g paso"><span class="n">3</span><span><b>¿A qué hora y cuánto tiempo tienes?</b><small>Ponle hora a cada cosa. Deja huecos de 15 min entre una y otra.</small></span></div>
+<div class="g paso"><span class="n">4</span><span><b>¿Y si sale algo imprevisto?</b><small>Mira qué es lo más importante. Mueve lo de «quiero», nunca lo de «sí o sí».</small></span></div>
+<div class="g" style="padding:9px 11px;font-size:11.5px;color:var(--mu)"><b style="color:var(--ink)">Ejemplo.</b> Sí o sí: trabajo 8 a 12, pagar internet. Quiero: gimnasio 6 a 7 p. m. Si el jefe pide algo a las 5, el gimnasio pasa a mañana a las 7 a. m.</div>
+<span class="btn pri" style="margin-top:auto">Ya entendí, planear</span>
+</div><figcaption><b>Guía.</b> Para quien nunca ha planeado un día. Se abre desde el enlace de abajo de Planea tu día.</figcaption></figure>
+
+<!-- 6. Ánimo al final del día -->
+<figure><div class="tel" role="img" aria-label="Cierre del día con ánimo triste y nota">
+<div class="sb"><span>9:40 p. m.</span><span>31%</span></div>
+<div class="hola"><h2>¿Cómo terminas el día?</h2><p>Empezaste 🙂</p></div>
+<div class="animo"><span>Terminas así</span><span class="caras"><span class="cara">😞</span><span class="cara on">🙁</span><span class="cara">😐</span><span class="cara">🙂</span><span class="cara">😄</span></span></div>
+<div class="g nota">¿Qué pasó hoy para sentirte así? <span style="opacity:.6">(si quieres)</span><br><br><span style="color:var(--ink)">Discutí con un cliente y no alcancé a ir al gym.</span></div>
+<span class="btn pri" style="padding:8px">Guardar</span>
+<div class="sec" style="margin-top:6px"><b>Tu semana</b><span>Inicio y final del día</span></div>
+<div class="g"><div class="sem">
+<div><s style="bottom:60%;height:20%"></s><i class="a" style="bottom:78%"></i><i class="b" style="bottom:58%"></i></div>
+<div><s style="bottom:58%;height:20%"></s><i class="a" style="bottom:58%"></i><i class="b" style="bottom:78%"></i></div>
+<div><s style="bottom:40%;height:38%"></s><i class="a" style="bottom:78%"></i><i class="b" style="bottom:38%"></i></div>
+<div><i class="a" style="bottom:58%"></i><i class="b" style="bottom:58%"></i></div>
+<div><s style="bottom:58%;height:38%"></s><i class="a" style="bottom:58%"></i><i class="b" style="bottom:94%"></i></div>
+<div><s style="bottom:58%;height:20%"></s><i class="a" style="bottom:78%"></i><i class="b" style="bottom:58%"></i></div>
+<div><s style="bottom:38%;height:40%"></s><i class="a" style="bottom:78%"></i><i class="b" style="bottom:38%"></i></div>
+</div><div class="sem-d" style="padding-bottom:8px"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div></div>
+<div class="ley"><span><i style="background:var(--ambar-t)"></i>Al empezar</span><span><i style="background:var(--cielo-t)"></i>Al terminar</span></div>
+</div><figcaption><b>Ánimo.</b> Una línea de 5 caritas: al empezar y al terminar. Si terminas en una de las 2 tristes, sale la nota.</figcaption></figure>
+
+<!-- 7. Plata -->
+<figure><div class="tel" role="img" aria-label="Plata del mes ordenada con gastos fijos y fechas">
+<div class="sb"><span>12:05</span><span>72%</span></div>
+<div class="hola"><h2>Plata de diciembre</h2><p>Te quedan 11 días del mes</p></div>
+<div class="cifras">
+<div class="g cif"><span>Entró</span><b>3.200.000</b></div>
+<div class="g cif"><span>Fijos del mes</span><b>1.450.000</b></div>
+<div class="g cif"><span>Gastado</span><b>980.000</b></div>
+<div class="g cif q"><span>Te queda</span><b>770.000</b></div>
+</div>
+<div class="g dia-tope"><span style="font-size:12px;color:var(--mu)">Puedes gastar al día</span><b>70.000</b></div>
+<div class="sec"><b>Gastos fijos</b><span>+ Agregar</span></div>
+<div class="g">
+<div class="fijo"><b>Arriendo</b><span>900.000</span><small class="ok">Pagado el 1</small></div>
+<div class="fijo"><b>Servicios</b><span>210.000</span><small class="ok">Pagado el 12</small></div>
+<div class="fijo"><b>Internet</b><span>89.900</span><small class="av2">Vence el 22, te aviso el 20</small></div>
+<div class="fijo"><b>Comida del perro</b><span>150.000</span><small>Día 28</small></div>
+</div>
+<span class="lnk">Ver más: movimientos, deudas, cuentas</span>
+</div><figcaption><b>Plata como orden.</b> 4 cifras, cuánto puedes gastar por día y los fijos con su fecha. Lo demás va en «Ver más».</figcaption></figure>
+
+<!-- 8. Avatar -->
+<figure><div class="tel" role="img" aria-label="Perfil con avatar, gamertag, billetera, monedas y tienda">
+<div class="sb"><span>9:42 p. m.</span><span>30%</span></div>
+<div class="gtag g"><span><b>@DanielD7</b><small>Toca para cambiar tu nombre de jugador</small></span><span style="font-size:12px;color:var(--ambar-t);font-weight:700">120 monedas</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px">
+<div class="esc"><span><b>avatar · cansado</b>Imagen de Daniel<br>ojeras, ropa arrugada</span></div>
+<div class="esc" style="aspect-ratio:auto"><span><b>billetera · flaca</b>Imagen de Daniel</span></div>
+</div>
+<div class="estado"><div class="g"><span>Cómo vas esta semana</span><b>48 de 100</b><div class="barra"><i style="--p:48%"></i></div></div><div class="g"><span>Plata del mes</span><b>Flaca</b><div class="barra"><i style="--p:30%;background:var(--coral-t)"></i></div></div></div>
+<div class="g msg">Y otra vez no lo cumpliste. Menos mal Daily App siempre da otra oportunidad: vuelve a empezar y planea mejor tu día.</div>
+<div class="sec"><b>Tienda</b><span>Ropa · Zapatos · Joyas · Cortes</span></div>
+<div class="tienda"><div>Camisa<br>40</div><div>Tenis<br>60</div><div>Cadena<br>90</div><div>Corte<br>30</div></div>
+</div><figcaption><b>Tu muñeco.</b> Se ve bien o mal según lo que cumples. Las monedas se ganan cumpliendo tus planes, no por abrir la app.</figcaption></figure>
+
+</div>
+
+<section class="exp">
+<article class="g"><h2>Cómo se ganan las monedas</h2>
+<table>
+<tr><td>Planear el día antes de las 10 a. m.</td><td>+5</td></tr>
+<tr><td>Cada actividad del plan cumplida (máx. 8 al día)</td><td>+3</td></tr>
+<tr><td>Cerrar el día marcando cómo terminaste</td><td>+2</td></tr>
+<tr><td>Anotar los gastos del día</td><td>+2</td></tr>
+<tr><td>Día sin pasarte de lo que puedes gastar</td><td>+3</td></tr>
+<tr><td>Gasto fijo pagado a tiempo</td><td>+5</td></tr>
+<tr><td>Meta de la semana cumplida</td><td>+15</td></tr>
+<tr><td>Meta del mes cumplida</td><td>+40</td></tr>
+<tr><td>7 días seguidos planeando</td><td>+20</td></tr>
+</table>
+<p class="s">Abrir la app o tocar por tocar no da monedas. Las monedas solo compran cosas para el muñeco.</p></article>
+
+<article class="g"><h2>Cómo se mide si cumples</h2>
+<p>Una nota de 0 a 100 con los últimos 7 días:</p>
+<ul><li><b>50%</b> plan cumplido: actividades hechas de las que planeaste.</li>
+<li><b>25%</b> plata: días sin pasarte de lo que puedes gastar.</li>
+<li><b>15%</b> cerrar el día: marcar cómo terminaste.</li>
+<li><b>10%</b> metas y hábitos de la semana.</li></ul>
+<p class="s">Un día de descanso a la semana no baja la nota si lo marcas. Un día sin plan cuenta como 0 en plan.</p></article>
+
+<article class="g"><h2>Estados del muñeco</h2>
+<table>
+<tr><td><b>Brillante</b>: arreglado, con energía</td><td>80 a 100</td></tr>
+<tr><td><b>Bien</b>: normal, sonriendo</td><td>60 a 79</td></tr>
+<tr><td><b>Cansado</b>: ojeras, ropa arrugada</td><td>40 a 59</td></tr>
+<tr><td><b>Desgastado</b>: flaco, despeinado</td><td>20 a 39</td></tr>
+<tr><td><b>Abandonado</b>: ropa sucia, triste</td><td>0 a 19</td></tr>
+</table>
+<p class="s">La billetera va aparte, con la plata del mes: llena, normal, flaca o pelada.</p></article>
+
+<article class="g"><h2>Mensajes con un toque al ego</h2>
+<ul>
+<li>«Y otra vez no lo cumpliste. Menos mal Daily App siempre da otra oportunidad: vuelve a empezar y planea mejor tu día.»</li>
+<li>«Tu muñeco ya tiene ojeras. Él no duerme hasta que tú cumplas.»</li>
+<li>«La billetera está flaca. Mañana anota hasta el tinto.»</li>
+<li>«3 de 5. Nada mal, pero tú sabes que das para 5.»</li>
+<li>«Brillante. Así sí. Mañana a repetir.»</li>
+</ul>
+<p class="s">Siempre terminan con una salida: volver a planear, anotar o empezar mañana.</p></article>
+
+<article class="g"><h2>Imágenes que necesito de ti</h2>
+<p class="s">PNG con fondo transparente, 1024 × 1024, mismo personaje y mismo ángulo en todas.</p>
+<ul>
+<li><b>Muñeco, 5 estados:</b> brillante, bien, cansado, desgastado, abandonado.</li>
+<li><b>Billetera, 4 estados:</b> llena, normal, flaca, pelada.</li>
+<li><b>Ropa:</b> 6 camisas o buzos.</li>
+<li><b>Zapatos:</b> 4.</li>
+<li><b>Joyas:</b> 4 (cadena, reloj, anillo, aretes).</li>
+<li><b>Cortes de pelo:</b> 6.</li>
+</ul>
+<p class="s">Si la ropa y el pelo van por capas encima del muñeco, el muñeco base va sin ropa encima y sin pelo. Si no, cada combinación es una imagen aparte, y son muchas más.</p></article>
+
+<article class="g"><h2>Saludo con tu nombre</h2>
+<p>Nunca sale el correo. Primero el apodo, luego el nombre del perfil, y si no hay, sale del correo: «danielperez@…» da «Hola, Daniel».</p>
+<p class="s">Si el correo no tiene un nombre que se pueda leer, dice solo «Hola» hasta que pongas tu apodo.</p></article>
+</section>
+</div></body></html>
