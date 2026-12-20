@@ -419,5 +419,101 @@ const L = (() => {
       return out; }
     return mine;
   }
-  return { merge3, catGuess, when, firstNum, parse, parseOne, plata, setSaldo, money, ymd, fromYmd, addDays, longDate, shortDate, norm, sums, budget, daily, streak, racha, suggestions, review, nextDue, monthOf, prevMonth, weekStart, BOLSILLO, MESES };
+  /* ---------- Motor central de períodos e indicadores ----------
+     Todo es puro (sin DOM ni red) para que la app, la API y las pruebas
+     calculen exactamente lo mismo. Fechas siempre 'YYYY-MM-DD' locales. */
+  const dim = (y, m) => new Date(y, m, 0).getDate(); // m = 1..12
+  const diffDays = (a, b) => Math.round((fromYmd(b) - fromYmd(a)) / 864e5);
+  // period('semana','2026-12-19',{weekStart:1,today:'2026-12-19'}) → {from,to,days,elapsed,partial,prev,prevComparable}
+  function period(kind, ref, o = {}) {
+    const today = o.today || ymd(new Date()), r = fromYmd(ref || today), ws = o.weekStart === 0 ? 0 : 1;
+    let f, t;
+    if (kind === 'hoy') f = t = today;
+    else if (kind === 'ayer') f = t = ymd(addDays(fromYmd(today), -1));
+    else if (kind === 'dia') f = t = ymd(r);
+    else if (kind === 'semana') { const s = addDays(r, -((r.getDay() - ws + 7) % 7)); f = ymd(s); t = ymd(addDays(s, 6)); }
+    else if (kind === 'mes') { f = ymd(new Date(r.getFullYear(), r.getMonth(), 1)); t = ymd(new Date(r.getFullYear(), r.getMonth() + 1, 0)); }
+    else if (kind === 'trimestre') { const q = Math.floor(r.getMonth() / 3) * 3; f = ymd(new Date(r.getFullYear(), q, 1)); t = ymd(new Date(r.getFullYear(), q + 3, 0)); }
+    else if (kind === 'anio') { f = r.getFullYear() + '-01-01'; t = r.getFullYear() + '-12-31'; }
+    else if (kind === 'rango') { f = o.from; t = o.to; if (!f || !t || f > t) return null; }
+    else if (kind === 'todo') { f = o.from || '1970-01-01'; t = o.to || today; }
+    else return null;
+    const days = diffDays(f, t) + 1;
+    const elapsed = today < f ? 0 : today > t ? days : diffDays(f, today) + 1;
+    const partial = elapsed < days;
+    let prev = null, prevComparable = null;
+    if (kind !== 'todo') {
+      if (kind === 'mes') { const a = new Date(r.getFullYear(), r.getMonth() - 1, 1); prev = { from: ymd(a), to: ymd(new Date(a.getFullYear(), a.getMonth() + 1, 0)) }; }
+      else if (kind === 'trimestre') { const a = new Date(r.getFullYear(), Math.floor(r.getMonth() / 3) * 3 - 3, 1); prev = { from: ymd(a), to: ymd(new Date(a.getFullYear(), a.getMonth() + 3, 0)) }; }
+      else if (kind === 'anio') { const y = r.getFullYear() - 1; prev = { from: y + '-01-01', to: y + '-12-31' }; }
+      else prev = { from: ymd(addDays(fromYmd(f), -days)), to: ymd(addDays(fromYmd(f), -1)) };
+      // Un período en curso se compara con los mismos días transcurridos del anterior (nunca 10 días contra 30).
+      const n = partial ? Math.max(elapsed, 1) : days;
+      const pd = Math.min(n, diffDays(prev.from, prev.to) + 1);
+      prevComparable = { from: prev.from, to: ymd(addDays(fromYmd(prev.from), pd - 1)), days: pd, truncated: pd < diffDays(prev.from, prev.to) + 1 };
+    }
+    return { kind, from: f, to: t, days, elapsed, partial, prev, prevComparable };
+  }
+  const inPeriod = (d, p) => !!p && d >= p.from && d <= p.to;
+  // Variación segura: nunca divide entre cero; distingue "sin dato" (null) de 0.
+  function variation(now, before) {
+    if (now == null || before == null || isNaN(now) || isNaN(before)) return { abs: null, pct: null };
+    const abs = now - before; return { abs, pct: before === 0 ? null : abs / Math.abs(before) * 100 };
+  }
+  const ppDiff = (a, b) => a == null || b == null ? null : a - b; // diferencia en puntos porcentuales
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const wmean = (vals, w) => { const t = w.reduce((x, y) => x + y, 0); return t ? vals.reduce((x, v, i) => x + v * w[i], 0) / t : null; };
+  const movavg = (a, n) => a.map((_, i) => i + 1 < n ? null : mean(a.slice(i + 1 - n, i + 1)));
+  // Pendiente por mínimos cuadrados sobre puntos {x,y}; null si hay pocos datos.
+  function slope(pts) {
+    const n = pts.length; if (n < 2) return null;
+    const mx = mean(pts.map(p => p.x)), my = mean(pts.map(p => p.y)); let nu = 0, de = 0;
+    for (const p of pts) { nu += (p.x - mx) * (p.y - my); de += (p.x - mx) ** 2; } return de ? nu / de : 0;
+  }
+  /* evaluate(def, data) separa dos dimensiones que NO se mezclan:
+     - tendencia: ¿mejora, está estable o empeora? (según la dirección favorable)
+     - cumplimiento: ¿cumple la meta a esta fecha?
+     def: { tipo:'subir'|'bajar'|'mantener'|'rango'|'acumular'|'frecuencia'|'binario', inicio, objetivo, min, max, desde, hasta, tolerancia(0-1), minDatos }
+     data: { actual, serie:[{fecha,valor}], hoy } */
+  function evaluate(def, data) {
+    const hoy = data.hoy || ymd(new Date()), minDatos = def.minDatos == null ? 3 : def.minDatos, tol = def.tolerancia == null ? .1 : def.tolerancia;
+    const serie = (data.serie || []).filter(x => x && x.valor != null && !isNaN(x.valor)).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+    const actual = data.actual != null ? +data.actual : serie.length ? serie[serie.length - 1].valor : null;
+    const out = { actual, esperado: null, progreso: null, desviacion: null, tendencia: 'insuficiente', cumplimiento: 'insuficiente', estado: 'insuficiente', suficiente: serie.length >= minDatos, proyeccion: null };
+    if (actual == null) return out;
+    const { tipo, inicio, objetivo } = def;
+    // Valor esperado a la fecha: lineal entre inicio y objetivo (las metas con hitos pueden pasar su propio 'esperado').
+    if (def.esperado != null) out.esperado = +def.esperado;
+    else if (def.desde && def.hasta && inicio != null && objetivo != null && def.hasta > def.desde) {
+      const k = Math.min(1, Math.max(0, diffDays(def.desde, hoy) / diffDays(def.desde, def.hasta))); out.esperado = inicio + (objetivo - inicio) * k; }
+    if (tipo === 'rango') {
+      const dentro = actual >= def.min && actual <= def.max; out.cumplimiento = dentro ? 'dentro' : actual > def.max ? 'sobre_limite' : 'bajo_objetivo';
+      out.desviacion = dentro ? 0 : actual > def.max ? actual - def.max : actual - def.min; out.progreso = dentro ? 100 : null;
+    } else if (tipo === 'binario') { out.progreso = actual ? 100 : 0; out.cumplimiento = actual ? 'alcanzado' : 'bajo_objetivo'; }
+    else if (objetivo != null) {
+      const base = inicio != null ? inicio : 0, span = objetivo - base;
+      if (tipo === 'mantener') { out.desviacion = actual - objetivo; out.cumplimiento = Math.abs(actual - objetivo) <= Math.abs(objetivo) * tol ? 'dentro' : actual > objetivo ? 'sobre_limite' : 'bajo_objetivo'; }
+      else {
+        out.progreso = span === 0 ? (actual === objetivo ? 100 : null) : Math.max(0, (actual - base) / span * 100);
+        const ok = tipo === 'bajar' ? actual <= objetivo : actual >= objetivo;
+        if (ok) out.cumplimiento = 'alcanzado';
+        else if (out.esperado != null) { out.desviacion = actual - out.esperado; const fav = tipo === 'bajar' ? -out.desviacion : out.desviacion; const mar = Math.abs(span) * tol;
+          out.cumplimiento = fav >= -mar ? 'dentro' : fav >= -2 * mar ? 'bajo_objetivo' : 'en_riesgo'; }
+        else out.cumplimiento = 'bajo_objetivo';
+      }
+    }
+    // Tendencia: solo con suficientes observaciones; la dirección favorable depende del tipo.
+    if (out.suficiente && serie.length >= 2) {
+      const t0 = serie[0].fecha, sl = slope(serie.map(p => ({ x: diffDays(t0, p.fecha), y: p.valor })));
+      const m = mean(serie.map(p => Math.abs(p.valor))) || 1, rel = sl * Math.max(1, diffDays(t0, serie[serie.length - 1].fecha)) / m;
+      const fav = tipo === 'bajar' ? -rel : rel;
+      out.tendencia = tipo === 'mantener' || tipo === 'rango' ? (Math.abs(rel) < .05 ? 'estable' : 'variable') : Math.abs(rel) < .03 ? 'estable' : fav > 0 ? 'mejorando' : 'empeorando';
+      if (objetivo != null && sl && (tipo === 'subir' || tipo === 'bajar' || tipo === 'acumular') && (sl > 0) === (objetivo > actual)) {
+        const dd = Math.ceil((objetivo - actual) / sl); if (isFinite(dd) && dd >= 0 && dd < 3650) out.proyeccion = { fecha: ymd(addDays(fromYmd(hoy), dd)), supuesto: 'ritmo lineal de los ' + serie.length + ' registros' }; }
+    }
+    out.estado = out.cumplimiento === 'alcanzado' ? 'alcanzado' : out.cumplimiento;
+    return out;
+  }
+  return { period, inPeriod, variation, ppDiff, mean, median, wmean, movavg, slope, evaluate, merge3, catGuess, when, firstNum, parse, parseOne, plata, setSaldo, money, ymd, fromYmd, addDays, longDate, shortDate, norm, sums, budget, daily, streak, racha, suggestions, review, nextDue, monthOf, prevMonth, weekStart, BOLSILLO, MESES };
 })();
