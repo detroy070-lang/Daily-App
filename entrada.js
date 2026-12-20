@@ -52,8 +52,10 @@
         '<ellipse cx="42" cy="86" rx="5.5" ry="15" fill="#fff" fill-opacity=".32" transform="rotate(18 42 86)" filter="url(#eSuave)"/>' +
         '<ellipse cx="55" cy="30" rx="2" ry="6" fill="#fff" fill-opacity=".35" transform="rotate(25 55 30)"/>' +
       '</svg><span class="e-brillo"></span>' + Array.from({ length: 10 }, (_, i) => '<i class="e-chispa" style="--a:' + (i * 36) + 'deg;--d:' + (60 + (i % 3) * 16) + 'px;--t:' + (i % 4) * 0.06 + 's"></i>').join('') + '</div>' +
-      '<p class="e-frase"></p>';
-    el.querySelector('.e-frase').textContent = tx;
+      '<p class="e-frase"></p><p class="e-autor"></p>';
+    const [fr, autor] = String(tx).split('|');
+    el.querySelector('.e-frase').textContent = fr; el.dataset.frase = tx;
+    if (autor) el.querySelector('.e-autor').textContent = autor; else el.querySelector('.e-autor').remove();
     el.addEventListener('click', cerrar);
     el.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cerrar(); } });
     document.documentElement.classList.add('entrando');

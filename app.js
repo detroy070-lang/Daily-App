@@ -332,7 +332,7 @@ function allSuggestions() {
 /* ================= Views ================= */
 const route = () => (location.hash || '').slice(1);
 const greet = () => { const h = today().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; };
-const myFirst = () => (S.app.name || S.myName || '').split(' ')[0];
+const myFirst = () => nombreBonito();
 const hab = d => S.app.habits[d] || {};
 const saveLabel = () => S.mode === 'db' ? 'Guardado en tu cuenta' : 'Guardado en este navegador';
 const header = (title, eyebrow, c, extra = '') => '<div class="top"><a class="ib g" href="#" aria-label="Volver al inicio">' + ic('back') + '</a><span class="sub">' + esc(saveLabel()) + '</span>' + extra + '</div><div style="margin:14px 4px 0"><div class="eb" style="color:var(--' + c + '-t)">' + esc(eyebrow) + '</div><h1>' + esc(title) + '</h1></div>' + noticeBar();
@@ -351,7 +351,7 @@ function pkRow() { const P = PKC(); if (!P || S.mode !== 'db') return '';
   return P.active() ? '<p class="sub" style="margin:0">✓ Face ID activo en este celular.</p><button class="btn gl" data-a="pkOn">Activar Face ID otra vez</button><p class="sub" id="pkMsg" role="alert" style="margin:0"></p>' : '<button class="btn gl" data-a="pkOn">Activar Face ID para entrar</button><p class="sub" id="pkMsg" role="alert" style="margin:0"></p>'; }
 // Sistema gota (19 dic): plan de 3 cosas con su cuándo, ánimo en un toque, hábitos como gotas y volver sin culpa.
 const CUANDO = ['En la mañana', 'Al mediodía', 'En la tarde', 'En la noche', 'Después de almorzar', 'Al llegar a casa'];
-const planDeHoy = () => S.app.tasks.filter(x => x.top === T()).slice(0, 3);
+const planDeHoy = () => S.app.tasks.filter(x => x.top === T()).slice(0, 12);
 const emoSp = () => spaces().find(sp => blkOf(sp, 'mood'));
 function animoHoy() { const e = emoSp(); if (e) { const v = dailyVal(e.id, blkOf(e, 'mood').id, T()); if (v) return v; } return hab(T()).animo || null; }
 function hoyCard() { const v = animoHoy(), h = hab(T()), meta = S.app.aguaMeta || 8;
@@ -364,11 +364,6 @@ function planCard() { const p = planDeHoy(), hechas = p.filter(x => x.hecho).len
   if (!p.length) return '<button class="g card plan-vacio" data-a="planSheet"><span class="mini ambar">' + ic('sun') + '</span><span class="fila-col"><b>Planea tu día</b><span class="sub">3 cosas, cada una con su cuándo</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></button>';
   return '<div class="g card plan"><div class="sec"><span class="sec-t">Tus ' + p.length + ' de hoy</span><span class="sec-v">' + hechas + ' de ' + p.length + '</span><button class="btn tx sm" data-a="planSheet">Editar</button></div>' +
     p.map(x => '<label class="plan-r"><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + '><span class="plan-x' + (x.hecho ? ' done' : '') + '">' + esc(x.texto) + '</span><span class="plan-c">' + esc(x.hora ? horaTx(x.hora) : x.cuando || '') + '</span></label>').join('') + '</div>'; }
-function planSheet() { const p = planDeHoy(), t = T();
-  const pend = S.app.tasks.filter(x => !x.hecho && x.top !== t && (!x.fecha || x.fecha <= t)).slice(0, 6);
-  const fila = (i, x) => '<div class="g card plan-f"><label class="f">' + (i + 1) + '. Qué vas a hacer<input name="tx' + i + '" value="' + esc(x ? x.texto : '') + '" placeholder="' + ['Lo más importante', 'Lo segundo', 'Algo pequeño para ti'][i] + '" maxlength="80"></label><div class="fr"><label class="f">Cuándo<select name="cu' + i + '"><option value="">Sin momento</option>' + CUANDO.map(c => '<option' + (x && x.cuando === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label><label class="f">O a qué hora<input name="ho' + i + '" type="time" value="' + esc(x && x.hora || '') + '"></label></div></div>';
-  openSheet(sheetHead('Planear mi día', 'Solo 3 cosas, cada una con su cuándo') + (pend.length && p.length < 3 ? '<p class="sub" style="margin:12px 2px 6px">Toca un pendiente para traerlo:</p><div class="chips">' + pend.map(x => '<button class="chip" data-a="planTraer" data-id="' + esc(x.id) + '">' + esc(x.texto) + '</button>').join('') + '</div>' : '') +
-    '<form data-form="planDia" class="stack" style="margin-top:12px">' + [0, 1, 2].map(i => fila(i, p[i])).join('') + '<p class="sub" style="margin:0 2px">Decir cuándo lo vas a hacer es lo que más ayuda a cumplirlo.</p><button class="btn pri">Guardar mi día</button></form>'); }
 function retomarCard() { const t = T(), d = today(), ay = L.ymd(L.addDays(d, -1)); if (lsGet('da-ret-no') === t) return '';
   const hA = hab(ay), algo = HABITOS.some(([q]) => q === 'agua' ? (hA.agua || 0) > 0 : hA[q]) || S.movs.some(m => m.fecha === ay) || S.app.tasks.some(x => x.top === ay && x.hecho);
   const usaba = Object.keys(S.app.habits).length > 2 || S.movs.length > 5;
@@ -376,13 +371,12 @@ function retomarCard() { const t = T(), d = today(), ay = L.ymd(L.addDays(d, -1)
   if (!(nuevo && !planDeHoy().length) && (algo || !usaba)) return '';
   const tx = nuevo && !planDeHoy().length ? nuevo + ': buen día para empezar de nuevo' : 'Ayer no anotaste nada. Tranquilo, hoy vuelves';
   return '<div class="g card retomar"><span class="mini ambar">' + ic('spark') + '</span><span class="fila-col"><b>' + esc(tx) + '</b><span class="sub">Empieza por lo más pequeño: un vaso de agua cuenta.</span></span><button class="btn gl sm" data-a="retomarSi">Vuelvo</button><button class="x-mini" data-a="retomarNo" aria-label="Ocultar por hoy">×</button></div>'; }
-function vHome() {
+function vHome() { planPop();
   const d = today(), sps = spaces().filter(x => x.on !== false).slice(0, HOME_SP);
   const fr = window.DA_FRASES && DA_FRASES.length ? DA_FRASES[dayIdx() % DA_FRASES.length] : '';
-  return '<div class="top"><button class="ib g" data-a="openSettings" aria-label="Menú y ajustes">' + ic('menu') + '</button><span style="display:flex;align-items:center;gap:10px">' + rachaChip() + '<button class="av" data-a="goDatos" aria-label="Mis datos y perfil"><span>' + esc((myFirst() || 'D').charAt(0).toUpperCase()) + '</span></button></span></div>' +
-  '<div class="hola">' + estrellas(5) + '<h1>' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1><p>Un día a la vez · ' + esc(L.longDate(d)) + '</p></div>' + noticeBar() + pkOffer() + cuadros() + retomarCard() + hoyCard() + planCard() +
-  (sps.length ? '<div class="sec" style="margin-top:18px"><span class="sec-t">Tus espacios</span></div><div class="grid2">' + sps.map(tileOf).join('') + '</div>' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
-  (fr ? '<p class="cita">«' + esc(fr) + '»</p>' : '') +
+  return '<div class="top"><button class="ib g" data-a="openSettings" aria-label="Menú y ajustes">' + ic('menu') + '</button><span style="display:flex;align-items:center;gap:10px">' + rachaChip() + (() => { const n = avisosN(); return '<button class="ib g campana" data-a="avisosSheet" aria-label="Avisos' + (n ? ', ' + n + ' nuevos' : '') + '">' + ic('bell') + (n ? '<span class="dot"></span>' : '') + '</button>'; })() + (() => { const j = juego(); return '<button class="av est-' + j.estado + '" data-a="avatarSheet" aria-label="Tu muñeco: ' + j.nombre + ', ' + j.monedas + ' monedas"><span>' + esc((myFirst() || 'D').charAt(0).toUpperCase()) + '</span><i aria-hidden="true"></i></button>'; })() + '</span></div>' +
+  '<div class="hola">' + estrellas(5) + '<h1>' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1><p>Un día a la vez · ' + esc(L.longDate(d)) + '</p></div>' + noticeBar() + pkOffer() + (sps.length ? '<div class="grid2 vasos2" data-lp="home" role="group" aria-label="Tus espacios. Déjalo apretado para cambiarlos.">' + sps.slice(0, 4).map(tileOf).join('') + '</div>' : '') + animoLinea() + retomarCard() + diaCard() +
+  (sps.length ? '' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
   (S.app.home.atajos === false ? '<div style="display:flex;justify-content:center;margin-top:12px"><button class="btn tx sm" data-a="homeSheet">Personalizar inicio</button></div>' : '<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn gl sm" data-a="homeSheet">' + ic('gear') + 'Personalizar</button>' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">' + ic('plus') + 'Espacio</button>' : '') + '</div>') +
   (S.movs.length + S.app.tasks.length + S.recs.length === 0 ? '<p class="note" style="text-align:center;margin-top:16px">Escribe o dicta abajo. Ej.: «gasté 12 mil en empanadas», «recuérdame pagar internet el 10», «comprar leche».</p>' : '');
 }
@@ -393,26 +387,27 @@ function estrellas(n) { if (S.app.home.estrellas === false) return ''; let h = '
   return '<span class="estrellas" aria-hidden="true">' + h + '</span>'; }
 // Inicio: dos cuadros grandes arriba. Cada uno se elige en «Cambiar este cuadro»: Inspiración, Metas y recordatorios (pasa solo), Avisos, Plata o nada.
 const HABITOS = [['entreno', 'Ejercicio'], ['agua', 'Agua'], ['medita', 'Meditar'], ['leer', 'Leer']];
-const CUADROS = [['insp', 'Inspiración', 'Versículo o palabra del día'], ['metas', 'Metas y recordatorios', 'Tus hábitos con check, lo próximo y avisos; pasa solo y lo puedes mover'], ['avisos', 'Avisos de hoy', 'Te insiste: ¿anotaste tus gastos?, ¿ya estudiaste?, ¿tomaste agua?'], ['plata', 'Plata de hoy', 'Cuánto te queda y lo último que anotaste'], ['nada', 'Nada', 'Deja ese lado libre']];
+const CUADROS = [['insp', 'Proverbio o versículo', 'Una frase para el día'], ['agenda', 'Recordatorios y agenda', 'Pasan solos: «recuerda que a las 3 tienes…». Tócalo para ver tu agenda de hoy'], ['animo', 'Ánimo de la semana', 'Cómo empezaste y terminaste cada día'], ['metas', 'Metas y recordatorios', 'Tus hábitos con check, lo próximo y avisos; pasa solo y lo puedes mover'], ['avisos', 'Avisos de hoy', 'Te insiste: ¿anotaste tus gastos?, ¿ya estudiaste?, ¿tomaste agua?'], ['plata', 'Plata de hoy', 'Cuánto te queda y lo último que anotaste'], ['nada', 'Nada', 'Deja ese lado libre']];
 const ladoTx = { l: 'izquierdo', r: 'derecho' };
-const cuadrosElegidos = () => { const c = S.app.home.cards || {}; return { l: c.l || 'insp', r: c.r || 'metas' }; };
+const cuadrosElegidos = () => { const c = S.app.home.cards || {}; return { l: c.l || 'vacio', r: c.r || 'vacio' }; };
 function cuadros() { const c = cuadrosElegidos(); if (c.l === 'insp' && !S.app.msg.on) c.l = 'nada';
   const ls = ['l', 'r'].filter(k => c[k] !== 'nada'); if (!ls.length) return '';
-  return '<div class="wids' + (ls.length === 1 ? ' uno' : '') + '">' + ls.map(k => cuadro(k, c[k])).join('') + '</div>'; }
+  const vac = ls.every(k => c[k] === 'vacio');
+  return '<div class="wids' + (ls.length === 1 ? ' uno' : '') + '">' + ls.map(k => c[k] === 'vacio' ? widVacio(k) : c[k] === 'animo' ? widAnimo(k) : cuadro(k, c[k]).replace('class="g wid', 'data-lp="' + k + '" class="g wid')).join('') + '</div>' + (vac ? '<p class="sub wid-tip">Toca + para elegir. Déjalo apretado para cambiarlo cuando quieras.</p>' : ''); }
 const editC = k => '<button class="wid-e" data-a="cuadroSheet" data-v="' + k + '" aria-label="Cambiar el cuadro ' + ladoTx[k] + '">' + ic('edit') + '</button>';
 function cuadro(k, tipo) {
   if (tipo === 'insp') { const v = verse(), seen = S.app.msg.visto === T(), pasoOk = !!hab(T()).paso;
     return '<div class="g wid insp">' + editC(k) + '<button class="wid-b" data-a="openMsg" aria-label="Abrir la palabra del día"><span class="wt"><span class="wic ambar">' + ic('sun') + '</span>' + (S.app.versoFijo ? 'Tu versículo' : 'Inspiración') + (seen ? '' : '<span class="dot"></span>') + '</span><span class="vr">' + esc(v[1]) + '</span><span class="vq">' + esc(v[0]) + '</span>' + (pasoOk ? '<span class="vr">✓ paso del día hecho</span>' : '') + '</button></div>'; }
   if (tipo === 'plata') { const b = L.budget(S.app, S.movs, today()), pl = L.plata(S.app, S.movs), u = S.movs.filter(m => m.tipo === 'Gasto').sort((a, z) => z.fecha.localeCompare(a.fecha) || (z.at || 0) - (a.at || 0))[0];
     return '<div class="g wid">' + editC(k) + '<a class="wid-b" href="#plata"><span class="wt"><span class="wic menta">' + ic('plata') + '</span>Plata de hoy</span><span class="wn">' + esc(pl ? L.money(pl.total) : b.semanal ? L.money(b.dispSemana) : L.money(b.hoy)) + '</span><span class="vr">' + esc(pl ? 'lo que tienes' : b.semanal ? 'libres esta semana' : 'gastado hoy') + '</span>' + (u ? '<span class="sub ell">Último: ' + esc(u.concepto + ' ' + L.money(u.valor)) + '</span>' : '') + '</a></div>'; }
-  const sl = tipo === 'avisos' ? avisos().map(slideAviso) : slidesMetas();
+  const sl = tipo === 'avisos' ? avisos().map(slideAviso) : tipo === 'agenda' ? slidesAgenda() : slidesMetas();
   if (!sl.length) sl.push('<div class="sl"><span class="wt"><span class="wic menta">' + ic('check') + '</span>Todo al día</span><p class="sl-t">Hoy vas muy bien. Sigue así.</p></div>');
-  return '<div class="g wid car" data-car="' + k + '">' + editC(k) + '<div class="car-in" role="region" aria-roledescription="carrusel" aria-label="' + (tipo === 'avisos' ? 'Avisos de hoy' : 'Metas y recordatorios') + '. Desliza para ver más.">' + sl.join('') + '</div>' +
+  return '<div class="g wid car" data-car="' + k + '">' + editC(k) + '<div class="car-in" role="region" aria-roledescription="carrusel" aria-label="' + (tipo === 'avisos' ? 'Avisos de hoy' : tipo === 'agenda' ? 'Recordatorios y agenda' : 'Metas y recordatorios') + '. Desliza para ver más.">' + sl.join('') + '</div>' +
     (sl.length > 1 ? '<div class="car-dots" aria-hidden="true">' + sl.map((_, i) => '<i' + (i === (CAR[k] || 0) % sl.length ? ' class="on"' : '') + '></i>').join('') + '</div>' : '') + '</div>'; }
 function slidesMetas() { const h = hab(T()), meta = S.app.aguaMeta || 8, out = [];
   const on = q => q === 'agua' ? (h.agua || 0) >= meta : !!h[q]; const hechos = HABITOS.filter(([q]) => on(q)).length;
   const chip = ([q, n]) => q === 'agua' ? '<button class="chip tg" data-a="addAgua" aria-pressed="' + on(q) + '" aria-label="Sumar un vaso de agua, llevas ' + (h.agua || 0) + ' de ' + meta + '"><i></i>Agua <small>' + (h.agua || 0) + '/' + meta + '</small></button>' : '<button class="chip tg" data-a="habTog" data-v="' + q + '" aria-pressed="' + on(q) + '"><i></i>' + n + '</button>';
-  if (S.app.home.gotas === false) out.push('<div class="sl" role="group" aria-label="Hábitos de hoy"><span class="wt"><span class="wic menta">' + ic('check') + '</span>Tus metas hoy</span><p class="sl-n">' + hechos + ' de ' + HABITOS.length + '</p><div class="chips">' + HABITOS.map(chip).join('') + '</div></div>');
+  out.push('<div class="sl" role="group" aria-label="Hábitos de hoy"><span class="wt"><span class="wic menta">' + ic('check') + '</span>Tus metas hoy</span><p class="sl-n">' + hechos + ' de ' + HABITOS.length + '</p><div class="chips">' + HABITOS.map(chip).join('') + '</div></div>');
   const now = Date.now(), open = (S.rems || []).filter(r => !r.hecho), due = open.filter(r => r.at <= now), nx = open.filter(r => r.at > now).sort((a, z) => a.at - z.at)[0];
   if (S.app.home.rec !== false && open.length) out.push('<div class="sl"><span class="wt"><span class="wic ' + (due.length ? 'coral' : 'ambar') + '">' + ic('bell') + '</span>Recordatorios · ' + open.length + (open.length === 1 ? ' pendiente' : ' pendientes') + '</span><p class="sl-t">' + esc(due.length ? (due.length === 1 ? due[0].texto + ' · ya es hora' : due.length + ' ya son hora') : nx.texto + ' · ' + relTxt(nx.at)) + '</p><a class="btn gl sm" href="#recordatorios">Ver</a></div>');
   if (S.app.home.hoy !== false) { const sug = allSuggestions();
@@ -442,8 +437,8 @@ function avisos() { const t = T(), h = hab(t), meta = S.app.aguaMeta || 8, out =
   return out; }
 const slideAviso = a => '<div class="sl"><span class="wt"><span class="wic ' + a.c + '">' + ic(a.i) + '</span>Aviso</span><p class="sl-t">' + esc(a.t) + '</p><p class="sub" style="margin:0">' + esc(a.s) + '</p><button class="btn gl sm" data-a="' + a.a + '"' + (a.v !== undefined ? ' data-v="' + esc(a.v) + '"' : '') + (a.id ? ' data-id="' + esc(a.id) + '"' : '') + '>' + esc(a.b) + '</button></div>';
 function cuadroSheet(k) { const c = cuadrosElegidos();
-  openSheet(sheetHead('Cuadro ' + ladoTx[k], 'Elige qué quieres ver ahí') + '<div class="stack" style="margin-top:14px">' + CUADROS.map(([id, n, s]) => '<button class="g card opc" data-a="setCuadro" data-v="' + k + ':' + id + '" aria-pressed="' + (c[k] === id) + '"><b>' + esc(n) + '</b><span class="sub">' + esc(s) + '</span></button>').join('') + '</div>' +
-    '<p class="sub" style="margin:12px 2px 0">Toca el cuadro para entrar: Inspiración abre la palabra del día; los avisos tienen su botón. Desliza los que pasan solos para verlos a tu ritmo.</p>'); }
+  openSheet(sheetHead('¿Qué quieres ver aquí?', 'Cuadro ' + ladoTx[k] + '. Se queda fijo hasta que lo cambies') + '<div class="stack" style="margin-top:14px">' + CUADROS.map(([id, n, s]) => '<button class="g card opc" data-a="setCuadro" data-v="' + k + ':' + id + '" aria-pressed="' + (c[k] === id) + '"><b>' + esc(n) + '</b><span class="sub">' + esc(s) + '</span></button>').join('') + '</div>' +
+    '<button class="btn gl" data-a="setCuadro" data-v="' + k + ':vacio" style="width:100%;margin-top:10px">Dejarlo vacío</button><p class="sub" style="margin:12px 2px 0">Toque corto: entras (Recordatorios abre tu agenda de hoy). Toque largo: cambias lo que se ve.</p>'); }
 // Carrusel: avanza solo cada 5 s, despacio; si lo tocas o lo deslizas, espera 10 s antes de seguir.
 const CAR = {}; let CAR_PAUSA = 0;
 function carIr(el, i, suave) { const w = el.clientWidth; if (!w) return; const n = el.children.length; i = ((i % n) + n) % n; CAR[el.parentNode.dataset.car] = i;
@@ -537,10 +532,7 @@ function vPlata() {
   const tab = PL.tab;
   const cuerpo = tab === 'dia' ? plataDia() : tab === 'deudas' ? plataDeudas() : tab === 'pagos' ? plataPorPagar() : tab === 'metas' ? ('<h2>Metas de ahorro</h2><div class="g card">' + (S.app.metas.length ? '' : '<p class="sub" style="margin:4px 0">Aún no tienes metas. Crea una abajo o dicta «ahorré 50 mil para el viaje».</p>') + S.app.metas.map(m => { const p = m.objetivo ? m.ahorrado / m.objetivo : 0; return '<div class="cielo" style="padding:10px 0"><div class="top"><strong>' + esc(m.nombre) + '</strong><span class="sub">' + Math.round(p * 100) + ' %</span></div><div class="bar" style="margin:8px 0"><i style="width:' + barPct(m.ahorrado, m.objetivo) + '%"></i></div><div class="top"><span class="sub">' + esc(L.money(m.ahorrado)) + ' de ' + esc(L.money(m.objetivo)) + (m.fecha ? ' · para ' + esc(L.shortDate(m.fecha)) : '') + '</span><span style="display:flex;gap:6px"><button class="btn gl sm" data-a="aportar" data-id="' + esc(m.id) + '">Aportar</button><button class="ib" data-a="delMeta" data-id="' + esc(m.id) + '" aria-label="Quitar meta ' + esc(m.nombre) + '">' + ic('trash') + '</button></span></div></div>'; }).join('') +
   '<form data-form="meta" class="fr" style="margin-top:12px"><label class="f">Meta<input name="nombre" required placeholder="Viaje"></label><label class="f">Valor objetivo<input name="objetivo" inputmode="numeric" required placeholder="5000000"></label><label class="f">Fecha límite<input name="fecha" type="date"></label><div style="display:flex;align-items:flex-end"><button class="btn gl sm" style="width:100%">Agregar</button></div></form></div>') :
-  ('<div class="g card cifras" style="margin-top:14px">' +
-  (b.semanal ? cifra('Libre esta semana', L.money(b.dispSemana), b.dispSemana < 0 ? 'coral' : 'menta', 'de ' + L.money(b.semanal)) : '') +
-  cifra('Gastado en ' + mes, L.money(b.s.gas), '', delta === null ? '' : (delta >= 0 ? '+' : '') + delta + ' % vs. mes pasado') + cifra('Entró', L.money(b.s.ing), 'menta') + cifra('Ahorrado', L.money(b.s.aho), 'cielo') +
-  (b.semanal ? '<div class="bar' + (b.dispSemana < 0 ? ' over' : '') + '" style="margin:12px 0 2px"><i style="width:' + barPct(b.libreSemana, b.semanal) + '%"></i></div>' : '<button class="btn gl sm" data-a="ingresoSheet" style="margin-top:10px">Poner mi ingreso</button>') + '</div>' +
+  (plataOrden(b).html + '<div class="g card cifras" hidden>' + cifra('Gastado en ' + mes, L.money(b.s.gas), '') + cifra('Entró', L.money(b.s.ing), 'menta') + cifra('Ahorrado', L.money(b.s.aho), 'cielo') + '</div>' +
   (sinCat().length ? '<button class="g card fila-b" data-a="clasifSheet"><span class="mini coral">' + ic('plata') + '</span><span class="fila-col"><b>' + sinCat().length + (sinCat().length === 1 ? ' gasto' : ' gastos') + ' sin categoría</b><span class="sub">Dime en qué fueron</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></button>' : '') +
   '<div class="sec"><span class="sec-t">Últimos</span>' + (recent.length ? '<button class="btn tx sm" data-a="plTab" data-v="dia">Día a día</button>' : '') + '</div><div class="g card lista">' + (recent.length ? recent.map(rowMov).join('') : '<p class="sub" style="margin:4px 0">Aún no hay movimientos este mes.</p>') + '</div>' +
   '<details class="g card mas"><summary><span class="sec-t">Ver más</span><span class="sub">Plan del mes, gráfica, categorías y tu hoja</span></summary>' +
@@ -1481,14 +1473,205 @@ async function doImport() { const x = S.imp; if (!x) return; closeSheet(); toast
   const haveSp = new Set(ownSpaces().map(z => z.tpl)); if (Array.isArray(x.app.spaces)) S.app.spaces = ownSpaces().concat(x.app.spaces.filter(z => z && z.tpl && !haveSp.has(z.tpl))).slice(0, MAX_SP);
   logEv('Importaste ' + (x.nm.length + x.nt.length + x.nr.length) + ' registros'); S.imp = null; saveApp(); render(); toast('Importación lista'); }
 
+// ===== Ronda 5 «Orden» (20 dic): nombre bonito, 2 widgets con +, 4 vasitos, tu día por horas, línea de ánimo, plata en orden y tu muñeco =====
+// Nombre: nunca el correo. Apodo > nombre del perfil > nombre sacado del correo (danielperez@… → Daniel).
+const NOMBRES = ('daniel,david,juan,jose,maria,laura,ana,andres,carlos,camila,sofia,valentina,santiago,sebastian,alejandro,alejandra,natalia,paula,diana,andrea,luis,jorge,felipe,mateo,nicolas,samuel,diego,manuel,manuela,miguel,pedro,pablo,julian,juliana,julio,kevin,brayan,cristian,daniela,isabella,mariana,gabriela,carolina,catalina,sara,lucas,lucia,martin,emilio,esteban,fernando,gustavo,hector,ivan,jaime,javier,jhon,john,jonathan,leonardo,mauricio,oscar,ricardo,roberto,sergio,tomas,victor,wilson,jessica,angela,adriana,beatriz,claudia,elena,gloria,liliana,lina,lorena,luisa,marcela,monica,patricia,sandra,tatiana,veronica,ximena,alexander,alex,steven,edwin,fabian,german,gregorio,alejo,thiago,emiliano,emanuel,simon,joaquin,agustin,benjamin,rafael,raul,ruben,alberto,antonio,francisco,eduardo,arturo,enrique,gonzalo,hugo,mario,angel,carla,rosa,marta,susana,silvia,teresa,yuliana,karen,karina,ingrid,viviana,vanessa,melissa,estefania,valeria,vicente,cesar,camilo,stiven,yeison,johan,juanita,josefina').split(',');
+const capi = s => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
+function nombreDe(raw) { let s = String(raw || '').trim(); if (!s) return '';
+  if (s.includes('@')) s = s.split('@')[0];
+  const sin = L.norm ? L.norm(s) : s.toLowerCase();
+  const partes = sin.split(/[^a-zñ]+/).filter(x => x.length >= 2); if (!partes.length) return '';
+  const p = partes[0], orig = s.split(/[^A-Za-zÁÉÍÓÚáéíóúÑñÜü]+/).filter(x => x.length >= 2)[0] || p;
+  if (NOMBRES.includes(p)) return capi(orig.length === p.length ? orig : p);
+  const pre = NOMBRES.filter(n => n.length >= 4 && p.startsWith(n)).sort((a, z) => z.length - a.length)[0]; if (pre) return capi(pre);
+  if (partes.length > 1 && p.length <= 12 || p.length <= 9 && !raw.includes('@')) return capi(orig);
+  return ''; }
+const apodo = () => String((S.app.game || {}).apodo || '').trim();
+function nombreBonito() { return apodo() || nombreDe((S.app.name || S.myName || '').split(' ')[0]) || nombreDe(window.SD_CLOUD && SD_CLOUD.email ? SD_CLOUD.email() : ''); }
+
+// Widgets de arriba: vacíos con «+» la primera vez; toque largo en cualquiera abre «¿Qué quieres ver aquí?».
+function widVacio(k) { return '<button class="g wid vacio" data-a="cuadroSheet" data-v="' + k + '" data-lp="' + k + '" aria-label="Elegir qué ver en el cuadro ' + ladoTx[k] + '"><span class="mas" aria-hidden="true">+</span><span class="sub">Elige qué ver aquí</span></button>'; }
+function slidesAgenda() { const now = Date.now(), t = T(), hhmm = hm2(today()), out = [];
+  const plan = planDeHoy().filter(x => !x.hecho && x.hora && x.hora >= hhmm).sort((a, z) => a.hora.localeCompare(z.hora));
+  plan.forEach(x => out.push({ at: x.hora, tx: 'A las ' + horaTx(x.hora) + ' tienes ' + x.texto }));
+  (S.rems || []).filter(r => !r.hecho && r.at > now - 36e5 && L.ymd(new Date(r.at)) === t).forEach(r => out.push({ at: hm2(new Date(r.at)), tx: (r.at <= now ? 'Ya es hora: ' : 'A las ' + hm(new Date(r.at)) + ': ') + r.texto }));
+  S.app.tasks.filter(x => !x.hecho && x.fecha === t && x.top !== t && x.hora && x.hora >= hhmm).forEach(x => out.push({ at: x.hora, tx: 'A las ' + horaTx(x.hora) + ' tienes ' + x.texto }));
+  const pend = planDeHoy().filter(x => !x.hecho).length + (S.rems || []).filter(r => !r.hecho && L.ymd(new Date(r.at)) === t).length;
+  out.sort((a, z) => a.at.localeCompare(z.at));
+  const sl = out.slice(0, 6).map(x => '<a class="sl" href="#agenda"><span class="wt"><span class="wic coral">' + ic('bell') + '</span>Recuerda</span><p class="sl-t">' + esc(x.tx) + '</p><span class="sub">' + pend + (pend === 1 ? ' pendiente hoy' : ' pendientes hoy') + '</span></a>');
+  if (!sl.length) sl.push('<a class="sl" href="#agenda"><span class="wt"><span class="wic menta">' + ic('check') + '</span>Recuerda</span><p class="sl-t">' + (planDeHoy().length ? 'No te queda nada con hora hoy.' : 'Aún no tienes nada con hora hoy.') + '</p><span class="sub">Toca para ver tu agenda</span></a>');
+  return sl; }
+const hm2 = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+function widAnimo(k) { const dias = []; for (let i = 6; i >= 0; i--) dias.push(L.ymd(L.addDays(today(), -i)));
+  const y = v => v ? (8 + (v - 1) * 19) + '%' : '';
+  return '<a class="g wid animo-w" href="#' + (emoSp() ? 'sp-' + emoSp().id : '') + '" data-lp="' + k + '" aria-label="Ánimo de la semana: punto ámbar al empezar el día, azul al terminar"><span class="wt"><span class="wic ambar">' + ic('spark') + '</span>Tu semana</span><span class="sem">' + dias.map(d => { const h = hab(d); return '<span>' + (h.ini ? '<i class="a" style="bottom:' + y(h.ini) + '"></i>' : '') + (h.fin ? '<i class="b" style="bottom:' + y(h.fin) + '"></i>' : '') + '</span>'; }).join('') + '</span><span class="sub">Ámbar al empezar, azul al terminar</span></a>'; }
+
+// Los 4 vasitos: solo título y número, el número corto («770 mil»).
+function corto(s) { s = String(s || ''); if (/\$|\d\.\d{3}/.test(s)) { const n = +s.replace(/[^\d-]/g, '') || 0, a = Math.abs(n);
+    return a >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(',0', '') + ' M' : a >= 1e3 ? Math.round(n / 1e3) + ' mil' : String(n); }
+  return s.replace(/\s*(pasos|agua)$/, ''); }
+function vasitos(sps) { return '<div class="vasos" data-lp="home" role="group" aria-label="Tus espacios. Déjalo apretado para cambiarlos.">' + sps.slice(0, 4).map(sp => { const t = document.createElement('template'); t.innerHTML = tileOf(sp); const a = t.content.firstElementChild; const n = a.querySelector('.num'); if (n) n.textContent = corto(n.textContent); return a.outerHTML; }).join('') + '</div>'; }
+
+// Tu día: línea de horas. Cada actividad con desde/hasta o un momento, y si es «sí o sí» o «quiero».
+const MOMENTO = { 'En la mañana': '08:00', 'Al mediodía': '12:00', 'Después de almorzar': '13:30', 'En la tarde': '15:00', 'Al llegar a casa': '18:30', 'En la noche': '20:00' };
+const ordenDia = x => x.hora || MOMENTO[x.cuando] || '23:59';
+const planOrden = () => planDeHoy().slice().sort((a, z) => ordenDia(a).localeCompare(ordenDia(z)));
+function diaCard() { const p = planOrden(), hechas = p.filter(x => x.hecho).length, ahora = hm2(today());
+  if (!p.length) return '<div class="g card dia-c"><div class="sec"><span class="sec-t">Tu día</span><span class="sub">Aún sin plan</span></div><button class="btn pri sm" data-a="planSheet" style="width:100%;margin-top:8px">Planear mi día</button></div>';
+  const prox = p.findIndex(x => !x.hecho && ordenDia(x) >= ahora); const desde = Math.max(0, Math.min(p.length - 4, (prox < 0 ? p.length : prox) - 1));
+  return '<div class="g card dia-c plan"><div class="sec"><span class="sec-t">Tu día</span><span class="sec-v">' + hechas + ' de ' + p.length + '</span><button class="btn tx sm" data-a="planSheet">Editar</button></div><ul class="linea">' +
+    p.slice(desde, desde + 4).map((x, i) => '<li class="' + (x.hecho ? 'ok' : desde + i === prox ? 'ahora' : '') + '"><label class="plan-r"><span class="plan-c">' + esc(x.hora ? horaTx(x.hora) : x.cuando || 'Hoy') + '</span><span class="plan-x' + (x.hecho ? ' done' : '') + '">' + esc(x.texto) + '</span><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + ' aria-label="Cumplí: ' + esc(x.texto) + '"></label></li>').join('') + '</ul>' +
+    (p.length > 4 ? '<button class="btn tx sm" data-a="planSheet" style="margin-top:2px">Ver las ' + p.length + '</button>' : '') + '</div>'; }
+const PLAN = { tab: 'dia', n: 0 };
+const semKey = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return 'S' + L.ymd(x); };
+const objKey = tab => { const d = today(); return tab === 'semana' ? semKey(d) : tab === 'mes' ? 'M' + T().slice(0, 7) : 'A' + d.getFullYear(); };
+const OBJ_TX = { semana: ['Esta semana', 'Lo que quieres lograr de lunes a domingo'], mes: ['Este mes', 'Tus objetivos de ' + L.MESES[new Date().getMonth()]], ano: ['Este año', 'Lo grande de ' + new Date().getFullYear()] };
+function planSheet(keep) { const tab = PLAN.tab, t = T();
+  const tabs = '<div class="tabs" role="tablist" aria-label="Plan">' + [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['ano', 'Año']].map(([k, n]) => '<button class="tab" role="tab" data-a="planTab" data-v="' + k + '" aria-selected="' + (tab === k) + '">' + n + '</button>').join('') + '</div>';
+  if (tab !== 'dia') { const ob = ((S.app.objetivos || {})[objKey(tab)] || []), n = Math.max(3, ob.length + 1);
+    openSheet(sheetHead('Planea tu ' + (tab === 'ano' ? 'año' : tab), OBJ_TX[tab][1]) + tabs + '<form data-form="objPlan" class="stack" style="margin-top:12px"><input type="hidden" name="tab" value="' + tab + '">' +
+      Array.from({ length: Math.min(8, n) }, (_, i) => { const o = ob[i]; return '<div class="g card obj-f"><label class="chk"><input type="checkbox" name="ok' + i + '"' + (o && o.hecho ? ' checked' : '') + ' aria-label="Cumplido"></label><label class="f" style="flex:1">' + (i + 1) + '. Objetivo<input name="ob' + i + '" value="' + esc(o ? o.t : '') + '" maxlength="80" placeholder="' + ['Ir al gimnasio 4 veces', 'Ahorrar 200 mil', 'Leer un libro'][i % 3] + '"></label></div>'; }).join('') +
+      '<p class="sub" style="margin:0 2px">Lo pones una vez y lo marcas cuando lo cumplas. No hay que anotarlo todos los días.</p><button class="btn pri">Guardar</button></form>'); return; }
+  const p = planOrden(), pend = S.app.tasks.filter(x => !x.hecho && x.top !== t && (!x.fecha || x.fecha <= t)).slice(0, 6);
+  const filas = keep || p.map(x => ({ tx: x.texto, cu: x.cuando || '', ho: x.hora || '', ha: x.hasta || '', ti: x.tipo || '', id: x.id }));
+  const n = Math.max(3, PLAN.n, filas.length + (keep ? 0 : 0)); PLAN.n = n;
+  const fila = (i, x) => '<div class="g card plan-f"><label class="f">' + (i + 1) + '. Qué vas a hacer<input name="tx' + i + '" value="' + esc(x ? x.tx : '') + '" placeholder="' + ['Lo que tienes que hacer sí o sí', 'Lo que quieres hacer', 'Algo pequeño para ti'][i % 3] + '" maxlength="80"></label>' + (x && x.id ? '<input type="hidden" name="id' + i + '" value="' + esc(x.id) + '">' : '') +
+    '<div class="fr3"><label class="f">Desde<input name="ho' + i + '" type="time" value="' + esc(x && x.ho || '') + '"></label><label class="f">Hasta<input name="ha' + i + '" type="time" value="' + esc(x && x.ha || '') + '"></label><label class="f">O cuándo<select name="cu' + i + '"><option value="">—</option>' + CUANDO.map(c => '<option' + (x && x.cu === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label></div>' +
+    '<div class="pills" role="radiogroup" aria-label="Importancia">' + [['si', 'Sí o sí'], ['quiero', 'Quiero']].map(([k, nn]) => '<label class="pill"><input type="radio" name="ti' + i + '" value="' + k + '"' + ((x && x.ti || (i === 0 ? 'si' : 'quiero')) === k ? ' checked' : '') + '>' + nn + '</label>').join('') + '</div></div>';
+  openSheet(sheetHead('Planea tu día', '¿Qué vas a hacer hoy y a qué hora?') + tabs +
+    (pend.length ? '<p class="sub" style="margin:12px 2px 6px">Toca un pendiente para traerlo:</p><div class="chips">' + pend.map(x => '<button class="chip" data-a="planTraer" data-id="' + esc(x.id) + '">' + esc(x.texto) + '</button>').join('') + '</div>' : '') +
+    '<form data-form="planDia" class="stack" style="margin-top:12px"><input type="hidden" name="n" value="' + n + '">' + Array.from({ length: n }, (_, i) => fila(i, filas[i])).join('') +
+    (n < 12 ? '<button type="button" class="btn gl" data-a="planMas">＋ Agregar actividad</button>' : '') +
+    '<button class="btn pri">Listo, este es mi día</button><button type="button" class="btn tx" data-a="planGuia">¿Cómo planear mi día?</button></form>'); }
+function leerFilas() { const f = $('#sheet form[data-form=planDia]'); if (!f) return null; const fd = new FormData(f), n = +fd.get('n') || 3, out = [];
+  for (let i = 0; i < n; i++) out.push({ tx: String(fd.get('tx' + i) || ''), cu: String(fd.get('cu' + i) || ''), ho: String(fd.get('ho' + i) || ''), ha: String(fd.get('ha' + i) || ''), ti: String(fd.get('ti' + i) || ''), id: String(fd.get('id' + i) || '') });
+  return out; }
+function planGuia() { openSheet(sheetHead('¿Cómo planear mi día?', '4 pasos, 2 minutos') + '<div class="stack" style="margin-top:14px">' +
+  [['Lo que tienes que hacer sí o sí', 'Trabajo, citas, pagos. Anótalo primero.'], ['Lo que quieres hacer', 'Gimnasio, leer, ver a alguien.'], ['¿A qué hora y cuánto tiempo tienes?', 'Ponle hora a cada cosa. Deja 15 minutos entre una y otra.'], ['¿Y si sale algo imprevisto?', 'Mira qué es lo más importante. Mueve lo de «quiero», nunca lo de «sí o sí».']]
+    .map(([b, s], i) => '<div class="g card paso"><span class="paso-n">' + (i + 1) + '</span><span class="fila-col"><b>' + b + '</b><span class="sub">' + s + '</span></span></div>').join('') +
+  '<div class="g card"><b>Ejemplo.</b> <span class="sub">Sí o sí: trabajo de 8 a 12 y pagar el internet. Quiero: gimnasio de 6 a 7 p. m. Si a las 5 te piden algo urgente, el gimnasio pasa a mañana a las 7 a. m.</span></div>' +
+  '<button class="btn pri" data-a="planSheet">Ya entendí, planear</button></div>'); }
+// La primera vez que abres la app en el día, sale «Planea tu día» (una vez; se apaga en Personalizar).
+function planPop() { if (window.DA_SIN_POP || S.app.prefs.planPop === false || planDeHoy().length || lsGet('da-plan-pop') === T() || route() !== '' && route() !== 'home') return;
+  setTimeout(() => { if ($('#shade').classList.contains('open') || planDeHoy().length || lsGet('da-plan-pop') === T() || route() !== '' && route() !== 'home') return; lsSet('da-plan-pop', T()); PLAN.tab = 'dia'; PLAN.n = 0; planSheet(); }, 900); }
+
+// Ánimo: una línea fina con 5 caritas. Al empezar y al terminar el día; si terminas triste, una nota opcional.
+const CARAS = [[1, '😞', 'Muy mal'], [2, '🙁', 'Mal'], [3, '😐', 'Normal'], [4, '🙂', 'Bien'], [5, '😄', 'Muy bien']];
+const CARA_A_ANIMO = { 1: 'triste', 2: 'triste', 3: 'normal', 4: 'bien', 5: 'feliz' };
+function animoLinea() { const h = hab(T()), tarde = today().getHours() >= 18, cual = !h.ini ? 'i' : tarde && !h.fin ? 'f' : h.fin ? 'f' : 'i', v = cual === 'i' ? h.ini : h.fin;
+  const tx = !h.ini ? '¿Cómo empiezas el día?' : tarde && !h.fin ? '¿Cómo terminas el día?' : h.fin ? 'Terminaste así' : 'Empezaste así';
+  return '<div class="animo-l" role="group" aria-label="' + tx + '"><span class="sub">' + tx + (h.ini && cual === 'f' ? ' <span aria-label="empezaste ' + esc(CARAS[h.ini - 1][2]) + '">· empezaste ' + CARAS[h.ini - 1][1] + '</span>' : '') + '</span><span class="caras">' +
+    CARAS.map(([n, e, nm]) => '<button data-a="cara" data-v="' + cual + n + '" aria-label="' + nm + '" aria-pressed="' + (v === n) + '">' + e + '</button>').join('') + '</span></div>'; }
+function notaSheet() { const h = hab(T()); openSheet(sheetHead('¿Qué pasó hoy?', 'Si quieres, cuéntalo. Solo lo ves tú.') + '<form data-form="animoNota" class="stack" style="margin-top:14px"><label class="f">¿Qué pasó hoy para sentirte así?<textarea name="nota" rows="4" maxlength="400" placeholder="Escribe lo que quieras">' + esc(h.finNota || '') + '</textarea></label><button class="btn pri">Guardar</button><button type="button" class="btn tx" data-a="closeSheet">Ahora no</button></form>'); }
+
+// Plata como orden: entró, fijos, gastado, te queda, cuánto por día y los fijos con su fecha.
+function plataOrden(b) { const d = today(), mk = L.monthOf(T()), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), quedan = dim - d.getDate() + 1;
+  const fijos = (S.app.fijos || []), pagos = (S.app.pagos || []).filter(p => (p.fecha || '').slice(0, 7) === mk);
+  const totFijos = fijos.reduce((a, f) => a + (+f.valor || 0), 0) + pagos.reduce((a, p) => a + (+p.valor || 0), 0);
+  const pendFijos = fijos.filter(f => !(f.pagado || {})[mk]).reduce((a, f) => a + (+f.valor || 0), 0) + pagos.filter(p => !p.hecho).reduce((a, p) => a + (+p.valor || 0), 0);
+  const entro = Math.max(b.s.ing, 0), base = entro || b.ref || 0, queda = base - b.s.gas - pendFijos, porDia = quedan > 0 ? Math.max(0, queda) / quedan : 0;
+  const filas = fijos.map(f => { const pag = (f.pagado || {})[mk], due = L.ymd(L.nextDue(f, d)), k = daysTo(due), avisa = L.ymd(L.addDays(new Date(due + 'T12:00:00'), -2));
+    return '<div class="fijo"><b>' + esc(f.nombre) + '</b><span class="amt">' + esc(L.money(+f.valor || 0)) + '</span><small class="' + (pag ? 'ok' : k <= 2 ? 'av' : '') + '">' + (pag ? 'Pagado este mes' : 'Vence el ' + +due.slice(8) + (k > 2 ? ', te aviso el ' + +avisa.slice(8) : k < 0 ? ', ya pasó' : k === 0 ? ', es hoy' : ', ya casi') ) + '</small></div>'; }).join('');
+  return { entro, totFijos, gastado: b.s.gas, queda, porDia, quedan,
+    html: '<div class="cifras4">' + [['Entró', entro, ''], ['Fijos del mes', totFijos, ''], ['Gastado', b.s.gas, ''], ['Te queda', queda, queda < 0 ? 'coral' : 'menta']].map(([t, v, c]) => '<div class="g card cif"><span class="sub">' + t + '</span><b' + (c ? ' style="color:var(--' + c + '-t)"' : '') + '>' + esc(L.money(v)) + '</b></div>').join('') + '</div>' +
+      '<div class="g card dia-tope"><span class="sub">Puedes gastar al día</span><b>' + esc(base ? L.money(porDia) : '—') + '</b></div>' + (!base ? '<button class="btn gl sm" data-a="ingresoSheet" style="margin-top:8px">Poner mi ingreso del mes</button>' : '') +
+      '<div class="sec"><span class="sec-t">Gastos fijos</span><button class="btn tx sm" data-a="plRapido" data-v="pago">＋ Agregar</button></div><div class="g card fijos">' + (filas || '<p class="sub" style="margin:4px 0">Anota una vez lo que pagas cada mes (arriendo, internet, servicios, la comida del perro) y te aviso antes de cada fecha. Dicta «pagar internet 90 mil el 22 cada mes».</p>') + '</div>' }; }
+
+// Tu muñeco: nota de 0 a 100 con los últimos 7 días, monedas por cumplir tus planes y la billetera del mes.
+const ESTADOS = [[80, 'brillante', 'Brillante', 'menta'], [60, 'bien', 'Bien', 'menta'], [40, 'cansado', 'Cansado', 'ambar'], [20, 'desgastado', 'Desgastado', 'coral'], [0, 'abandonado', 'Abandonado', 'coral']];
+const BILLE = { llena: 'Llena', normal: 'Normal', flaca: 'Flaca', pelada: 'Pelada' };
+function diaPuntos(d, tope) { const p = S.app.tasks.filter(x => x.top === d), hechas = p.filter(x => x.hecho).length, h = hab(d), at = (S.app.planAt || {})[d];
+  const gas = S.movs.filter(m => m.fecha === d && m.tipo === 'Gasto'), g = gas.reduce((a, m) => a + m.valor, 0);
+  let pts = 0; if (p.length && at && new Date(at).getHours() < 10) pts += 5; pts += Math.min(8, hechas) * 3; if (h.fin) pts += 2; if (gas.length) pts += 2; if (tope && gas.length && g <= tope) pts += 3;
+  return { pts, plan: p.length ? hechas / p.length : 0, tienePlan: !!p.length, plata: tope ? (g <= tope ? 1 : 0) : gas.length ? 1 : 0, cierre: h.fin ? 1 : 0, descanso: !!h.descanso }; }
+function juego() { const d = today(), b = L.budget(S.app, S.movs, d), po = plataOrden(b), tope = po.porDia || 0, g = S.app.game || {};
+  const dias = []; for (let i = 6; i >= 0; i--) dias.push(diaPuntos(L.ymd(L.addDays(d, -i)), tope));
+  const cuentan = dias.filter(x => !x.descanso), n = Math.max(1, cuentan.length);
+  const ob = (S.app.objetivos || {})[semKey(d)] || [], metas = ob.length ? ob.filter(o => o.hecho).length / ob.length : HABITOS.filter(([q]) => dias.length && Object.keys(S.app.habits).some(k => (S.app.habits[k] || {})[q])).length / HABITOS.length;
+  const nota = Math.round(100 * (0.5 * cuentan.reduce((a, x) => a + x.plan, 0) / n + 0.25 * cuentan.reduce((a, x) => a + x.plata, 0) / n + 0.15 * cuentan.reduce((a, x) => a + x.cierre, 0) / n + 0.1 * metas));
+  // Monedas: todo lo ganado desde que empezaste (hasta 60 días atrás), menos lo gastado en la tienda.
+  let ganado = 0, racha = 0; for (let i = 59; i >= 0; i--) { const k = L.ymd(L.addDays(d, -i)), x = diaPuntos(k, tope); ganado += x.pts; racha = x.tienePlan ? racha + 1 : 0; if (racha && racha % 7 === 0) ganado += 20; }
+  const mk = L.monthOf(T()); ganado += (S.app.fijos || []).filter(f => (f.pagado || {})[mk]).length * 5;
+  for (const [k, l] of Object.entries(S.app.objetivos || {})) ganado += l.filter(o => o.hecho).length * (k[0] === 'S' ? 15 : k[0] === 'M' ? 40 : 60);
+  const est = ESTADOS.find(e => nota >= e[0]);
+  const base = po.entro || b.ref || 0, debido = base * po.quedan / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), r = base ? po.queda / Math.max(1, debido) : 1;
+  const bille = !base ? 'normal' : po.queda <= 0 ? 'pelada' : r >= 1.1 ? 'llena' : r >= 0.7 ? 'normal' : 'flaca';
+  return { nota, estado: est[1], nombre: est[2], c: est[3], monedas: Math.max(0, ganado - (+g.gastado || 0)), bille, hoy: dias[6] }; }
+function msgJuego(j) { const hoy = j.hoy, n = nombreBonito();
+  if (j.estado === 'abandonado' || j.estado === 'desgastado') return 'Y otra vez no lo cumpliste. Menos mal Daily App siempre da otra oportunidad: vuelve a empezar y planea mejor tu día.';
+  if (j.bille === 'pelada') return 'La billetera quedó pelada. Mañana anota hasta el tinto y mira cuánto puedes gastar al día.';
+  if (j.estado === 'cansado') return 'Tu muñeco ya tiene ojeras. Él no descansa hasta que tú cumplas lo que planeas.';
+  if (j.bille === 'flaca') return 'La billetera está flaca. Revisa tus fijos y cuánto te queda por día.';
+  if (hoy.tienePlan && hoy.plan < 1) return 'Vas ' + Math.round(hoy.plan * 100) + ' % de tu día. Nada mal, pero tú sabes que das para más.';
+  return j.estado === 'brillante' ? 'Brillante' + (n ? ', ' + n : '') + '. Así sí. Mañana a repetir.' : 'Vas bien. Planea mañana y tu muñeco sube a brillante.'; }
+const TIENDA = [['ropa', 'Ropa', 40], ['zapatos', 'Zapatos', 60], ['joyas', 'Joyas', 90], ['cortes', 'Cortes', 30]];
+function avatarSheet() { const j = juego(), g = S.app.game || {}, tag = g.tag || ('@' + (nombreBonito() || 'Jugador') + (S.uid ? String(S.uid).replace(/\D/g, '').slice(0, 2) : ''));
+  openSheet(sheetHead(tag, 'Tu muñeco y tus monedas') +
+    '<div class="avatar-g" style="margin-top:14px"><div class="esc" role="img" aria-label="Muñeco ' + j.nombre + '"><b>Muñeco · ' + j.nombre.toLowerCase() + '</b><span class="sub">Aquí va tu imagen «' + j.estado + '»</span></div><div class="esc" role="img" aria-label="Billetera ' + BILLE[j.bille] + '"><b>Billetera · ' + BILLE[j.bille].toLowerCase() + '</b><span class="sub">Imagen pendiente</span></div></div>' +
+    '<div class="grid2" style="margin-top:10px"><div class="g card"><span class="sub">Cómo vas esta semana</span><div class="num">' + j.nota + ' <span class="sub">de 100</span></div><div class="bar ' + j.c + '"><i style="width:' + j.nota + '%"></i></div></div><div class="g card"><span class="sub">Monedas</span><div class="num" style="color:var(--ambar-t)">' + j.monedas + '</div><span class="sub">Por cumplir tus planes</span></div></div>' +
+    '<div class="g card msg-juego">' + esc(msgJuego(j)) + '</div>' +
+    '<h2>Tienda</h2><div class="tienda">' + TIENDA.map(([k, n, p]) => '<button class="g card" disabled aria-label="' + n + ', ' + p + ' monedas, pronto"><b>' + n + '</b><span class="sub">' + p + ' monedas · pronto</span></button>').join('') + '</div>' +
+    '<form data-form="gameTag" class="stack" style="margin-top:14px"><div class="fr"><label class="f">Nombre de jugador<input name="tag" maxlength="20" value="' + esc(g.tag || '') + '" placeholder="' + esc(tag) + '"></label><label class="f">¿Cómo te saludo?<input name="apodo" maxlength="20" value="' + esc(g.apodo || '') + '" placeholder="' + esc(nombreBonito() || 'Tu nombre') + '"></label></div><button class="btn gl">Guardar</button></form>' +
+    '<details class="g card" style="margin-top:12px"><summary class="sub">¿Cómo se ganan las monedas?</summary><p class="sub" style="margin:8px 0 0">Planear el día antes de las 10 a. m.: +5. Cada actividad cumplida: +3 (hasta 8 al día). Cerrar el día con tu carita: +2. Anotar los gastos del día: +2. No pasarte de lo que puedes gastar: +3. Fijo pagado: +5. Meta de la semana: +15; del mes: +40. 7 días seguidos planeando: +20. Abrir la app no da monedas.</p></details>' +
+    '<button class="btn tx" data-a="goDatos" style="width:100%;margin-top:8px">Mis datos y perfil</button>'); }
+
+// Toque largo: en los 2 widgets abre «¿Qué quieres ver aquí?»; en los vasitos abre Personalizar.
+let LP_T = null, LP_HECHO = 0, LP_XY = null;
+document.addEventListener('pointerdown', e => { const w = e.target.closest && e.target.closest('[data-lp]'); if (!w) return; clearTimeout(LP_T); LP_XY = [e.clientX, e.clientY]; const k = w.dataset.lp;
+  LP_T = setTimeout(() => { LP_HECHO = Date.now(); if (navigator.vibrate) try { navigator.vibrate(12); } catch (er) {} if (k === 'home') homeSheet(); else cuadroSheet(k); }, 550); }, { passive: true });
+document.addEventListener('pointermove', e => { if (LP_T && LP_XY && Math.hypot(e.clientX - LP_XY[0], e.clientY - LP_XY[1]) > 10) { clearTimeout(LP_T); LP_T = null; } }, { passive: true });
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { clearTimeout(LP_T); LP_T = null; }, { passive: true }));
+document.addEventListener('click', e => { if (Date.now() - LP_HECHO < 700 && e.target.closest && e.target.closest('[data-lp]')) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('[data-lp]')) e.preventDefault(); });
+
+// Burbujas (20 dic): mientras usas la app, de vez en cuando salta una burbujita con el proverbio del día o lo próximo de tu agenda.
+// Pocas (máximo 3 al día, con 20 min entre una y otra), se van solas en 7 s, nunca mientras escribes ni con una ventana abierta.
+const BURB = { inicio: Date.now(), t: null };
+function burbujaSig() { const t = T(), vistas = (lsGet('da-burb-v-' + t) || '').split('|'), now = Date.now(), out = [];
+  if (S.app.msg.on !== false && S.app.msg.visto !== t) { const v = verse(); out.push({ id: 'verso', ic: 'sun', c: 'ambar', t: 'Proverbio del día', tx: v[0] + ' · ' + v[1], a: 'openMsg' }); }
+  const hhmm = hm2(today()), en = m => { const d = new Date(today().getTime() + m * 6e4); return hm2(d); };
+  planDeHoy().filter(x => !x.hecho && x.hora && x.hora >= hhmm && x.hora <= en(60)).forEach(x => out.push({ id: 'p' + x.id, ic: 'bell', c: 'coral', t: 'Recuerda', tx: 'A las ' + horaTx(x.hora) + ' tienes ' + x.texto, h: '#agenda' }));
+  (S.rems || []).filter(r => !r.hecho && r.at > now && r.at - now < 2 * 36e5).sort((a, z) => a.at - z.at).forEach(r => out.push({ id: 'r' + r.id, ic: 'bell', c: 'coral', t: 'Recordatorio', tx: 'A las ' + hm(new Date(r.at)) + ': ' + r.texto, h: '#recordatorios' }));
+  return out.find(x => !vistas.includes(x.id)); }
+function burbujaTick() { const t = T(), n = +(lsGet('da-burb-n-' + t) || 0), ult = +(lsGet('da-burb-ult') || 0);
+  if (window.DA_SIN_BURBUJA || S.app.prefs.burbujas === false || !S.app || document.hidden || n >= 3 || Date.now() - BURB.inicio < 25e3 || Date.now() - ult < 20 * 6e4) return;
+  if ($('#shade').classList.contains('open') || (typeof typingIn === 'function' && typingIn()) || $('#burbuja')) return;
+  const x = burbujaSig(); if (!x) return;
+  lsSet('da-burb-n-' + t, String(n + 1)); lsSet('da-burb-ult', String(Date.now())); lsSet('da-burb-v-' + t, ((lsGet('da-burb-v-' + t) || '') + '|' + x.id).slice(-600));
+  const el = document.createElement('div'); el.id = 'burbuja'; el.className = 'g burbuja ' + x.c; el.setAttribute('role', 'status');
+  el.innerHTML = '<button class="burb-b" data-burb="1"><span class="mini ' + x.c + '">' + ic(x.ic) + '</span><span class="fila-col"><b>' + esc(x.t) + '</b><span class="sub">' + esc(x.tx) + '</span></span></button><button class="x-mini" data-burbx="1" aria-label="Cerrar">×</button>';
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+  const fuera = () => { clearTimeout(BURB.t); el.classList.remove('on'); setTimeout(() => el.remove(), 220); };
+  BURB.t = setTimeout(fuera, 7000);
+  el.addEventListener('click', e => { if (e.target.closest('[data-burbx]')) { fuera(); return; } if (e.target.closest('[data-burb]')) { fuera(); if (x.a && A[x.a]) A[x.a](); else if (x.h) location.hash = x.h.slice(1); } }); }
+setInterval(burbujaTick, 30e3);
+window.DA_BURBUJA = () => { BURB.inicio = 0; burbujaTick(); };
+
+// Campanita de avisos: lo que antes vivía en los 2 cuadros de arriba (proverbio, recordatorios, avisos, metas) queda aquí, para verlo cuando quieras.
+function avisosN() { const now = Date.now(); return avisos().length + (S.rems || []).filter(r => !r.hecho && r.at <= now).length; }
+function avisosSheet() { const v = verse(), sl = [];
+  if (S.app.msg.on !== false) sl.push('<button class="sl" data-a="openMsg"><span class="wt"><span class="wic ambar">' + ic('sun') + '</span>' + (S.app.versoFijo ? 'Tu versículo' : 'Proverbio del día') + '</span><p class="sl-t">' + esc(v[0]) + '</p><span class="sub">' + esc(v[1]) + '</span></button>');
+  const all = sl.concat(slidesAgenda(), avisos().map(slideAviso), slidesMetas());
+  openSheet(sheetHead('Avisos', 'Lo de hoy, para cuando quieras verlo') + '<div class="avisos-l stack" style="margin-top:14px">' + all.join('') + '</div>'); }
+
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#sheet .avisos-l [data-a=habTog], #sheet .avisos-l [data-a=addAgua]'); if (!b) return;
+  setTimeout(() => { const t = $('#sheetTitle'); if (t && t.textContent === 'Avisos' && $('#shade').classList.contains('open')) { const sc = $('#sheet').scrollTop; avisosSheet(); $('#sheet').scrollTop = sc; } }, 40); });
+
 const A = {
   openSettings: settingsSheet, closeSheet, openSug: sugSheet, review: reviewSheet, openMsg: msgSheet, onboard: () => { S.need = null; onboardSheet(); }, addSpaceSheet,
-  pairSheet, feedbackSheet, passSheet, saldoSheet, ideasSheet, ideaSheet, planSheet,
+  pairSheet, feedbackSheet, passSheet, saldoSheet, ideasSheet, ideaSheet, planSheet: () => { PLAN.tab = 'dia'; PLAN.n = 0; planSheet(); }, planGuia, avatarSheet, avisosSheet,
+  planTab: (id, v) => { const k = leerFilas(); PLAN.tab = v; planSheet(v === 'dia' ? k : null); },
+  planMas: () => { const k = leerFilas() || []; PLAN.n = Math.min(12, Math.max(PLAN.n, k.length) + 1); planSheet(k); const f = $('#sheet [name=tx' + (PLAN.n - 1) + ']'); if (f) f.focus(); },
+  cara: (id, v) => { const cual = String(v).charAt(0), n = +String(v).slice(1); if (!CARAS[n - 1]) return;
+    habSet(T(), h => { if (cual === 'f') { h.fin = n; } else { h.ini = n; h.animo = CARA_A_ANIMO[n]; } });
+    if (cual === 'i') { const e = emoSp(); if (e) setDaily(e.id, blkOf(e, 'mood').id, T(), CARA_A_ANIMO[n]); }
+    logEv((cual === 'f' ? 'Terminaste el día: ' : 'Empezaste el día: ') + CARAS[n - 1][2]);
+    if (cual === 'f' && n <= 2) notaSheet(); else toast(CARAS[n - 1][1] + ' Anotado'); },
   animoHoy: (id, v) => { if (!ANIMO[v]) return; const e = emoSp(); S.animoEdit = false; if (e) { setDaily(e.id, blkOf(e, 'mood').id, T(), v); render(); } else habSet(T(), h => { h.animo = v; }); logEv('Ánimo de hoy: ' + ANIMO[v][2]); toast(ANIMO[v][1] + ' Anotado: ' + ANIMO[v][2].toLowerCase()); },
   animoCambiar: () => { S.animoEdit = true; render(); },
-  planTraer: id => { setApp(a => { const k = a.tasks.find(z => z.id === id); if (k && a.tasks.filter(z => z.top === T()).length < 3) { k.top = T(); if (!k.fecha) k.fecha = T(); } }); planSheet(); },
+  planTraer: id => { setApp(a => { const k = a.tasks.find(z => z.id === id); if (k && a.tasks.filter(z => z.top === T()).length < 12) { k.top = T(); if (!k.fecha) k.fecha = T(); } }); PLAN.n = 0; planSheet(); },
   retomarNo: () => { lsSet('da-ret-no', T()); render(); },
-  retomarSi: () => { lsSet('da-ret-no', T()); if (!planDeHoy().length) { render(); planSheet(); } else { habSet(T(), h => { h.agua = (h.agua || 0) + 1; }); toast('Un vaso de agua: ya volviste'); } },
+  retomarSi: () => { lsSet('da-ret-no', T()); if (!planDeHoy().length) { render(); PLAN.tab = 'dia'; planSheet(); } else { habSet(T(), h => { h.agua = (h.agua || 0) + 1; }); toast('Un vaso de agua: ya volviste'); } },
   payNow: (id, v) => payNow(v, id),
   remIn: (id, v, b) => { const x = S.pend[+b.dataset.i]; if (!x) return; x.at = Date.now() + (+v) * 60000; x.atLocal = ''; x.auto = false; confirmSheet(); },
   remQuick: (id, v) => { const i = $('#remTxt'); const t = i ? i.value.trim() : ''; if (!t) { toast('Escribe primero qué te recuerdo.'); i && i.focus(); return; } remSaved(addRem(t, Date.now() + (+v) * 60000)); },
@@ -1507,7 +1690,7 @@ const A = {
     toast('Borré la deuda con ' + x.quien, 'Deshacer', () => { S.app.deudas.push(x); saveApp(); render(); }); },
   dictar: (id, v) => { closeSheet(); const i = $('#capIn'); if (!i || i.disabled) return; i.value = v || ''; i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} const m = $('#micBtn'); if (m && !m.hidden) { m.classList.add('pulse'); setTimeout(() => m.classList.remove('pulse'), 4200); } },
   cuadroSheet: (id, v) => cuadroSheet(v),
-  setCuadro: (id, v) => { const [k, t] = String(v).split(':'); if (!ladoTx[k]) return; closeSheet(); setApp(a => { a.home.cards = Object.assign({}, a.home.cards, { [k]: t }); if (t === 'insp') a.msg.on = true; }); toast('Listo, cambié el cuadro ' + ladoTx[k] + '.'); },
+  setCuadro: (id, v) => { const [k, t] = String(v).split(':'); if (!ladoTx[k]) return; closeSheet(); setApp(a => { a.home.cards = Object.assign({}, a.home.cards, { [k]: t }); if (t === 'insp') a.msg.on = true; }); toast(t === 'vacio' ? 'Listo, quedó vacío.' : 'Listo, quedó fijo hasta que lo cambies.'); },
   homeSheet: () => homeSheet(), notifSheet: () => notifSheet(), siriSheet: () => siriSheet(),
   siriKey: async () => { try { await newLlave(); toast('Llave creada'); siriSheet(); } catch (e) { toast('No se pudo crear la llave. Revisa tu conexión.'); } },
   siriRotate: async () => { try { await newLlave(); toast('Llave nueva lista. Cambia el enlace en tus atajos y calendario.'); siriSheet(); } catch (e) { toast('No se pudo cambiar la llave. Revisa tu conexión.'); } },
@@ -1673,10 +1856,19 @@ document.addEventListener('input', e => { const el = e.target.closest('[data-f]'
   if (el.dataset.f === 'q') { S.q = el.value; clearTimeout(F._qt); F._qt = setTimeout(qRefresh, 200); } });
 
 const FORMS = {
-  planDia: fd => { const t = T(), cur = planDeHoy(); setApp(a => { for (let i = 0; i < 3; i++) { const tx = String(fd.get('tx' + i) || '').trim().slice(0, 80), cu = String(fd.get('cu' + i) || ''), ho = String(fd.get('ho' + i) || ''), was = cur[i] && a.tasks.find(z => z.id === cur[i].id);
-      if (!tx) { if (was) was.top = ''; continue; }
-      if (was) { was.texto = tx; was.cuando = cu; was.hora = ho; was.fecha = was.fecha || t; } else a.tasks.push({ id: uidGen('t'), texto: tx, fecha: t, hora: ho, hecho: false, top: t, cuando: cu }); } });
-    logEv('Planeaste tu día'); closeSheet(); render(); toast('Tu día quedó planeado'); },
+  planDia: fd => { const t = T(), n = Math.min(12, +fd.get('n') || 3);
+    setApp(a => { for (let i = 0; i < n; i++) { const tx = String(fd.get('tx' + i) || '').trim().slice(0, 80), cu = String(fd.get('cu' + i) || ''), ho = String(fd.get('ho' + i) || ''), ha = String(fd.get('ha' + i) || ''), ti = String(fd.get('ti' + i) || ''), id = String(fd.get('id' + i) || '');
+        const was = id && a.tasks.find(z => z.id === id);
+        if (!tx) { if (was) was.top = ''; continue; }
+        if (was) Object.assign(was, { texto: tx, cuando: ho ? '' : cu, hora: ho, hasta: ha, tipo: ti, fecha: was.fecha || t }); else a.tasks.push({ id: uidGen('t'), texto: tx, fecha: t, hora: ho, hasta: ha, tipo: ti, hecho: false, top: t, cuando: ho ? '' : cu }); }
+      a.planAt = Object.assign({}, a.planAt); if (!a.planAt[t]) a.planAt[t] = Date.now(); const ks = Object.keys(a.planAt).sort(); while (ks.length > 90) delete a.planAt[ks.shift()]; });
+    PLAN.n = 0; logEv('Planeaste tu día'); closeSheet(); render(); toast('Tu día quedó planeado'); },
+  objPlan: fd => { const tab = String(fd.get('tab')), key = objKey(tab), out = [];
+    for (let i = 0; i < 8; i++) { const tx = String(fd.get('ob' + i) || '').trim().slice(0, 80); if (tx) out.push({ t: tx, hecho: fd.get('ok' + i) === 'on' }); }
+    setApp(a => { a.objetivos = Object.assign({}, a.objetivos, { [key]: out }); }); logEv('Planeaste ' + OBJ_TX[tab][0].toLowerCase()); toast('Guardado'); planSheet(); },
+  animoNota: fd => { const nota = String(fd.get('nota') || '').trim().slice(0, 400); habSet(T(), h => { h.finNota = nota; }); closeSheet(); toast(nota ? 'Guardado. Mañana es otro día.' : 'Listo'); },
+  gameTag: fd => { const tag = String(fd.get('tag') || '').trim().replace(/\s+/g, '').slice(0, 20), ap = String(fd.get('apodo') || '').trim().slice(0, 20);
+    setApp(a => { a.game = Object.assign({}, a.game, { tag: tag ? (tag[0] === '@' ? tag : '@' + tag) : '', apodo: ap }); }); toast('Guardado'); avatarSheet(); },
   task: fd => { const raw = String(fd.get('texto')); let it = L.parseOne(raw, today()); if (!it || it.kind !== 'task') it = L.parseOne('recuérdame ' + raw, today());
     const k = { id: uidGen('t'), texto: it && it.kind === 'task' ? it.texto : raw.trim(), fecha: it && it.kind === 'task' ? it.fecha : '', hora: it && it.kind === 'task' ? it.hora : '', hecho: false }; setApp(a => { a.tasks.push(k); }); logEv('Tarea: ' + k.texto); toast('Tarea agregada'); },
   fijo: fd => { const f = { id: uidGen('f'), nombre: String(fd.get('nombre')).trim().slice(0, 40), valor: num(fd.get('valor')), dia: Math.min(31, Math.max(1, num(fd.get('dia')))), pagado: {} }; setApp(a => { a.fijos.push(f); }); logEv('Pago fijo: ' + f.nombre); },

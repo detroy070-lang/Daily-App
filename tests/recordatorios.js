@@ -28,7 +28,7 @@ const { open, BE, sleep } = require('./harness.js');
   out.mama = rems().some(r => r.texto === 'Llamar a mi mamá' && new Date(r.at).getHours() === 19);
 
   // 4. Inicio muestra la fila y la sección existe
-  await A.go(''); out.filaInicio = /Recordatorios · 3 pendientes/.test(A.txt());
+  await A.go(''); A.click(A.d.querySelector('[data-a=avisosSheet]')); await sleep(20); out.filaInicio = /Recordatorios · 3 pendientes/.test(A.txt('#sheet')); A.click(A.d.querySelector('[data-a=closeSheet]')); await sleep(10);
   await A.go('recordatorios'); out.seccion = /Próximos.*Sacar la ropa/.test(A.txt()) && /Llamar a mi mamá/.test(A.txt());
   out.avisoNavegador = /no deja enviar avisos|Activa los avisos|Para que el iPhone/.test(A.txt());
 

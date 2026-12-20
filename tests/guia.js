@@ -8,7 +8,7 @@ const { open, sleep } = require('./harness.js');
   const inp = $('#capIn'); const fire = (t, o) => inp.dispatchEvent(new A.w[t === 'keydown' ? 'KeyboardEvent' : 'Event'](t, Object.assign({ bubbles: true }, o || {})));
 
   // 1. Inicio: ayuda e instalar para gente nueva
-  await A.go(''); out.filaAyuda = /Aprende a usar Daily App/.test(A.txt()); out.filaInstalar = /Instala Daily App/.test(A.txt());
+  await A.go(''); const avTx = await (async () => { A.click(A.d.querySelector('[data-a=avisosSheet]')); await sleep(20); const t = A.txt('#sheet'); A.click(A.d.querySelector('[data-a=closeSheet]')); await sleep(10); return t; })(); out.filaAyuda = /Aprende a usar Daily App/.test(avTx); out.filaInstalar = /Instala Daily App/.test(avTx);
   out.marca = A.d.title === 'Daily App';
 
   // 2. Guía de uso
@@ -47,7 +47,7 @@ const { open, sleep } = require('./harness.js');
   }
 
   // 4. Instalar
-  A.click($('[data-a=installSheet]')); await sleep(20);
+  A.click($('[data-a=avisosSheet]')); await sleep(20); A.click($('#sheet [data-a=installSheet]')); await sleep(20);
   out.instalar = /Instalar Daily App/.test(A.txt('#sheet')) && /Compartir Daily App/.test(A.txt('#sheet'));
   A.click($('[data-a=installNo]')); await sleep(20); await A.go('');
   out.ahoraNo = !/Instala Daily App/.test(A.txt());

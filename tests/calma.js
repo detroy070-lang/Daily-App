@@ -14,48 +14,48 @@ const { open, sleep } = require('./harness.js');
   out.entradaAlEntrar = !!$('#entrada');
   for (const k of ['plata', 'movimiento', 'aprender', 'vehiculo']) A.click($('[data-a=toggleNeed][data-v=' + k + ']'));
   A.click($('[data-a=applyNeeds]')); await sleep(30);
-  out.fraseDelBanco = !!$('#entrada .e-frase') && A.w.DA_FRASES.includes($('#entrada .e-frase').textContent);
+  out.fraseDelBanco = !!$('#entrada .e-frase') && A.w.DA_FRASES.includes($('#entrada').dataset.frase);
   await sleep(500); out.fraseMientrasSeLlena = $('#entrada').classList.contains('con-frase') && !$('#entrada').classList.contains('llena');
   await sleep(2200); out.brilloAlLlenarse = $('#entrada').classList.contains('llena') && $$('#entrada .e-chispa').length === 10;
   await sleep(2600); out.pasaSolaAlInicio = !$('#entrada');
   await A.go('#'); await sleep(30);
 
-  // 1. Dos cuadros arriba
-  out.inspiracionIzquierda = !!$('.wids > .wid.insp:first-child .wid-b[data-a=openMsg]');
-  out.metasDerecha = !!$('.wids > .wid.car[data-car=r]') && $$('.wid.car[data-car=r] .sl').length >= 3;
-  out.puntosDelCarrusel = $$('.wid.car .car-dots i').length === $$('.wid.car[data-car=r] .sl').length;
-  out.cuatroChecks = $$('.hoy-c .gota-b').length === 4 && /Hábitos/.test(A.txt('.hoy-c'));
-  A.click($('.gota-b[data-v=leer]')); await sleep(40);
-  out.leerConUnToque = $('.gota-b[data-v=leer]').getAttribute('aria-pressed') === 'true';
+  // 1. Inicio limpio (ronda 5): sin los 2 cuadros, 4 vasitos arriba, línea de caritas y la campanita con lo demás
+  out.sinCuadrosArriba = !$('#main .wids');
+  out.vasitosArriba = $$('#main .vasos2 .tile.liq').length >= 1 && $$('#main .vasos2 .tile.liq').length <= 4;
+  out.lineaCaritas = $$('#main .animo-l .caras button').length === 5;
+  A.click($('[data-a=avisosSheet]')); await sleep(30);
+  out.proverbioEnAvisos = !!$('#sheet .avisos-l [data-a=openMsg]');
+  out.habitosEnAvisos = $$('#sheet .sl[aria-label="Hábitos de hoy"] button').length === 4;
+  A.click($('#sheet [data-a=habTog][data-v=leer]')); await sleep(90);
+  out.leerConUnToque = $('#sheet [data-a=habTog][data-v=leer]').getAttribute('aria-pressed') === 'true';
+  A.click($('[data-a=closeSheet]')); await sleep(20);
   const lq = () => { const t = $$('.tile.liq').find(x => /Movimiento/.test(x.textContent)); return t ? parseFloat(t.querySelector('.lq').style.height) : NaN; };
   await sleep(80); const antes = lq();
-  A.click($('.gota-b[data-a=addAgua]')); await sleep(150);
-  out.aguaSumaUnVaso = /^1\//.test(A.txt('.gota-b[data-a=addAgua] small'));
+  A.click($('[data-a=avisosSheet]')); await sleep(30); A.click($('#sheet .sl [data-a=addAgua]')); await sleep(40); A.click($('[data-a=closeSheet]')); await sleep(150);
+  A.click($('[data-a=avisosSheet]')); await sleep(30); out.aguaSumaUnVaso = /1\/8/.test(A.txt('#sheet .sl[aria-label="Hábitos de hoy"] [data-a=addAgua]')); A.click($('[data-a=closeSheet]')); await sleep(20);
   out.liquidoSubeEnVivo = lq() > antes;
   if (!out.liquidoSubeEnVivo) out.dbgLiq = [antes, lq()];
   out.estrellitas = $$('#main .estrellas i').length > 0;
-  out.citaAbajo = !!$('#main .cita');
+  out.sinCitaFija = !$('#main .cita');
   out.barrasDeAbajoFuera = !$('#main > .hoy') && !$('#main > a.hoy');
 
-  // 2. Avisos que insisten: anotar gasto en un toque
-  out.avisoGastos = /¿Ya anotaste tus gastos de hoy\?/.test(A.txt('.wids'));
-  A.click($('.wids [data-a=plRapido][data-v=gasto]')); await sleep(80);
+  // 2. Avisos que insisten (ahora en la campanita): anotar gasto en un toque
+  A.click($('[data-a=avisosSheet]')); await sleep(30);
+  out.avisoGastos = /¿Ya anotaste tus gastos de hoy\?/.test(A.txt('#sheet'));
+  A.click($('#sheet [data-a=plRapido][data-v=gasto]')); await sleep(80);
   out.gastoRapidoAbre = /Gasto/.test(A.txt('#sheet')) && !!$('#sheet [data-k=valor]');
   const ch = (k, v) => { const i = $('#sheet [data-k=' + k + ']'); i.value = v; i.dispatchEvent(new A.w.Event('change', { bubbles: true })); };
   ch('valor', '18000'); ch('concepto', 'Almuerzo');
   A.click($('#sheet [data-a=savePend]')); await sleep(150); await A.go('#'); await sleep(40);
-  out.avisoSeVaAlAnotar = !/¿Ya anotaste tus gastos de hoy\?/.test(A.txt('.wids'));
+  A.click($('[data-a=avisosSheet]')); await sleep(30);
+  out.avisoSeVaAlAnotar = !/¿Ya anotaste tus gastos de hoy\?/.test(A.txt('#sheet'));
+  A.click($('[data-a=closeSheet]')); await sleep(20);
 
-  // 3. Cambiar los cuadros
-  A.click($('.wid-e[data-v=l]')); await sleep(30);
-  out.hojaCuadro = $$('#sheet [data-a=setCuadro]').length === 5;
-  A.click($('#sheet [data-a=setCuadro][data-v="l:avisos"]')); await sleep(60);
-  out.izquierdoAvisos = !!$('.wid.car[data-car=l]') && !$('.wid.insp');
-  A.click($('.wid-e[data-v=l]')); await sleep(30); A.click($('#sheet [data-a=setCuadro][data-v="l:nada"]')); await sleep(60);
-  out.unSoloCuadro = !!$('.wids.uno') && $$('.wids > .wid').length === 1;
-  A.click($('.wid-e[data-v=r]')); await sleep(30); A.click($('#sheet [data-a=setCuadro][data-v="r:plata"]')); await sleep(60);
-  out.cuadroPlata = /Plata de hoy/.test(A.txt('.wids')) && /Almuerzo/.test(A.txt('.wids'));
-  A.click($('[data-a=homeSheet]')); await sleep(20); const es = $('#sheet [data-f=homeOpt][data-k=estrellas]'); es.checked = false; es.dispatchEvent(new A.w.Event('change', { bubbles: true })); await sleep(30);
+  // 3. Personalizar: toque largo en los vasitos abre Personalizar; estrellitas se apagan
+  $('#main .vasos2').dispatchEvent(new A.w.Event('pointerdown', { bubbles: true })); await sleep(650);
+  out.toqueLargoPersonaliza = /Personalizar inicio/.test(A.txt('#sheet'));
+  const es = $('#sheet [data-f=homeOpt][data-k=estrellas]'); es.checked = false; es.dispatchEvent(new A.w.Event('change', { bubbles: true })); await sleep(30);
   A.click($('[data-a=closeSheet]')); await sleep(20); out.estrellitasSeApagan = !$('#main .estrellas');
 
   // 4. Plata ordenada

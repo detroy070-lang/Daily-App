@@ -1,5 +1,5 @@
-// Sistema gota (19 dic): planear el día con 3 cosas y su cuándo, ánimo en un toque, hábitos como gotas,
-// espacios con el título arriba y Plata en cajas alineadas.
+// Ronda 5 «Orden» (20 dic) sobre el sistema gota: tu día por horas con «sí o sí» y «quiero», guía para planear,
+// objetivos de semana/mes/año, línea de 5 caritas al empezar y al terminar, plata en orden, tu muñeco y el saludo sin correo.
 const { open, sleep } = require('./harness.js');
 (async () => {
   const out = {};
@@ -8,31 +8,72 @@ const { open, sleep } = require('./harness.js');
   for (const k of ['plata', 'emociones']) A.click($('#sheet [data-a=toggleNeed][data-v=' + k + ']'));
   A.click($('#sheet [data-a=applyNeeds]')); await sleep(40);
   await A.go('#'); await sleep(40);
-  // 1. Planear el día
-  out.botonPlanear = !!$('#main .plan-vacio[data-a=planSheet]');
+  // 1. Planear el día: varias actividades con desde/hasta, importancia y la guía
+  out.botonPlanear = !!$('#main .dia-c [data-a=planSheet]');
   A.click($('#main [data-a=planSheet]')); await sleep(20);
-  const f = $('#sheet form[data-form=planDia]');
-  out.tresFilasConCuando = !!f && $$('#sheet [name^=tx]').length === 3 && $$('#sheet select[name^=cu]').length === 3;
+  let f = $('#sheet form[data-form=planDia]');
+  out.tresFilasConCuando = !!f && $$('#sheet [name^=tx]').length === 3 && $$('#sheet select[name^=cu]').length === 3 && $$('#sheet [name^=ha]').length === 3;
   f.querySelector('[name=tx0]').value = 'Enviar la cotización'; f.querySelector('[name=cu0]').value = 'En la mañana';
-  f.querySelector('[name=tx1]').value = 'Llamar a mamá'; f.querySelector('[name=ho1]').value = '19:30';
+  f.querySelector('[name=tx1]').value = 'Llamar a mamá'; f.querySelector('[name=ho1]').value = '19:30'; f.querySelector('[name=ha1]').value = '20:00';
+  A.click($('#sheet [data-a=planMas]')); await sleep(20);
+  out.agregarActividad = $$('#sheet [name^=tx]').length === 4 && $('#sheet [name=tx1]').value === 'Llamar a mamá';
+  f = $('#sheet form[data-form=planDia]'); f.querySelector('[name=tx3]').value = 'Gimnasio'; f.querySelector('[name=ho3]').value = '06:00';
   f.dispatchEvent(new A.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(60);
-  out.planEnInicio = $$('#main .plan .plan-r').length === 2 && /Enviar la cotización/.test(A.txt('#main .plan')) && /En la mañana/.test(A.txt('#main .plan'));
-  const cb = $("#main .plan input[type=checkbox]"); cb.checked = true; cb.dispatchEvent(new A.w.Event('change', { bubbles: true })); await sleep(60);
-  out.marcarCumplida = /1 de 2/.test(A.txt('#main .plan'));
-  // 2. Ánimo en un toque (va a Emociones)
-  out.filaAnimo = $$('#main .hoy-c .emos-mini button').length === 7;
-  A.click($('#main [data-a=animoHoy][data-v=bien]')); await sleep(40);
-  out.animoGuardado = /Hoy te sientes/.test(A.txt('.hoy-c')) && /Bien/.test(A.txt('.hoy-c'));
-  // 3. Hábitos como gotas
-  A.click($('#main .gota-b[data-v=medita]')); await sleep(40);
-  out.gotaLlena = $('#main .gota-b[data-v=medita]').getAttribute('aria-pressed') === 'true';
-  // 4. Espacios: título arriba, número abajo
-  const tiles = $$('#main .tile.liq');
+  const items = $$('#main .dia-c .linea li');
+  out.planEnInicio = items.length === 3 && /Enviar la cotización/.test(A.txt('#main .dia-c')) && /En la mañana/.test(A.txt('#main .dia-c'));
+  out.ordenadoPorHora = items.length === 3 && /Gimnasio/.test(items[0].textContent) && /Llamar a mamá/.test(items[2].textContent);
+  const cb = $('#main .dia-c input[type=checkbox]'); cb.checked = true; cb.dispatchEvent(new A.w.Event('change', { bubbles: true })); await sleep(60);
+  out.marcarCumplida = /1 de 3/.test(A.txt('#main .dia-c'));
+  A.click($('#main .dia-c [data-a=planSheet]')); await sleep(20);
+  out.editarConservaHora = $$('#sheet [name^=ha]').some(i => i.value === '20:00');
+  A.click($('#sheet [data-a=planGuia]')); await sleep(20);
+  out.guiaCuatroPasos = $$('#sheet .paso').length === 4 && /sí o sí/.test(A.txt('#sheet')) && /imprevisto/.test(A.txt('#sheet'));
+  A.click($('#sheet [data-a=planSheet]')); await sleep(20);
+  A.click($('#sheet [data-a=planTab][data-v=semana]')); await sleep(20);
+  f = $('#sheet form[data-form=objPlan]'); f.querySelector('[name=ob0]').value = 'Ir al gimnasio 4 veces';
+  f.dispatchEvent(new A.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(40);
+  out.objetivoSemana = !!$('#sheet [name=ob0]') && $('#sheet [name=ob0]').value === 'Ir al gimnasio 4 veces';
+  A.click($('[data-a=closeSheet]')); await sleep(20);
+  // 2. Ánimo: 5 caritas al empezar y al terminar; si terminas triste, la nota
+  out.cincoCaritas = $$('#main .animo-l .caras button').length === 5;
+  A.click($('#main [data-a=cara][data-v=i4]')); await sleep(40);
+  out.inicioGuardado = !!$('#main [data-a=cara][aria-pressed=true]');
+  const bf = A.d.createElement('button'); bf.dataset.a = 'cara'; bf.dataset.v = 'f2'; A.d.body.appendChild(bf); A.click(bf); await sleep(40); bf.remove();
+  out.notaSiTerminasTriste = /¿Qué pasó hoy para sentirte así\?/.test(A.txt('#sheet'));
+  const fn = $('#sheet form[data-form=animoNota]'); fn.querySelector('[name=nota]').value = 'Mucho trabajo';
+  fn.dispatchEvent(new A.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(40);
+  out.notaGuardada = !$('#shade').classList.contains('open');
+  // 3. Espacios como vasitos arriba: título arriba, número abajo
+  const tiles = $$('#main .vasos2 .tile.liq');
   out.titulosArriba = tiles.length > 0 && tiles.every(t => !!t.querySelector(':scope > .t-h .lbl') && t.lastElementChild.classList.contains('num'));
-  // 5. Plata: cifras alineadas y el resto en «Ver más»
+  // 4. Plata en orden: 4 cifras, cuánto por día, fijos y el resto en «Ver más»
   await A.go('plata'); await sleep(40);
-  out.cifrasEnCaja = $$('#main .cifras .cifra').length >= 3;
+  out.cuatroCifras = $$('#main .cifras4 .cif').length === 4 && /Te queda/.test(A.txt('#main .cifras4'));
+  out.porDia = /Puedes gastar al día/.test(A.txt('#main .dia-tope'));
+  out.fijosConFecha = /Gastos fijos/.test(A.txt('#main'));
   out.restoEnVerMas = !!$('#main details.mas') && /Tu plan del mes/.test(A.txt('#main details.mas'));
+  // 5. Tu muñeco: nota, monedas, billetera y mensaje con salida
+  await A.go('#'); await sleep(30);
+  out.inicialConPunto = !!$('#main .av > i');
+  A.click($('#main [data-a=avatarSheet]')); await sleep(30);
+  out.munecoYMonedas = /Cómo vas esta semana/.test(A.txt('#sheet')) && /Monedas/.test(A.txt('#sheet')) && $$('#sheet .esc').length === 2;
+  out.monedasPorCumplir = +A.txt('#sheet .grid2 .num[style]') >= 5;
+  if (!out.monedasPorCumplir) out.dbgMonedas = A.txt('#sheet .grid2');
+  const fg = $('#sheet form[data-form=gameTag]'); fg.querySelector('[name=tag]').value = 'ElDani'; fg.querySelector('[name=apodo]').value = 'Dani';
+  fg.dispatchEvent(new A.w.Event('submit', { bubbles: true, cancelable: true })); await sleep(40);
+  out.gamertag = /@ElDani/.test(A.txt('#sheet'));
+  A.click($('[data-a=closeSheet]')); await sleep(20);
+  out.saludaConApodo = /Dani\b/.test(A.txt('#main .hola h1'));
   out.errors = A.errors;
+
+  // 6. Saludo sin correo: un correo largo da solo el nombre
+  const B = await open('nombre'); const $b = s => B.d.querySelector(s);
+  await B.login('danielperezortiz007@x.co', 'secreta123', 'up');
+  if ($b('#sheet [data-a=applyNeeds]')) { B.click($b('#sheet [data-a=applyNeeds]')); await sleep(40); }
+  await B.go('#'); await sleep(40);
+  const h1 = B.txt('#main .hola h1').trim();
+  out.holaDaniel = /, Daniel$/.test(h1) && !/@|perez/i.test(h1);
+  if (!out.holaDaniel) out.dbgHola = h1;
+  out.errors = out.errors.concat(B.errors);
   console.log(JSON.stringify(out, null, 1)); process.exit(0);
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

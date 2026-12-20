@@ -69,9 +69,9 @@ const { open, BE, sleep } = require('./harness.js');
   out.ocultaHoy = !$('#main [data-a=openSug]');
 
   // 6. Versículo fijado
-  A.click($('[data-a=openMsg]')); await sleep(20); A.click($('[data-a=versoFijar]')); await sleep(20);
-  out.versoFijado = /Tu versículo/.test(A.txt());
-  A.click($('[data-a=openMsg]')); await sleep(20); out.versoSoltarVisible = !!$('[data-a=versoSoltar]'); A.click($('[data-a=closeSheet]')); await sleep(10);
+  A.click($('[data-a=avisosSheet]')); await sleep(20); A.click($('#sheet [data-a=openMsg]')); await sleep(20); A.click($('[data-a=versoFijar]')); await sleep(20);
+  A.click($('[data-a=avisosSheet]')); await sleep(20); out.versoFijado = /Tu versículo/.test(A.txt('#sheet'));
+  A.click($('#sheet [data-a=openMsg]')); await sleep(20); out.versoSoltarVisible = !!$('[data-a=versoSoltar]'); A.click($('[data-a=closeSheet]')); await sleep(10);
 
   // 7. Avisos
   A.click($('[data-a=openSettings]')); await sleep(20); A.click($('#sheet [data-a=notifSheet]')); await sleep(20);
@@ -127,7 +127,7 @@ const { open, BE, sleep } = require('./harness.js');
   // 11. Pareja: fila en el inicio y hoja con WhatsApp
   A.click($('#savedPop [data-a=savedClose]')); await sleep(20);
   A.w.localStorage.setItem('da-inst-no', '1'); A.w.location.hash = 'ayuda'; await sleep(60); A.w.location.hash = ''; await sleep(60);
-  const pr = $('main [data-a=parejaSheet]');
+  A.click($('[data-a=avisosSheet]')); await sleep(20); const pr = $('#sheet [data-a=parejaSheet]');
   out.filaPareja = !!pr;
   if (pr) { A.click(pr); await sleep(40); const wa = $('#sheet a[href^="https://wa.me/"]'); out.whatsappPareja = !!wa && decodeURIComponent(wa.getAttribute('href')).includes('/?pareja='); A.click($('#sheet [data-a=parejaNo]')); await sleep(30); out.parejaAhoraNo = !$('main [data-a=parejaSheet]'); }
   out.errors = A.errors;
