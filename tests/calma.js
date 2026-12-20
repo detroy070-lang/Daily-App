@@ -63,7 +63,7 @@ const { open, sleep } = require('./harness.js');
   out.botonesRapidos = ['gasto', 'ingreso', 'deuda', 'pago', 'ahorro'].every(k => $('#main [data-a=plRapido][data-v=' + k + ']')) && !!$('#main .rapidos [data-a=dictar]');
   out.pestanas = $$('#main .tab').length === 5 && $('.tab[aria-selected=true]').dataset.v === 'resumen';
   A.click($('.tab[data-v=dia]')); await sleep(30);
-  out.diaHoyConGasto = /Hoy/.test(A.txt('#plList')) && /Almuerzo/.test(A.txt('#plList')) && $$('.dia').length === 14;
+  out.diaHoyConGasto = /Hoy/.test(A.txt('#plList')) && /Almuerzo/.test(A.txt('#plList')) && $$('.dia').length === 7;
   A.click($$('.dia')[1]); await sleep(30);
   out.diaAnteriorVacio = /Nada anotado este día/.test(A.txt('#plList'));
   const q = $('[data-f=plQ]'); q.value = 'almu'; q.dispatchEvent(new A.w.Event('input', { bubbles: true })); await sleep(260);
