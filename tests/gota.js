@@ -66,7 +66,7 @@ const { open, sleep } = require('./harness.js');
   await A.go('#'); await sleep(30);
   out.inicialConPunto = !!$('#main .av > i');
   A.click($('#main [data-a=avatarSheet]')); await sleep(30);
-  out.munecoYMonedas = /Cómo vas esta semana/.test(A.txt('#sheet')) && /Monedas/.test(A.txt('#sheet')) && $$('#sheet .esc').length === 2;
+  out.munecoYMonedas = /Esta semana/.test(A.txt('#sheet')) && /Monedas/.test(A.txt('#sheet')) && $$('#sheet .esc').length === 2;
   out.monedasPorCumplir = +A.txt('#sheet .grid2 .num[style]') >= 5;
   if (!out.monedasPorCumplir) out.dbgMonedas = A.txt('#sheet .grid2');
   const fg = $('#sheet form[data-form=gameTag]'); fg.querySelector('[name=tag]').value = 'ElDani'; fg.querySelector('[name=apodo]').value = 'Dani';

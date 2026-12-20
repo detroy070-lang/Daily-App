@@ -526,7 +526,7 @@ h2{margin:22px 4px 10px}
 .av{position:relative}
 .av>i{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:7px;border:2px solid var(--bg);background:var(--menta-t)}
 .av.est-cansado>i{background:var(--ambar-t)}.av.est-desgastado>i,.av.est-abandonado>i{background:var(--coral-t)}
-.avatar-g{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px}
+.avatar-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .avatar-g .esc{display:grid;place-content:center;gap:4px;min-height:170px;padding:12px;border-radius:20px;border:1.5px dashed rgba(var(--ambar),.55);background:rgba(var(--ambar),.05);text-align:center}
 .avatar-g .esc b{color:var(--ambar-t);font-size:14px}
 .msg-juego{margin-top:10px;border-color:rgba(var(--coral),.35);font-size:15px}
@@ -635,6 +635,8 @@ input,select,textarea{max-width:100%}
 .card .ib:not(.g),.row .ib:not(.g){color:var(--mu);width:38px;height:38px}
 .temas5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .temas5 .pill{min-width:0;padding:0 2px;font-size:12.5px;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filtros3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.filtros3 .pill{min-width:0;justify-content:center;padding:0 4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
