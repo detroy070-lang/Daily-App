@@ -1,4 +1,4 @@
--- BORRADOR · NO APLICADO. Probar primero en una rama de Supabase (aislada), nunca directo en producción.
+-- APLICADA en producción el 2026-12-19 (migración "dominio_pilares_propositos_metas"), tras backup en el esquema backup_20261219 y prueba con rollback. Solo agrega tablas; no modifica datos existentes.
 -- Añade el dominio de pilares › propósitos › metas sin tocar `items` ni datos existentes. Reversión al final.
 begin;
 create table if not exists public.pilar (

@@ -8,7 +8,7 @@ Regla: incremental, sin tocar producción ni datos reales sin OK de Daniel. Todo
 | 2 Mapa de entidades | `03-modelo-de-datos.md` | Hecha (propuesta) |
 | 3 Arquitectura de información | niveles Hoy › Pilar › Análisis › Historial › Detalle sobre la navegación actual | Propuesta abajo |
 | 4 Catálogo de indicadores | `04-catalogo-indicadores.md` | Hecha |
-| 5 Modelo de datos / backend | `supabase/migrations/20261219_dominio_propuesto.sql` | **Borrador, NO aplicado** |
+| 5 Modelo de datos / backend | `supabase/migrations/20261219_dominio_propuesto.sql` | **Aplicada el 19 dic 2026** (backup en `backup_20261219`) |
 | 6 Piloto en Plata | conectar `L.period` + `L.evaluate` a Tu plata (comparar "a la fecha" vs mes anterior) | Siguiente |
 | 7 Validación del patrón | pruebas + capturas antes/después | Siguiente |
 | 8 Metas, hábitos, agenda | extender el patrón | Después |
