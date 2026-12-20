@@ -291,22 +291,31 @@ function pkOffer() { const P = PKC(); if (!P || !P.supported() || P.active() || 
 function pkRow() { const P = PKC(); if (!P || S.mode !== 'db') return '';
   if (!P.supported()) return '<p class="sub" style="margin:0">Este celular o navegador no permite Face ID para la app. Entras con correo y contraseña.</p>';
   return P.active() ? '<p class="sub" style="margin:0">✓ Face ID activo en este celular.</p><button class="btn gl" data-a="pkOn">Activar Face ID otra vez</button><p class="sub" id="pkMsg" role="alert" style="margin:0"></p>' : '<button class="btn gl" data-a="pkOn">Activar Face ID para entrar</button><p class="sub" id="pkMsg" role="alert" style="margin:0"></p>'; }
-// «¿Cómo estás?» (prototipo de Gemini): 5 caritas, se guarda en el día (hab.animo) y lo ve la app en el resumen.
-const CARAS = [[1, '😞', 'Mal'], [2, '😕', 'Regular'], [3, '😐', 'Normal'], [4, '🙂', 'Bien'], [5, '😄', 'Genial']];
-function animoCard() { const v = +hab(T()).animo || 0;
-  return '<div class="g card ani" style="margin-top:12px"><div class="hd"><b class="serif">¿Cómo estás?</b><span>' + (v ? CARAS[v - 1][2] : 'Toca una') + '</span></div><div class="caras" role="group" aria-label="¿Cómo estás hoy?">' + CARAS.map(([n, e, t]) => '<button class="cara" data-a="animoHome" data-v="' + n + '" aria-pressed="' + (v === n) + '" aria-label="' + t + '">' + e + '</button>').join('') + '</div></div>'; }
+// Ánimo + hábitos (prototipo Calma). El ánimo se guarda en el día (hab.animo, 1–5) y tiñe el resplandor de fondo.
+const MOODS = [[4, '😊', 'Bien', 'rgba(56,198,166,.16)'], [3, '😌', 'Tranquilo', 'rgba(91,158,240,.16)'], [5, '🤩', 'Genial', 'rgba(229,181,103,.18)'], [2, '😴', 'Cansado', 'rgba(167,124,245,.16)'], [1, '😔', 'Triste', 'rgba(152,164,184,.14)']];
+const AMB0 = 'rgba(56,198,166,.14)';
+function ambiente() { const v = +hab(T()).animo, m = MOODS.find(x => x[0] === v); document.documentElement.style.setProperty('--ambient', m ? m[3] : AMB0); }
+const HAB_C = { entreno: '235,122,103', agua: '56,198,166', medita: '91,158,240', leer: '167,124,245' };
+const DROP = 'M20 3C20 3 6 20 6 31a14 14 0 0 0 28 0C34 20 20 3 20 3Z';
+function gota(q, frac) { const y = (47 - Math.max(0.06, Math.min(1, frac)) * 44).toFixed(1), c = HAB_C[q];
+  return '<svg viewBox="0 0 40 48" width="34" height="40" aria-hidden="true"><defs><clipPath id="dr-' + q + '"><rect x="0" y="' + y + '" width="40" height="48"/></clipPath></defs><path d="' + DROP + '" fill="rgba(' + c + ',.14)" stroke="rgba(' + c + ',.55)" stroke-width="1.4"/><path d="' + DROP + '" fill="rgb(' + c + ')" clip-path="url(#dr-' + q + ')"/></svg>'; }
+function animoCard() { const h = hab(T()), v = +h.animo || 0, meta = S.app.aguaMeta || 8;
+  const hb = ([q, n]) => { const ag = q === 'agua', on = ag ? (h.agua || 0) >= meta : !!h[q], fr = ag ? (h.agua || 0) / meta : on ? 1 : 0.2, txt = ag ? (h.agua || 0) + '/' + meta : on ? 'Hecho' : 'Pend.';
+    return '<button class="habit-item' + (on || (ag && h.agua) ? ' done' : '') + '" style="--hc:' + HAB_C[q] + '" data-a="' + (ag ? 'addAgua' : 'habTog') + '"' + (ag ? '' : ' data-v="' + q + '"') + ' aria-pressed="' + on + '">' + gota(q, fr) + '<span class="habit-name">' + n + '</span><span class="habit-meta">' + txt + '</span></button>'; };
+  return '<div class="g card ani" style="margin-top:12px"><div class="mood-row"><div class="mood-status">¿Cómo estás?</div><div class="emoji-strip" role="group" aria-label="¿Cómo estás hoy?">' + MOODS.map(([n, e, t]) => '<button class="emoji-btn' + (v === n ? ' active' : '') + '" data-a="animoHome" data-v="' + n + '" aria-pressed="' + (v === n) + '" aria-label="' + t + '">' + e + '</button>').join('') + '</div></div><div class="hab-h"><span>HÁBITOS</span><span>Toca para registrar</span></div><div class="habits-grid">' + HABITOS.map(hb).join('') + '</div></div>'; }
 // «Tus 3 de hoy»: lo próximo de tu agenda con check; si no hay nada, no ocupa lugar.
 function top3Card() {
   const t = T(), tk = S.app.tasks || [], open = tk.filter(x => !x.hecho && (!x.fecha || x.fecha <= t)).sort((p, q) => (p.hora || '99').localeCompare(q.hora || '99'));
   const done = tk.filter(x => x.hecho && x.fecha === t); if (!open.length && !done.length) return '';
   const list = [...open.slice(0, 3 - Math.min(done.length, 1)), ...done.slice(0, 1)].slice(0, 3);
-  return '<div class="g card t3" style="margin-top:12px"><div class="hd"><b class="serif">Tus 3 de hoy</b><span>' + done.length + ' de ' + (done.length + open.length) + '</span></div>' + list.map(x => '<div class="row" style="min-height:44px"><label class="chk" style="flex:1"><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + '><span class="' + (x.hecho ? 'done' : '') + '" style="font-weight:700">' + esc(x.texto) + '</span></label>' + (x.hora ? '<span class="sub">' + esc(x.hora) + '</span>' : '') + '</div>').join('') + '</div>'; }
+  return '<div class="g card t3" style="margin-top:12px"><div class="hd"><span class="hd-l"><b class="serif">Tus 3 de hoy</b><small>' + done.length + ' de ' + (done.length + open.length) + '</small></span><a class="ed" href="#agenda">Editar</a></div>' + list.map(x => '<div class="task-row"><label class="chk" style="flex:1"><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + '><span class="task-title' + (x.hecho ? ' done' : '') + '">' + esc(x.texto) + '</span></label><span class="task-time">' + esc(x.hora || (x.fecha === t ? 'Hoy' : x.fecha ? L.shortDate(x.fecha) : 'Cuando puedas')) + '</span></div>').join('') + '</div>'; }
 function vHome() {
+  ambiente();
   const d = today(), sps = spaces().filter(x => x.on !== false).slice(0, HOME_SP);
   const fr = window.DA_FRASES && DA_FRASES.length ? DA_FRASES[dayIdx() % DA_FRASES.length] : '';
   return '<div class="top"><button class="ib g" data-a="openSettings" aria-label="Menú y ajustes">' + ic('menu') + '</button><span style="display:flex;align-items:center;gap:10px">' + rachaChip() + '<button class="av" data-a="goDatos" aria-label="Mis datos y perfil"><span>' + esc((myFirst() || 'D').charAt(0).toUpperCase()) + '</span></button></span></div>' +
   '<div class="hola">' + estrellas(5) + '<h1>' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1><p>Un día a la vez · ' + esc(L.longDate(d)) + '</p></div>' + noticeBar() + pkOffer() + cuadros() + animoCard() + top3Card() +
-  (sps.length ? '<h2 class="h2s">Tus espacios</h2><div class="grid2" style="margin-top:8px">' + sps.map(tileOf).join('') + '</div>' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
+  (sps.length ? '<div class="sec-h"><h2 class="h2s">Tus espacios</h2><span>' + sps.length + (sps.length === 1 ? ' pilar' : ' pilares') + '</span></div><div class="grid2" style="margin-top:8px">' + sps.map(tileOf).join('') + '</div>' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
   (fr ? '<p class="cita">«' + esc(fr) + '»</p>' : '') +
   (S.app.home.atajos === false ? '<div style="display:flex;justify-content:center;margin-top:12px"><button class="btn tx sm" data-a="homeSheet">Personalizar inicio</button></div>' : '<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn gl sm" data-a="homeSheet">' + ic('gear') + 'Personalizar</button>' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">' + ic('plus') + 'Espacio</button>' : '') + (S.mode === 'db' && window.SD_CLOUD ? sheetBtn('user', 'Mi hoja') : '') + (S.mode === 'db' ? '<button class="btn gl sm" data-a="feedbackSheet">' + ic('edit') + 'Opinar</button>' : '') + '</div>') +
   (S.movs.length + S.app.tasks.length + S.recs.length === 0 ? '<p class="note" style="text-align:center;margin-top:16px">Escribe o dicta abajo. Ej.: «gasté 12 mil en empanadas», «recuérdame pagar internet el 10», «comprar leche».</p>' : '');
@@ -318,16 +327,19 @@ function estrellas(n) { if (S.app.home.estrellas === false) return ''; let h = '
   return '<span class="estrellas" aria-hidden="true">' + h + '</span>'; }
 // Inicio: dos cuadros grandes arriba. Cada uno se elige en «Cambiar este cuadro»: Inspiración, Metas y recordatorios (pasa solo), Avisos, Plata o nada.
 const HABITOS = [['entreno', 'Ejercicio'], ['agua', 'Agua'], ['medita', 'Meditar'], ['leer', 'Leer']];
-const CUADROS = [['insp', 'Inspiración', 'Versículo o palabra del día'], ['metas', 'Metas y recordatorios', 'Tus hábitos con check, lo próximo y avisos; pasa solo y lo puedes mover'], ['avisos', 'Avisos de hoy', 'Te insiste: ¿anotaste tus gastos?, ¿ya estudiaste?, ¿tomaste agua?'], ['plata', 'Plata de hoy', 'Cuánto te queda y lo último que anotaste'], ['nada', 'Nada', 'Deja ese lado libre']];
+const CUADROS = [['hoy', 'Hoy', 'Cuántos pendientes tienes hoy y un botón para ver el siguiente'], ['insp', 'Inspiración', 'Versículo o palabra del día'], ['metas', 'Metas y recordatorios', 'Tus hábitos con check, lo próximo y avisos; pasa solo y lo puedes mover'], ['avisos', 'Avisos de hoy', 'Te insiste: ¿anotaste tus gastos?, ¿ya estudiaste?, ¿tomaste agua?'], ['plata', 'Plata de hoy', 'Cuánto te queda y lo último que anotaste'], ['nada', 'Nada', 'Deja ese lado libre']];
 const ladoTx = { l: 'izquierdo', r: 'derecho' };
 const cuadrosElegidos = () => { const c = S.app.home.cards || {}; return { l: c.l || 'insp', r: c.r || 'metas' }; };
 function cuadros() { const c = cuadrosElegidos(); if (c.l === 'insp' && !S.app.msg.on) c.l = 'nada';
   const ls = ['l', 'r'].filter(k => c[k] !== 'nada'); if (!ls.length) return '';
-  return '<div class="wids' + (ls.length === 1 ? ' uno' : '') + '">' + ls.map(k => cuadro(k, c[k])).join('') + '</div>'; }
+  let puntos = ''; const partes = ls.map(k => { let x = cuadro(k, c[k]); const m = x.match(/<div class="car-dots"[^>]*>(?:<i[^>]*><\/i>)*<\/div>/); if (m) { x = x.replace(m[0], ''); puntos += m[0].replace('class="car-dots"', 'class="car-dots out" data-for="' + k + '"'); } return x; });
+  return '<div class="wids' + (ls.length === 1 ? ' uno' : '') + '">' + partes.join('') + '</div>' + puntos; }
 const editC = k => '<button class="wid-e" data-a="cuadroSheet" data-v="' + k + '" aria-label="Cambiar el cuadro ' + ladoTx[k] + '">' + ic('edit') + '</button>';
 function cuadro(k, tipo) {
   if (tipo === 'insp') { const v = verse(), seen = S.app.msg.visto === T(), pasoOk = !!hab(T()).paso;
-    return '<div class="g wid insp">' + editC(k) + '<button class="wid-b" data-a="openMsg" aria-label="Abrir la palabra del día"><span class="wt"><span class="wic ambar">' + ic('sun') + '</span>' + (S.app.versoFijo ? 'Tu versículo' : 'Inspiración') + (seen ? '' : '<span class="dot"></span>') + '</span><span class="vr">' + esc(v[1]) + '</span><span class="vq">' + esc(v[0]) + '</span>' + (pasoOk ? '<span class="vr">✓ paso del día hecho</span>' : '') + '</button></div>'; }
+    return '<div class="g wid insp">' + editC(k) + '<button class="wid-b" data-a="openMsg" aria-label="Abrir la palabra del día"><span class="wt"><i class="ddot"></i>' + (S.app.versoFijo ? 'Tu versículo' : 'Inspiración') + (seen ? '' : '<span class="dot"></span>') + '</span><span class="vr">' + esc(v[1]) + '</span><span class="vq">' + esc(v[0]) + '</span>' + (pasoOk ? '<span class="vr">✓ paso del día hecho</span>' : '') + '</button></div>'; }
+  if (tipo === 'hoy') { const t = T(), ab = (S.app.tasks || []).filter(x => !x.hecho && (!x.fecha || x.fecha <= t)), n = ab.length;
+    return '<div class="g wid hoyw">' + editC(k) + '<div class="wt"><span class="wic menta">' + ic('check') + '</span>Hoy</div><div class="hoy-n">' + n + '</div><p class="hoy-c">' + (n === 1 ? 'pendiente hoy' : 'pendientes hoy') + '</p><a class="btn gl sm" href="#agenda">' + (n ? 'Ver siguiente' : 'Ver agenda') + '</a></div>'; }
   if (tipo === 'plata') { const b = L.budget(S.app, S.movs, today()), pl = L.plata(S.app, S.movs), u = S.movs.filter(m => m.tipo === 'Gasto').sort((a, z) => z.fecha.localeCompare(a.fecha) || (z.at || 0) - (a.at || 0))[0];
     return '<div class="g wid">' + editC(k) + '<a class="wid-b" href="#plata"><span class="wt"><span class="wic menta">' + ic('plata') + '</span>Plata de hoy</span><span class="wn">' + esc(pl ? L.money(pl.total) : b.semanal ? L.money(b.dispSemana) : L.money(b.hoy)) + '</span><span class="vr">' + esc(pl ? 'lo que tienes' : b.semanal ? 'libres esta semana' : 'gastado hoy') + '</span>' + (u ? '<span class="sub ell">Último: ' + esc(u.concepto + ' ' + L.money(u.valor)) + '</span>' : '') + '</a></div>'; }
   const sl = tipo === 'avisos' ? avisos().map(slideAviso) : slidesMetas();
@@ -335,9 +347,10 @@ function cuadro(k, tipo) {
   return '<div class="g wid car" data-car="' + k + '">' + editC(k) + '<div class="car-in" role="region" aria-roledescription="carrusel" aria-label="' + (tipo === 'avisos' ? 'Avisos de hoy' : 'Metas y recordatorios') + '. Desliza para ver más.">' + sl.join('') + '</div>' +
     (sl.length > 1 ? '<div class="car-dots" aria-hidden="true">' + sl.map((_, i) => '<i' + (i === (CAR[k] || 0) % sl.length ? ' class="on"' : '') + '></i>').join('') + '</div>' : '') + '</div>'; }
 function slidesMetas() { const h = hab(T()), meta = S.app.aguaMeta || 8, out = [];
-  const on = q => q === 'agua' ? (h.agua || 0) >= meta : !!h[q]; const hechos = HABITOS.filter(([q]) => on(q)).length;
+  const on = q => q === 'agua' ? (h.agua || 0) >= meta : !!h[q]; 
   const chip = ([q, n]) => q === 'agua' ? '<button class="chip tg" data-a="addAgua" aria-pressed="' + on(q) + '" aria-label="Sumar un vaso de agua, llevas ' + (h.agua || 0) + ' de ' + meta + '"><i></i>Agua <small>' + (h.agua || 0) + '/' + meta + '</small></button>' : '<button class="chip tg" data-a="habTog" data-v="' + q + '" aria-pressed="' + on(q) + '"><i></i>' + n + '</button>';
-  out.push('<div class="sl" role="group" aria-label="Hábitos de hoy"><span class="wt"><span class="wic menta">' + ic('check') + '</span>Tus metas hoy</span><p class="sl-n">' + hechos + ' de ' + HABITOS.length + '</p><div class="chips">' + HABITOS.map(chip).join('') + '</div></div>');
+  const tk0 = T(), nab = (S.app.tasks || []).filter(x => !x.hecho && (!x.fecha || x.fecha <= tk0)).length;
+  out.push('<div class="sl sl-hoy" role="group" aria-label="Pendientes de hoy"><span class="wt">Hoy<span class="dot"></span></span><p class="hoy-n"><b>' + nab + '</b><small>' + (nab === 1 ? 'pendiente hoy' : 'pendientes hoy') + '</small></p><a class="btn gl sm" href="#agenda">Ver</a></div>');
   const now = Date.now(), open = (S.rems || []).filter(r => !r.hecho), due = open.filter(r => r.at <= now), nx = open.filter(r => r.at > now).sort((a, z) => a.at - z.at)[0];
   if (S.app.home.rec !== false && open.length) out.push('<div class="sl"><span class="wt"><span class="wic ' + (due.length ? 'coral' : 'ambar') + '">' + ic('bell') + '</span>Recordatorios · ' + open.length + (open.length === 1 ? ' pendiente' : ' pendientes') + '</span><p class="sl-t">' + esc(due.length ? (due.length === 1 ? due[0].texto + ' · ya es hora' : due.length + ' ya son hora') : nx.texto + ' · ' + relTxt(nx.at)) + '</p><a class="btn gl sm" href="#recordatorios">Ver</a></div>');
   if (S.app.home.hoy !== false) { const sug = allSuggestions();
@@ -368,7 +381,7 @@ function cuadroSheet(k) { const c = cuadrosElegidos();
 const CAR = {}; let CAR_PAUSA = 0;
 function carIr(el, i, suave) { const w = el.clientWidth; if (!w) return; const n = el.children.length; i = ((i % n) + n) % n; CAR[el.parentNode.dataset.car] = i;
   if (typeof el.scrollTo === 'function') el.scrollTo({ left: i * w, behavior: suave ? 'smooth' : 'auto' }); else el.scrollLeft = i * w; carPuntos(el.parentNode, i); }
-const carPuntos = (box, i) => box.querySelectorAll('.car-dots i').forEach((d, j) => d.classList.toggle('on', j === i));
+const carPuntos = (box, i) => document.querySelectorAll('.car-dots[data-for="' + (box.dataset.car || '') + '"] i').forEach((d, j) => d.classList.toggle('on', j === i));
 setInterval(() => { if (Date.now() < CAR_PAUSA || document.visibilityState !== 'visible' || $('#shade').classList.contains('open') || route() !== '') return;
   let quieto = false; try { quieto = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {} if (quieto) return;
   document.querySelectorAll('#main .car-in').forEach(el => { if (el.children.length > 1 && !el.contains(document.activeElement)) carIr(el, (CAR[el.parentNode.dataset.car] || 0) + 1, true); }); }, 5000);
@@ -382,18 +395,20 @@ function despuesDeDibujar() {
   const go = () => q.forEach(l => { l.style.height = l.dataset.to + '%'; });
   if (window.requestAnimationFrame) requestAnimationFrame(() => requestAnimationFrame(go)); else go(); }
 // Líquido de color que llena la tarjeta según cómo va (0 a 1). Sin dato, queda un fondo bajito.
-function liquido(pct, key) { const p = pct === null || pct === undefined || isNaN(pct) ? 0.12 : Math.max(0.06, Math.min(1, pct)), to = Math.round(p * 82);
+function liquido(pct, key) { const p = pct === null || pct === undefined || isNaN(pct) ? 0.12 : Math.max(0.06, Math.min(1, pct)), to = Math.round(34 + p * 30);
   const ola = '<svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q25 0 50 6 T100 6 T150 6 T200 6 V12 H0Z"/></svg>';
   const desde = key ? (LIQ[key] === undefined ? 5 : LIQ[key]) : to; if (key) LIQ[key] = to;
   return '<span class="lq" aria-hidden="true" style="height:' + desde + '%"' + (desde !== to ? ' data-to="' + to + '"' : '') + '><span class="w1">' + ola + '</span><span class="w2">' + ola + '</span>' + (key ? estrellas(3) : '') + '</span>'; }
 function tileOf(sp) {
+  const pl0 = sp.tpl === 'plata' && L.plata(S.app, S.movs), sub0 = sp.tpl === 'plata' && L.budget(S.app, S.movs, today()).semanal;
   const d = spDef(sp); const href = isCore(sp) ? '#' + sp.tpl : '#sp-' + sp.id; let num = '', sub = '', pct = null, warn = false;
   if (sp.tpl === 'plata') { const b = L.budget(S.app, S.movs, today()); const pl = L.plata(S.app, S.movs); num = pl ? L.money(pl.total) : b.semanal ? L.money(b.dispSemana) : L.money(b.hoy); sub = pl ? (b.semanal ? 'tu plata · ' + L.money(b.dispSemana) + ' libres semana' : 'tu plata') : b.semanal ? 'libres esta semana' : 'gastado hoy'; pct = b.semanal ? Math.max(0, b.dispSemana) / b.semanal : null; warn = b.semanal && b.dispSemana < 0; }
   else if (sp.tpl === 'movimiento') { const h = hab(T()); num = h.pasos ? h.pasos.toLocaleString('es-CO') + ' pasos' : (h.agua || 0) + '/' + S.app.aguaMeta + ' agua'; sub = h.entreno ? 'entreno hecho' : 'entreno pendiente'; pct = h.pasos ? h.pasos / S.app.pasosMeta : (h.agua || 0) / S.app.aguaMeta; }
   else if (sp.tpl === 'agenda') { const t = T(); const open = S.app.tasks.filter(x => !x.hecho); const next = open.filter(x => x.fecha && x.fecha <= t).sort((a, z) => (a.hora || '99').localeCompare(z.hora || '99'))[0] || open.filter(x => x.fecha > t).sort((a, z) => a.fecha.localeCompare(z.fecha) || (a.hora || '99').localeCompare(z.hora || '99'))[0] || open.find(x => !x.fecha); const tt = S.app.tasks.filter(x => x.fecha === t); num = !next ? 'Libre' : next.fecha && next.fecha < t ? 'Atrasada' : next.fecha === t ? (next.hora || 'Hoy') : next.fecha ? L.shortDate(next.fecha) : 'Pendiente'; sub = next ? next.texto : tt.length ? tt.filter(x => x.hecho).length + ' de ' + tt.length + ' hechas' : 'sin pendientes'; pct = tt.length ? tt.filter(x => x.hecho).length / tt.length : null; }
   else if (sp.tpl === 'nosotros') { const p = S.shared.filter(x => x.kind === 'plan' && !x.hecho && (!x.fecha || x.fecha >= T())).sort((a, z) => (a.fecha || '9').localeCompare(z.fecha || '9'))[0]; const s = saldoTxt(); num = p ? (p.fecha ? L.shortDate(p.fecha) : 'Pronto') : s.short; sub = p ? p.texto : s.sub; }
   else { const s = spaceSummary(sp); num = s.num; sub = s.sub; pct = s.pct ?? null; warn = !!s.warn; }
-  return '<a class="g tile liq ' + d.c + '" href="' + href + '">' + liquido(pct, 'sp-' + sp.id) + '<div class="top" style="align-items:center"><span class="mini">' + ic(d.icon) + '</span>' + (warn ? '<span class="dot"></span>' : pct !== null && pct !== undefined ? '<span class="pc">' + Math.round(Math.max(0, pct) * 100) + '%</span>' : '') + '</div><div><div class="lbl">' + esc(sp.nombre || d.nombre) + (sp.shared ? ' · compartido' : '') + '</div><div class="num">' + esc(num) + '</div><div class="sub ell">' + esc(sub) + '</div></div></a>';
+  if (sp.tpl === 'plata') sub = pl0 ? 'Disponible' : sub0 ? 'Libres esta semana' : 'Gastado hoy'; else if (sp.tpl === 'movimiento') sub = hab(T()).entreno ? 'Entreno hecho' : 'En curso';
+  return '<a class="g tile liq ' + d.c + '" href="' + href + '">' + liquido(pct, 'sp-' + sp.id) + '<div class="tl-top"><span class="mini">' + ic(d.icon) + '</span><span class="tl-nm"><b>' + esc(sp.nombre || d.nombre) + (sp.shared ? ' · compartido' : '') + '</b><small>' + esc(sub) + '</small></span>' + (warn ? '<span class="dot"></span>' : '') + '</div><div class="num">' + esc(num) + '</div></a>';
 }
 function saldoTxt() { const open = S.shared.filter(x => x.kind === 'gasto' && !x.saldado); if (!open.length) return { short: '$ 0', sub: 'cuentas al día', net: 0 };
   let net = 0; const me = S.uid || 'yo'; for (const x of open) { const half = (+x.valor || 0) / 2; net += x.by === me ? half : -half; }
@@ -404,9 +419,9 @@ function plataCard() { const pl = L.plata(S.app, S.movs);
   if (!pl) return '<div class="g card menta" style="margin-top:14px;display:flex;gap:10px;align-items:center"><span class="mini menta">' + ic('plata') + '</span><span style="flex:1;min-width:0"><b style="display:block">¿Cuánta plata tienes hoy?</b><span class="sub">Dímelo una vez («tengo 500 mil», «tengo 200 mil en Nequi») y la llevo al día con cada gasto e ingreso.</span></span><button class="btn pri sm" data-a="saldoSheet">Decir</button></div>';
   const cu = Object.entries(pl.cuentas || {}).sort((a, z) => (+z[1].v || 0) - (+a[1].v || 0));
   const bq = L.budget(S.app, S.movs, today()), lv = bq.semanal ? Math.max(0, bq.dispSemana) / bq.semanal : pl.total > 0 ? 0.6 : 0.1;
-  return '<div class="g card menta liq" style="margin-top:14px">' + liquido(lv, 'plata-card') + '<div class="top"><div class="lbl">Tu plata · fluido</div><button class="btn tx sm" data-a="saldoSheet">Corregir</button></div><div class="big' + (pl.total < 0 ? ' neg' : '') + '">' + esc(L.money(pl.total)) + '</div>' +
-    '<p class="sub" style="margin:6px 0 0">Desde el ' + esc(L.shortDate(L.ymd(new Date(pl.at)))) + ': <span style="color:var(--menta-t)">+' + esc(L.money(pl.ing)) + ' entró</span> · <span>−' + esc(L.money(pl.gas)) + ' gastado</span></p>' +
-    (cu.length ? '<p class="sub" style="margin:4px 0 0">Lo último que dijiste: ' + cu.map(([k, x]) => esc(k) + ' ' + esc(L.money(x.v))).join(' · ') + '</p>' : '') + '</div>'; }
+  return '<div class="g card menta liq plhero" style="margin-top:14px">' + liquido(Math.min(lv, 1) * 0.5, 'plata-card') + '<div class="top"><div class="lbl">Tu plata · fluido</div><button class="btn tx sm" data-a="saldoSheet">Corregir</button></div><div class="big' + (pl.total < 0 ? ' neg' : '') + '">' + esc(L.money(pl.total)) + '</div>' +
+    '<p class="sub" style="margin:6px 0 0">Desde el ' + esc(L.shortDate(L.ymd(new Date(pl.at)))) + ': <span class="pos">+' + esc(L.money(pl.ing)) + '</span> entró · <span class="neg">−' + esc(L.money(pl.gas)) + '</span> gastado</p>' +
+    (cu.length ? '<div class="pl-ult"><span><i class="ddot"></i>' + esc(cu[0][0]) + ' · ' + esc(L.money(cu[0][1].v)) + '</span><span>Último registro</span></div>' : '') + '</div>'; }
 function saldoSheet() { const pl = L.plata(S.app, S.movs);
   openSheet(sheetHead('Tu plata', 'Lo que tienes hoy, sumando todo') + '<form data-form="saldo" class="stack" style="margin-top:14px"><label class="f">¿Cuánto tienes?<input name="valor" inputmode="numeric" required placeholder="500000" value="' + (pl ? Math.max(0, Math.round(pl.total)) : '') + '"></label><label class="f">¿Dónde?<select name="cuenta">' + opt(CUENTAS_UI, '') + '</select></label>' +
     '<p class="sub" style="margin:0">«Todo junto» reemplaza el total. Si eliges una cuenta, solo cambio lo de esa cuenta y sumo lo demás.</p><button class="btn pri">Guardar</button></form>'); }
@@ -1481,7 +1496,7 @@ const A = {
     if (r.ok) { toast('Listo, Face ID activado en este celular'); if ($('#shade').classList.contains('open')) settingsSheet(); else render(); }
     else if (m) { m.style.color = 'var(--coral-t)'; m.textContent = r.msg; } else toast(r.msg); },
   pkLater: () => { lsPut('da-pk-ofrecer', null); render(); },
-  animoHome: (id, v) => { const n = +v; if (!(n >= 1 && n <= 5)) return; habSet(T(), h => { h.animo = h.animo === n ? 0 : n; }); if (hab(T()).animo) logEv('Ánimo: ' + CARAS[n - 1][2]); },
+  animoHome: (id, v) => { const n = +v; if (!(n >= 1 && n <= 5)) return; habSet(T(), h => { h.animo = h.animo === n ? 0 : n; }); const m = MOODS.find(x => x[0] === n); if (hab(T()).animo) logEv('Ánimo: ' + m[2]); },
   habTog: (id, v) => { if (!['entreno', 'medita', 'leer'].includes(v)) return; habSet(T(), h => { h[v] = !h[v]; }); const n = { entreno: 'Ejercicio', medita: 'Meditar', leer: 'Leer' }[v]; logEv(n + (hab(T())[v] ? ' hecho hoy' : ' desmarcado')); },
   toggleEntreno: () => { habSet(T(), h => { h.entreno = !h.entreno; }); logEv(hab(T()).entreno ? 'Entreno hecho' : 'Desmarcaste el entreno'); },
   setMovMeta: (id, v) => setApp(a => { a.movMeta = v; }),
