@@ -180,8 +180,8 @@ function ready() { if (S.loaded) return; S.loaded = true; if (S.mode !== 'db' &&
 
 /* ================= Theme ================= */
 function applyTheme() { let t = S.app.theme; if (t === 'auto') { const vt = document.documentElement.dataset.theme; t = vt === 'light' ? 'niebla' : vt === 'dark' ? 'noche' : (matchMedia('(prefers-color-scheme: light)').matches ? 'niebla' : 'noche'); }
-  document.documentElement.setAttribute('data-t', t); const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', { noche: '#101417', grafito: '#1C1D22', niebla: '#EDF0F5', arena: '#F4EEE6' }[t] || '#101417');
-  const c = { noche: [['teal', -190, -170], ['ambar', 150, 470]], grafito: [['cielo', -120, -100], ['lila', 200, 300], ['menta', -80, 600]], niebla: [['cielo', -120, -100], ['coral', 200, 220], ['menta', -60, 580]], arena: [['ambar', -120, -100], ['coral', 200, 260], ['menta', -60, 600]] }[t];
+  document.documentElement.setAttribute('data-t', t); const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', { noche: '#090D0C', grafito: '#1C1D22', niebla: '#EDF0F5', arena: '#F4EEE6' }[t] || '#090D0C');
+  const c = { noche: [['menta', -190, -170], ['cielo', 160, 520]], grafito: [['cielo', -120, -100], ['lila', 200, 300], ['menta', -80, 600]], niebla: [['cielo', -120, -100], ['coral', 200, 220], ['menta', -60, 580]], arena: [['ambar', -120, -100], ['coral', 200, 260], ['menta', -60, 600]] }[t];
   $('#orbs').innerHTML = c.map(([k, x, y]) => '<span style="left:' + x + 'px;top:' + y + 'px;background:radial-gradient(circle,rgba(var(--' + k + '),var(--orb)) 0%,rgba(var(--' + k + '),0) 70%)"></span>').join(''); }
 try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme); } catch (e) {}
 new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
