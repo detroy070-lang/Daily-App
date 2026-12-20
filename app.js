@@ -1426,6 +1426,7 @@ const A = {
   vHelp: () => { kbStop(); micGuide(); }, vOff: () => kbStop(),
   vHold: () => { kbTyped = true; clearTimeout(kbTimer); vbarKb('typing'); $('#capIn').focus(); },
   vDone: () => stopMic(),
+  vzDone: () => vzDone(), vzCancel: () => vzCancel(), vzRetry: () => { vbar(''); vzStart(); },
   abonoAsk: id => abonoSheet(id),
   cfKind: (id, v, b) => { const i = +b.dataset.i, x = S.pend[i]; if (!x || x.kind === v) return; const name = x.concepto || x.nombre || x.quien || x.texto || ''; const val = x.valor || ''; const f = x.fecha || '';
     S.pend[i] = v === 'mov' ? { kind: 'mov', tipo: x.dir === 'meDeben' ? 'Ingreso' : 'Gasto', valor: val, concepto: name, cat: x.cat && CATS.includes(x.cat) ? x.cat : 'Otros', medio: '', fecha: f && f <= T() ? f : T(), compartido: false }
@@ -1623,6 +1624,7 @@ function micGuide() { const ios = isIOS();
     '<p class="sub" style="margin:0">' + (ios ? '¿No ves el micrófono? iPhone: Ajustes › General › Teclado › activa «Dictado».' : '¿No ves el micrófono? Abre los ajustes de tu teclado (Gboard o Samsung) y activa «Escritura por voz».') + '</p>' +
     '<button class="btn pri" style="width:100%;margin-top:14px" data-a="vStart">' + ic('mic', '#0B0C10') + 'Dictar ahora</button>'); }
 function setupMic() { const b = $('#micBtn'); b.hidden = false;
+  if (window.Voz && Voz.supported()) Voz.probe().then(ok => { VZ = ok; if (ok) { b.setAttribute('aria-label', 'Hablar'); b.hidden = false; } });
   if (!DICT) { b.setAttribute('aria-label', 'Dictar con el micrófono del teclado'); return; }
   b.setAttribute('aria-label', 'Hablar');
   DICT.onPartial(({ text }) => { heard = true; $('#capIn').value = (base + ' ' + text).trim(); vbarListen($('#capIn').value); });
@@ -1638,13 +1640,38 @@ function setupMic() { const b = $('#micBtn'); b.hidden = false;
     else if (voiceErr === 'no-speech' || !heard) toast('No te escuché. Toca el micrófono y habla de una.');
     else if (voiceErr && voiceErr !== 'aborted') toast('El dictado falló. Prueba con el micrófono del teclado.', 'Cómo', micGuide);
     voiceErr = ''; }); }
-function stopMic() { if (listening && DICT) DICT.stop().catch(() => {}); }
+function stopMic() { vzCancel(true); if (listening && DICT) DICT.stop().catch(() => {}); }
 $('#micBtn').addEventListener('click', () => {
+  if (VZ) { if (vz) { vzDone(); return; } if (!vzBusy) vzStart(); return; } // un toque: graba sin abrir el teclado
   if (DICT) { if (listening) { DICT.stop().catch(() => {}); return; } kbStop(); base = $('#capIn').value.trim(); heard = false; voiceErr = '';
     DICT.start().catch(() => { DICT = null; setupMic(); if (VPREF.guia) kbStart(); else micGuide(); }); return; }
   if (kbMode) { kbStop(); return; }
   if (!VPREF.guia) { micGuide(); return; }
   kbStart(); });
+
+/* ---- Voz por servidor: un toque graba (sin teclado), se transcribe en /api/voz y el texto queda editable en la barra ---- */
+let VZ = false, vz = null, vzBusy = false, vzLv = [];
+const vzTxt = (b, sub) => '<span class="vtx"><b>' + b + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</span>';
+function vzListen() { vzLv = []; vbar('<span class="vdot" aria-hidden="true"></span><span class="vtx"><b>Te escucho… <em id="vzT">0:00</em></b><span class="vwave" aria-hidden="true">' + '<i></i>'.repeat(14) + '</span><span>Tu voz se envía a OpenAI solo para pasarla a texto. No se guarda.</span></span><button type="button" class="ib" data-a="vzCancel" aria-label="Cancelar grabación">' + ic('x') + '</button><button type="button" class="btn pri sm" data-a="vzDone">Listo</button>'); }
+function vzDraw(l) { vzLv.push(l); if (vzLv.length > 14) vzLv.shift(); const bs = document.querySelectorAll('#vbar .vwave i'); bs.forEach((el, i) => { const v = vzLv[vzLv.length - bs.length + i]; el.style.transform = 'scaleY(' + (0.12 + Math.min(1, v || 0) * 0.88).toFixed(2) + ')'; }); }
+function vzFail(text, code) { vz = null; $('#micBtn').classList.remove('on'); $('#micBtn').setAttribute('aria-pressed', 'false');
+  if (code === 'sin_proveedor') { VZ = false; vbar(''); toast('La voz por servidor no está activada. Usa el micrófono del teclado.'); return; }
+  vbar('<span class="mini coral" aria-hidden="true">' + ic('mic') + '</span>' + vzTxt('No pude usar la voz', esc(text)) + '<button type="button" class="btn gl sm" data-a="vzRetry">Reintentar</button><button type="button" class="ib" data-a="vOff" aria-label="Cerrar">' + ic('x') + '</button>'); }
+async function vzStart() { if (vz || vzBusy) return; kbStop(); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {}
+  const b = $('#micBtn'); b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+  vbar('<span class="mini menta" aria-hidden="true">' + ic('mic') + '</span>' + vzTxt('Pidiendo permiso del micrófono…', 'Acéptalo para empezar a grabar.'));
+  try { vz = await Voz.start({ maxMs: Voz.MAX_MS, onLevel: vzDraw, onTick: ms => { const t = $('#vzT'); if (t) t.textContent = Voz.fmtTime(ms); },
+      onEnd: (why, r) => { if (why === 'max') { vz = null; vzProcess(r); } else vzFail('La grabación se interrumpió (llamada u otra app). Toca para intentar de nuevo.', 'interrumpido'); } });
+    vzListen(); } catch (e) { vzFail(e && e.text || 'No pude empezar a grabar.', e && e.code); } }
+async function vzDone() { if (!vz) return; const r = await vz.stop(); vz = null; vzProcess(r); }
+function vzCancel(quiet) { if (!vz) return; vz.cancel(); vz = null; $('#micBtn').classList.remove('on'); $('#micBtn').setAttribute('aria-pressed', 'false'); vbar(''); if (!quiet) toast('Grabación cancelada.'); }
+async function vzProcess(r) { const b = $('#micBtn'); b.classList.remove('on'); b.setAttribute('aria-pressed', 'false');
+  if (!r || r.tooShort || !r.voiced) { vbar(''); toast('No te escuché. Toca el micrófono y habla de una.'); return; } // no se envía audio vacío
+  vzBusy = true; vbar('<span class="mini menta" aria-hidden="true">' + ic('mic') + '</span><span class="vtx"><b>Pasando tu voz a texto…</b><div class="vprog"><i class="run" style="--vt:6s"></i></div></span>');
+  try { const tok = await (window.claude && window.claude.use('token')); const text = await Voz.transcribe(r.blob, tok);
+    const i = $('#capIn'); i.value = ((i.value.trim() ? i.value.trim() + ' ' : '') + text).trim();
+    vbar('<span class="mini menta" aria-hidden="true">' + ic('check') + '</span>' + vzTxt('Esto entendí', esc(i.value) + ' · Corrígelo si hace falta y toca ➜ para registrar.') + '<button type="button" class="btn gl sm" data-a="vzRetry">Repetir</button><button type="button" class="ib" data-a="vOff" aria-label="Cerrar">' + ic('x') + '</button>');
+  } catch (e) { vzBusy = false; vzFail(e && e.text || 'No pude pasar tu voz a texto.', e && e.code); return; } vzBusy = false; }
 
 /* ================= Teclado y pantalla ================= */
 // En iPhone el teclado tapa lo que está abajo: se mide y se sube la barra y las hojas.

@@ -212,6 +212,10 @@ a,button,label,summary{-webkit-tap-highlight-color:transparent}
 .vbar .vprog i.run{animation:vfill var(--vt,2.5s) linear forwards}
 @keyframes vfill{to{width:100%}}
 .vdot{width:10px;height:10px;border-radius:5px;background:rgb(var(--coral));flex:none;animation:pulse 1.2s ease-in-out infinite}
+.vbar .vtx em{font-style:normal;color:var(--mu);font-variant-numeric:tabular-nums;font-weight:600}
+.vwave{display:flex!important;align-items:center;gap:3px;height:24px;margin:4px 0}
+.vwave i{display:block;width:3px;height:24px;border-radius:2px;background:rgb(var(--menta));transform:scaleY(.12);transition:transform .09s linear}
+@media (prefers-reduced-motion:reduce){.vwave i{transition:none}}
 @media (prefers-reduced-motion:reduce){.vdot{animation:none}}
 img{flex:none}
 .kbd{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding:8px;border-radius:14px;background:rgba(127,127,127,.18)}
@@ -383,6 +387,7 @@ html.entrando,html.entrando body{overflow:hidden}
 <script src="/version.js"></script>
 <script src="/frases.js"></script>
 <script src="/entrada.js"></script>
+<script src="/voz.js"></script>
 <script src="/config.js"></script>
 <script src="/vendor/supabase.js"></script>
 <script src="/sd-cloud.js"></script>
