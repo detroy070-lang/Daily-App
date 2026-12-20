@@ -118,6 +118,22 @@ figcaption b{color:var(--ink);font-weight:600}
 .msg{padding:9px 11px;font-size:12px;line-height:1.4;border-color:rgba(var(--coral),.35)}
 .tienda{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tienda div{aspect-ratio:1;border-radius:12px;border:1.5px dashed rgba(255,255,255,.16);display:grid;place-items:center;font-size:9.5px;color:var(--mu);text-align:center;padding:2px}
+.vasos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.vasos.b{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vaso{position:relative;overflow:hidden;isolation:isolate;height:96px;padding:8px 8px 7px;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between}
+.vasos.b .vaso{height:66px;flex-direction:row;align-items:flex-end;justify-content:space-between;padding:8px 10px}
+.vaso>:not(.lq){position:relative;z-index:1}
+.vaso .lq{position:absolute;left:0;right:0;bottom:0;z-index:0;height:var(--p);background:linear-gradient(180deg,rgba(var(--c),.55),rgba(var(--c),.22));border-radius:46% 54% 0 0/12px 10px 0 0;box-shadow:0 -2px 10px rgba(var(--c),.35)}
+.vaso .vt{font-size:10.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vaso .vn{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.vasos.b .vaso .vt{align-self:flex-start}
+.vaso.menta{--c:var(--menta)}.vaso.cielo{--c:var(--cielo)}.vaso.ambar{--c:var(--ambar)}.vaso.coral{--c:var(--coral)}
+.wids.bajo .wid{min-height:96px}
+.una{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;font-size:12.5px}
+.una span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.una small{color:var(--mu);font-size:11px;flex:none}
+h2.var{font:500 26px/1.2 var(--serif);color:var(--crema);margin:40px 0 6px;overflow-wrap:break-word}
+p.rec{margin:0 0 0;color:var(--mu);max-width:70ch}
+p.rec b{color:var(--ink)}
 section.exp{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px}
 section.exp article{padding:20px 22px}
 section.exp h2{margin:0 0 10px;font:500 24px/1.2 var(--serif);color:var(--crema);overflow-wrap:break-word}
@@ -133,6 +149,31 @@ a:focus-visible{outline:2px solid var(--menta-t);outline-offset:2px}
 </style></head><body><div class="wrap">
 <header class="int"><h1>Ronda 5: Orden</h1><p>Maqueta para que Daniel la mire antes de construir. Los cuadros punteados dorados son imágenes que Daniel va a crear; los textos y números son de ejemplo.</p></header>
 
+<h2 class="var">Inicio con tus 4 cuadritos: 2 formas de acomodarlo</h2>
+<p class="rec">Te recomiendo la <b>A</b>: los vasitos altos se ven más como vasos que se llenan, y queda espacio para ver tu día por horas sin bajar. La B deja leer mejor los números, pero esconde el día en una línea.</p>
+<div class="tel-fila">
+<figure><div class="tel" role="img" aria-label="Variante A: fila de 4 vasitos">
+<div class="sb"><span>9:15</span><span>86%</span></div>
+<div class="top"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span class="av"><span>D</span><i></i></span></div>
+<div class="hola"><h2>Hola, Daniel</h2><p>Domingo 20 de diciembre</p></div>
+<div class="wids bajo"><div class="g wid"><span class="wt">Proverbio</span><span class="vq">Pon en manos del Señor tus obras, y tus proyectos se cumplirán.</span><span class="vr">Proverbios 16:3</span></div><div class="g wid"><span class="wt"><span class="d"></span>Recuerda</span><span class="rt">A las 3:00 p. m. llamada con Lucas</span><span class="puntos"><i class="on"></i><i></i><i></i></span></div></div>
+<div class="vasos"><div class="g vaso menta" style="--p:62%"><span class="lq"></span><span class="vt">Plata</span><span class="vn">770 mil</span></div><div class="g vaso cielo" style="--p:40%"><span class="lq"></span><span class="vt">Movimiento</span><span class="vn">4/8</span></div><div class="g vaso ambar" style="--p:30%"><span class="lq"></span><span class="vt">Agenda</span><span class="vn">3 p. m.</span></div><div class="g vaso coral" style="--p:75%"><span class="lq"></span><span class="vt">Emociones</span><span class="vn">🙂</span></div></div>
+<div class="animo"><span>Empezaste así</span><span class="caras"><span class="cara">😞</span><span class="cara">🙁</span><span class="cara">😐</span><span class="cara on">🙂</span><span class="cara">😄</span></span></div>
+<div class="g dia"><div class="sec"><b>Tu día</b><span>2 de 5 hechas</span></div><ul class="linea" style="margin-top:4px"><li class="ok"><span class="h">8:30</span><span class="x">Trabajo: correos</span><span class="ck on"></span></li><li class="ahora"><span class="h">10:00</span><span class="x">Propuesta Luxor</span><span class="ck"></span></li><li><span class="h">3:00 p. m.</span><span class="x">Llamada con Lucas</span><span class="ck"></span></li></ul></div>
+<div class="cap"><span>Escribe o toca para hablar</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+</div><figcaption><b>Variante A, la que te recomiendo.</b> Los 4 cuadritos en una fila, como 4 vasitos altos. Todo cabe sin bajar y alcanzas a ver 3 horas de tu día.</figcaption></figure>
+<figure><div class="tel" role="img" aria-label="Variante B: cuadritos 2 por 2 bajitos">
+<div class="sb"><span>9:15</span><span>86%</span></div>
+<div class="top"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span class="av"><span>D</span><i></i></span></div>
+<div class="hola"><h2>Hola, Daniel</h2><p>Domingo 20 de diciembre</p></div>
+<div class="wids bajo"><div class="g wid"><span class="wt">Proverbio</span><span class="vq">Pon en manos del Señor tus obras, y tus proyectos se cumplirán.</span><span class="vr">Proverbios 16:3</span></div><div class="g wid"><span class="wt"><span class="d"></span>Recuerda</span><span class="rt">A las 3:00 p. m. llamada con Lucas</span><span class="puntos"><i class="on"></i><i></i><i></i></span></div></div>
+<div class="vasos b"><div class="g vaso menta" style="--p:62%"><span class="lq"></span><span class="vt">Plata</span><span class="vn">770 mil</span></div><div class="g vaso cielo" style="--p:40%"><span class="lq"></span><span class="vt">Movimiento</span><span class="vn">4/8</span></div><div class="g vaso ambar" style="--p:30%"><span class="lq"></span><span class="vt">Agenda</span><span class="vn">3 p. m.</span></div><div class="g vaso coral" style="--p:75%"><span class="lq"></span><span class="vt">Emociones</span><span class="vn">🙂</span></div></div>
+<div class="animo"><span>Empezaste así</span><span class="caras"><span class="cara">😞</span><span class="cara">🙁</span><span class="cara">😐</span><span class="cara on">🙂</span><span class="cara">😄</span></span></div>
+<div class="g una"><span><b>Tu día:</b> 10:00 Propuesta Luxor</span><small>2 de 5 ›</small></div>
+<div class="cap"><span>Escribe o toca para hablar</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+</div><figcaption><b>Variante B.</b> Los 4 cuadritos en 2 por 2, más bajitos y con más espacio para el número. El día queda en una sola línea que abre Mi agenda.</figcaption></figure>
+</div>
+<h2 class="var">Las demás pantallas</h2>
 <div class="tel-fila">
 
 <!-- 1. Inicio la primera vez -->
