@@ -1,0 +1,353 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily App: ronda 6, paso a paso</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+/* Ronda 6: ingreso paso a paso (un paso por pantalla), gimnasio, carita a la derecha y chat con Gota.
+   Tema noche de Daily App. Firma: cada pantalla pide UNA sola cosa, con título grande y una línea de ayuda. */
+:root{--bg:#101417;--ink:#EEF0F0;--mu:#9DA6A8;--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--line:rgba(255,255,255,.10);--crema:#EADBC2;
+--menta:95,208,181;--ambar:229,180,95;--coral:238,138,120;--cielo:106,166,230;--lila:170,150,235;--rojo:232,96,92;--verde:110,200,120;
+--menta-t:#5FD0B5;--ambar-t:#E5B45F;--coral-t:#EE8A78;--cielo-t:#6AA6E6;--rojo-t:#F07B74;--verde-t:#7FD08A;
+--serif:"Newsreader",Georgia,serif;--sans:"Inter",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+body{background:radial-gradient(600px 400px at 10% -5%,rgba(var(--menta),.16),transparent 70%),radial-gradient(500px 420px at 95% 105%,rgba(var(--ambar),.12),transparent 70%),var(--bg);background-attachment:fixed}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 60px}
+header.int h1{font:500 32px/1.15 var(--serif);color:var(--crema);margin:0 0 8px}
+header.int p{margin:0;color:var(--mu);max-width:62ch}
+h2.sec{font:500 24px/1.2 var(--serif);color:var(--crema);margin:40px 0 4px}
+p.sec{margin:0;color:var(--mu);max-width:62ch}
+.fila{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:26px;margin-top:20px}
+figure{margin:0;scroll-margin-top:8px}
+figcaption{margin:10px auto 0;max-width:370px;font-size:14px;color:var(--mu)}
+figcaption b{color:var(--ink);font-weight:600}
+.tel{position:relative;width:100%;max-width:370px;height:780px;margin:0 auto;border-radius:40px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(var(--menta),.10),transparent 34%),linear-gradient(0deg,rgba(var(--ambar),.08),transparent 40%),#0d1114;overflow:hidden;padding:16px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.sb{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);padding:0 6px}
+.nav{display:flex;align-items:center;gap:12px}
+.atras{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;color:var(--ink);flex:none}
+.atras svg{width:18px;height:18px}
+.prog{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.prog i{height:5px;border-radius:3px;background:var(--glass2)}.prog i.on{background:var(--menta-t)}
+.paso{font-size:12.5px;color:var(--mu);font-weight:600;letter-spacing:.2px}
+.tit{font:500 31px/1.12 var(--serif);color:var(--crema);margin:2px 0 0}
+.ayuda{margin:-6px 0 0;font-size:14px;color:var(--mu)}
+.prio{display:grid;gap:12px;margin-top:4px}
+.pr{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;padding:18px;border-radius:22px;border:1.5px solid var(--line);background:var(--glass);text-align:left}
+.pr .pt{width:44px;height:44px;border-radius:22px;grid-row:span 2}
+.pr b{font-size:19px}.pr span{font-size:13.5px;color:var(--mu)}
+.pr.rojo .pt{background:rgb(var(--rojo));box-shadow:0 0 22px rgba(var(--rojo),.45)}.pr.rojo{border-color:rgba(var(--rojo),.35)}
+.pr.ama .pt{background:rgb(var(--ambar));box-shadow:0 0 22px rgba(var(--ambar),.4)}.pr.ama{border-color:rgba(var(--ambar),.3)}
+.pr.ver .pt{background:rgb(var(--verde));box-shadow:0 0 22px rgba(var(--verde),.4)}.pr.ver{border-color:rgba(var(--verde),.3)}
+.chip{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;height:32px;padding:0 12px;border-radius:16px;background:var(--glass2);font-size:13.5px;font-weight:600}
+.chip i{width:10px;height:10px;border-radius:5px}
+.campo{height:64px;border-radius:18px;border:1.5px solid rgba(var(--menta),.6);background:var(--glass2);display:flex;align-items:center;padding:0 18px;font-size:21px;font-weight:600}
+.campo .cur{width:2px;height:26px;background:var(--menta-t);margin-left:2px}
+.campo.vacio{color:var(--mu);font-weight:500;border-color:var(--line)}
+.sug{display:flex;flex-wrap:wrap;gap:8px}
+.sug span{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);font-size:13.5px;display:inline-flex;align-items:center;color:var(--mu)}
+.esp{flex:1}
+.btn{height:56px;border-radius:28px;border:0;display:grid;place-items:center;font-size:17px;font-weight:700;color:#0d1114;background:linear-gradient(90deg,var(--menta-t),var(--cielo-t))}
+.btn.gl{background:var(--glass2);color:var(--ink);border:1px solid var(--line)}
+.lnk{text-align:center;font-size:14px;color:var(--cielo-t);font-weight:600}
+.rueda{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px;border-radius:24px;background:var(--glass);border:1px solid var(--line);position:relative}
+.rueda:before{content:"";position:absolute;left:10px;right:10px;top:50%;height:58px;margin-top:-29px;border-radius:16px;background:rgba(var(--menta),.12);border:1px solid rgba(var(--menta),.35)}
+.col{display:grid;gap:4px;text-align:center;position:relative}
+.col span{height:44px;display:grid;place-items:center;font-size:18px;color:var(--mu);opacity:.45}
+.col span.m{height:58px;font-size:32px;font-weight:700;color:var(--ink);opacity:1}
+.col span.c{opacity:.7}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.op{display:grid;gap:8px;justify-items:start;padding:16px;border-radius:20px;border:1.5px solid var(--line);background:var(--glass);min-height:118px}
+.op .ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--glass2)}
+.op .ic svg{width:20px;height:20px}
+.op b{font-size:16px}.op span{font-size:12.5px;color:var(--mu);line-height:1.35}
+.op.on{border-color:rgba(var(--menta),.7);background:rgba(var(--menta),.10)}
+.lista{display:grid;gap:0;border-radius:20px;border:1px solid var(--line);background:var(--glass);padding:4px 16px}
+.it{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.it:last-child{border:0}
+.it i{width:12px;height:12px;border-radius:6px}
+.it b{font-size:15.5px;display:block}.it small{font-size:12.5px;color:var(--mu)}
+.it em{font-style:normal;font-size:13px;color:var(--mu)}
+.dot-r{background:rgb(var(--rojo))}.dot-a{background:rgb(var(--ambar))}.dot-v{background:rgb(var(--verde))}
+.sel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sel span{height:44px;border-radius:14px;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;font-size:14.5px;font-weight:600}
+.sel span.on{background:rgba(var(--coral),.18);border-color:rgba(var(--coral),.6)}
+.dia{display:grid;grid-template-columns:96px 1fr;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.dia:last-child{border:0}
+.dia b{font-weight:600}.dia span{color:var(--mu);font-size:14px}
+.dia.on{color:var(--coral-t)}.dia.on span{color:var(--coral-t);font-weight:700}
+.tag{font-size:11.5px;font-weight:700;color:#0d1114;background:var(--menta-t);border-radius:10px;padding:2px 8px;justify-self:start}
+.chat{display:flex;flex-direction:column;gap:10px}
+.bu{max-width:84%;padding:11px 14px;border-radius:20px;font-size:15px;line-height:1.4}
+.bu.ia{background:var(--glass2);border-top-left-radius:6px;align-self:flex-start}
+.bu.yo{background:rgba(var(--menta),.22);border-top-right-radius:6px;align-self:flex-end}
+.quien{display:flex;align-items:center;gap:10px}
+.ava{width:42px;height:42px;border-radius:21px;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff 0,rgba(var(--menta),.9) 30%,rgba(var(--cielo),.9) 75%);color:#0d1114;font-weight:800;box-shadow:0 0 18px rgba(var(--menta),.35)}
+.quien b{display:block;font-size:16px}.quien small{color:var(--mu);font-size:12.5px}
+.acc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-self:stretch}
+.acc span{min-height:42px;border-radius:14px;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;text-align:center;font-size:13px;font-weight:600;padding:4px}
+.acc span.p{background:rgba(var(--menta),.2);border-color:rgba(var(--menta),.55)}
+.tarj{align-self:flex-start;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;border:1px solid rgba(var(--menta),.4);background:rgba(var(--menta),.08);font-size:13.5px}
+.tarj .ok{color:var(--menta-t);font-weight:800}.tarj u{color:var(--cielo-t);text-decoration:none;font-weight:600;margin-left:4px}
+.barra{height:54px;border-radius:27px;border:1px solid var(--line);background:var(--glass);display:flex;align-items:center;padding:0 6px 0 18px;color:var(--mu);font-size:15px}
+.barra .env{margin-left:auto;width:42px;height:42px;border-radius:21px;background:linear-gradient(135deg,var(--menta-t),var(--cielo-t))}
+.notif{border-radius:22px;background:rgba(30,36,40,.92);border:1px solid var(--line);padding:14px;display:grid;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.notif .h{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mu)}
+.notif .h i{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--menta-t),var(--cielo-t))}
+/* Carita */
+.top{display:flex;justify-content:space-between;align-items:center}
+.ib{width:42px;height:42px;border-radius:21px;background:var(--glass);border:1px solid var(--line)}
+.sal{font:500 27px/1.15 var(--serif);color:var(--crema);margin:0}
+.salw{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+.car{position:relative;width:48px;height:48px;border-radius:24px;display:grid;place-items:center;font-size:26px;background:var(--glass2);border:1px solid var(--line)}
+.car .q{position:absolute;right:-3px;top:-3px;width:18px;height:18px;border-radius:9px;background:var(--lila,#aa96eb);background:rgb(var(--lila));color:#0d1114;font-size:11px;font-weight:800;display:grid;place-items:center}
+.car.brilla{border-color:rgba(var(--ambar),.6);box-shadow:0 0 0 5px rgba(var(--ambar),.10),0 0 26px rgba(var(--ambar),.45)}
+.vasos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vasos div{height:104px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(0deg,rgba(var(--menta),.28),rgba(var(--menta),.05) 55%,transparent 56%),var(--glass)}
+.vasos div:nth-child(2){background:linear-gradient(0deg,rgba(var(--coral),.28),rgba(var(--coral),.05) 40%,transparent 41%),var(--glass)}
+.vasos div:nth-child(3){background:linear-gradient(0deg,rgba(var(--cielo),.28),rgba(var(--cielo),.05) 30%,transparent 31%),var(--glass)}
+.vasos div:nth-child(4){background:linear-gradient(0deg,rgba(var(--lila),.28),rgba(var(--lila),.05) 50%,transparent 51%),var(--glass)}
+.capa{position:absolute;inset:0;background:rgba(8,10,12,.55);backdrop-filter:blur(3px)}
+.vbar{position:absolute;right:16px;top:70px;width:72px;padding:10px 0;border-radius:36px;background:rgba(30,36,40,.96);border:1px solid var(--line);display:grid;gap:4px;justify-items:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.vbar span{width:56px;height:56px;border-radius:28px;display:grid;place-items:center;font-size:28px;opacity:.75}
+.vbar span.m{background:rgba(var(--ambar),.2);border:1.5px solid rgba(var(--ambar),.7);opacity:1;font-size:34px;width:62px;height:62px}
+.vbar small{font-size:10.5px;color:var(--mu)}
+.preg{position:absolute;right:16px;top:126px;width:230px;border-radius:18px;background:rgba(30,36,40,.96);border:1px solid var(--line);padding:12px;display:grid;gap:8px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.preg p{margin:0;font-size:14px}
+.preg .acc span{min-height:34px;font-size:12.5px}
+.art{max-width:760px;margin-top:14px;padding:20px 22px;border-radius:22px;border:1px solid var(--line);background:var(--glass)}
+.art h3{font:500 21px/1.2 var(--serif);color:var(--crema);margin:0 0 6px}
+.art p,.art li{color:#cfd5d6;font-size:15px}
+.art ul{padding-left:20px;margin:8px 0}
+.nom{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:10px}
+.nom div{padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.nom b{font:500 22px/1.1 var(--serif);color:var(--crema);display:block}
+.nom span{font-size:13.5px;color:var(--mu)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}th{color:var(--mu);font-weight:600}
+</style></head><body><div class="wrap">
+<header class="int"><h1>Ronda 6: un paso a la vez</h1>
+<p>Cada pantalla pide una sola cosa, con título grande y una línea de ayuda. Abajo: el gimnasio, la carita a la derecha y el chat con tu compañero. Es una maqueta: todavía no está en la app.</p></header>
+
+<h2 class="sec">1. Planea tu día en 4 pasos</h2>
+<p class="sec">Prioridad, qué, hora y aviso. Atrás siempre disponible y una barrita arriba que muestra en qué paso vas.</p>
+<div class="fila">
+
+<figure id="p1"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="nav"><span class="atras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></span><div class="prog"><i class="on"></i><i></i><i></i><i></i></div></div>
+<div class="paso">PASO 1 DE 4</div>
+<h3 class="tit">¿Qué tan importante es?</h3>
+<p class="ayuda">Elige uno. Después me dices qué es.</p>
+<div class="prio">
+<div class="pr rojo"><i class="pt"></i><b>Sí o sí</b><span>Tiene que pasar hoy</span></div>
+<div class="pr ama"><i class="pt"></i><b>Hay que</b><span>Importante, pero se puede mover</span></div>
+<div class="pr ver"><i class="pt"></i><b>Quiero</b><span>Si me alcanza el tiempo</span></div>
+</div>
+</div><figcaption><b>Paso 1 · Prioridad.</b> Tres colores grandes. Tocas uno y pasa solo al siguiente paso.</figcaption></figure>
+
+<figure id="p2"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="nav"><span class="atras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18 9 12l6-6"/></svg></span><div class="prog"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+<div class="paso">PASO 2 DE 4</div>
+<span class="chip"><i class="dot-r"></i>Sí o sí</span>
+<h3 class="tit">¿Qué vas a hacer?</h3>
+<p class="ayuda">Una frase corta basta.</p>
+<div class="campo">Gimnasio<span class="cur"></span></div>
+<div class="sug"><span>Gimnasio</span><span>Llamar a mamá</span><span>Pagar internet</span></div>
+<div class="esp"></div>
+<div class="btn">Siguiente</div>
+</div><figcaption><b>Paso 2 · Qué.</b> Una sola línea. Abajo salen tus cosas de siempre para tocarlas sin escribir.</figcaption></figure>
+
+<figure id="p3"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="nav"><span class="atras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18 9 12l6-6"/></svg></span><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+<div class="paso">PASO 3 DE 4</div>
+<span class="chip"><i class="dot-r"></i>Gimnasio</span>
+<h3 class="tit">¿A qué hora?</h3>
+<p class="ayuda">Desliza para elegir la hora.</p>
+<div class="rueda">
+<div class="col"><span>4</span><span class="c">5</span><span class="m">6</span><span class="c">7</span><span>8</span></div>
+<div class="col"><span></span><span class="c">30</span><span class="m">00</span><span class="c">30</span><span></span></div>
+<div class="col"><span></span><span></span><span class="m">a. m.</span><span class="c">p. m.</span><span></span></div>
+</div>
+<div class="esp"></div>
+<div class="lnk">No tiene hora fija</div>
+<div class="btn">Siguiente</div>
+</div><figcaption><b>Paso 3 · Hora.</b> Una rueda como la del reloj del iPhone, de 30 en 30 minutos. Si no tiene hora, un toque abajo.</figcaption></figure>
+
+<figure id="p4"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="nav"><span class="atras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18 9 12l6-6"/></svg></span><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+<div class="paso">PASO 4 DE 4</div>
+<span class="chip"><i class="dot-r"></i>Gimnasio · 6:00 a. m.</span>
+<h3 class="tit">¿Te aviso?</h3>
+<p class="ayuda">Te aviso 10 minutos antes.</p>
+<div class="g2">
+<div class="op"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2 7M19 4l3 3"/></svg></span><b>Alarma</b><span>Suena aunque el celular esté en silencio</span></div>
+<div class="op on"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b>Mensaje</b><span>Te escribo como en un chat</span></div>
+<div class="op"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><b>Calendario</b><span>Lo pongo en tu calendario</span></div>
+<div class="op"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg></span><b>No hace falta</b><span>Solo queda en tu día</span></div>
+</div>
+<div class="esp"></div>
+<div class="btn">Listo, agregar</div>
+</div><figcaption><b>Paso 4 · Aviso.</b> Cuatro opciones del mismo tamaño. Al tocar «Listo» vuelve a tu día.</figcaption></figure>
+
+<figure id="p5"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="nav"><span class="atras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div>
+<h3 class="tit">Tu día</h3>
+<p class="ayuda">Domingo 20 de diciembre · 3 cosas</p>
+<div class="lista">
+<div class="it"><i class="dot-r"></i><div><b>Gimnasio</b><small>Sí o sí · te aviso con mensaje</small></div><em>6:00 a. m.</em></div>
+<div class="it"><i class="dot-a"></i><div><b>Propuesta Luxor</b><small>Hay que · alarma</small></div><em>10:00 a. m.</em></div>
+<div class="it"><i class="dot-v"></i><div><b>Leer 20 minutos</b><small>Quiero</small></div><em>Sin hora</em></div>
+</div>
+<div class="esp"></div>
+<div class="btn gl">＋ Agregar otra cosa</div>
+<div class="btn">Listo, este es mi día</div>
+</div><figcaption><b>Al terminar.</b> Tu día en orden por hora, cada cosa con su color. «Agregar otra» repite los 4 pasos.</figcaption></figure>
+</div>
+
+<h2 class="sec">2. Gimnasio: tu semana de entreno</h2>
+<p class="sec">Aquí no hay prioridad: el entreno se hace. Se pregunta qué te toca, a qué hora y cómo te aviso.</p>
+<div class="fila">
+
+<figure id="p6"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="nav"><span class="atras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></span><div class="prog"><i class="on"></i><i></i><i></i><i></i></div></div>
+<div class="paso">PASO 1 DE 4</div>
+<h3 class="tit">¿Planeas el día o la semana?</h3>
+<p class="ayuda">Con la semana lista, cada día solo confirmas.</p>
+<div class="prio">
+<div class="pr" style="border-color:rgba(var(--coral),.55);background:rgba(var(--coral),.08)"><i class="pt" style="background:rgb(var(--coral))"></i><b>La semana</b><span class="tag" style="justify-self:start">Recomendado</span></div>
+<div class="pr"><i class="pt" style="background:var(--glass2)"></i><b>Solo hoy</b><span>Para un día suelto</span></div>
+</div>
+</div><figcaption><b>Paso 1.</b> Día o semana. La semana va primero porque es lo que más ayuda.</figcaption></figure>
+
+<figure id="p7"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="nav"><span class="atras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18 9 12l6-6"/></svg></span><div class="prog"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+<div class="paso">PASO 2 DE 4</div>
+<h3 class="tit">¿Qué te toca cada día?</h3>
+<p class="ayuda">Toca un día y elige abajo.</p>
+<div class="lista" style="padding:2px 16px">
+<div class="dia on"><b>Lunes</b><span>Pecho</span></div>
+<div class="dia"><b>Martes</b><span>Espalda</span></div>
+<div class="dia"><b>Miércoles</b><span>Pierna</span></div>
+<div class="dia"><b>Jueves</b><span>Superior</span></div>
+<div class="dia"><b>Viernes</b><span>Inferior</span></div>
+<div class="dia"><b>Sábado</b><span>Descanso</span></div>
+<div class="dia"><b>Domingo</b><span>Descanso</span></div>
+</div>
+<div class="sel"><span class="on">Pecho</span><span>Espalda</span><span>Pierna</span><span>Superior</span><span>Inferior</span><span>Descanso</span></div>
+</div><figcaption><b>Paso 2 · Qué te toca.</b> Los 7 días en una lista fija; abajo las 6 rutinas en cuadrícula.</figcaption></figure>
+
+<figure id="p8"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="nav"><span class="atras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18 9 12l6-6"/></svg></span><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+<div class="paso">PASO 4 DE 4</div>
+<span class="chip">5 días · 6:00 a. m.</span>
+<h3 class="tit">¿Cómo te aviso?</h3>
+<p class="ayuda">A la hora te escribo y tú respondes con un toque.</p>
+<div class="g2">
+<div class="op on"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b>Mensaje</b><span>Con botones para responder</span></div>
+<div class="op"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2 7M19 4l3 3"/></svg></span><b>Alarma</b><span>Suena fuerte</span></div>
+</div>
+<div class="esp"></div>
+<div class="btn">Guardar mi semana</div>
+</div><figcaption><b>Pasos 3 y 4.</b> La hora va con la misma rueda (paso 3). Aquí, cómo te aviso.</figcaption></figure>
+
+<figure id="p9"><div class="tel" style="background:linear-gradient(180deg,rgba(var(--coral),.14),transparent 40%),#0d1114">
+<div class="sb"><span>6:00</span><span>●●● ▮</span></div>
+<div class="notif"><div class="h"><i></i>Daily App · ahora</div>
+<div style="font-size:15px"><b>Daniel, son las 6:00.</b> Hoy te toca pecho. ¿Cómo vas?</div>
+<div class="acc"><span class="p">Ya estoy allá</span><span>Lo aplazo 30 min</span><span>Hoy no</span></div></div>
+<div class="chat" style="margin-top:8px">
+<div class="bu ia">Daniel, son las 6:00. Hoy te toca pecho. ¿Cómo vas?</div>
+<div class="bu yo">Ya estoy allá</div>
+<div class="bu ia">¡Eso! Van 2 de 5 entrenos esta semana.</div>
+</div>
+<div class="esp"></div>
+<div class="barra">Escríbeme…<span class="env"></span></div>
+</div><figcaption><b>A la hora.</b> Un mensaje tipo chat con 3 botones. Lo que respondas suma (o no) a tu semana. «Lo aplazo» te vuelve a escribir en 30 min.</figcaption></figure>
+</div>
+
+<h2 class="sec">3. Cómo te sientes: la carita a la derecha</h2>
+<p class="sec">Un circulito pequeño junto al saludo. Lo tocas, se abre una barrita vertical y eliges.</p>
+<div class="fila">
+
+<figure id="p10"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="top"><span class="ib"></span><span class="ib"></span></div>
+<div class="salw"><div><h3 class="sal">Buenos días, Daniel</h3><span class="ayuda" style="margin:0">Domingo 20 de diciembre</span></div><div class="car">🙂<span class="q">?</span></div></div>
+<div class="vasos"><div></div><div></div><div></div><div></div></div>
+<div class="lista"><div class="it"><i class="dot-r"></i><div><b>Gimnasio</b><small>Sí o sí</small></div><em>6:00 a. m.</em></div><div class="it"><i class="dot-a"></i><div><b>Propuesta Luxor</b><small>Hay que</small></div><em>10:00 a. m.</em></div></div>
+</div><figcaption><b>Cerrado.</b> El circulito con la carita y un «?» chiquito: «¿Cómo te sientes?».</figcaption></figure>
+
+<figure id="p11"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="top"><span class="ib"></span><span class="ib"></span></div>
+<div class="salw"><div><h3 class="sal">Buenos días, Daniel</h3><span class="ayuda" style="margin:0">Domingo 20 de diciembre</span></div><div class="car" style="opacity:0">🙂</div></div>
+<div class="vasos"><div></div><div></div><div></div><div></div></div>
+<div class="capa"></div>
+<div class="vbar"><span>😄</span><span>🙂</span><span class="m">😐</span><span>🙁</span><span>😞</span><small>Desliza</small></div>
+</div><figcaption><b>Abierto.</b> Al tocarla se despliega la barra: la que tocaste queda en el medio, las mejores arriba y las difíciles abajo.</figcaption></figure>
+
+<figure id="p12"><div class="tel">
+<div class="sb"><span>1:30</span><span>●●● ▮</span></div>
+<div class="top"><span class="ib"></span><span class="ib"></span></div>
+<div class="salw"><div><h3 class="sal">Buenas tardes, Daniel</h3><span class="ayuda" style="margin:0">Domingo 20 de diciembre</span></div><div class="car brilla">😄</div></div>
+<div class="vasos"><div></div><div></div><div></div><div></div></div>
+<div class="preg"><p>¿Sigues así o cambió algo?</p><div class="acc"><span>Mejor</span><span class="p">Igual</span><span>Peor</span></div></div>
+</div><figcaption><b>Durante el día.</b> La carita elegida brilla suave. Máximo 2 veces al día te pregunta si sigues igual, y se va sola si no respondes.</figcaption></figure>
+</div>
+
+<h2 class="sec">4. Tu compañero en el chat</h2>
+<p class="sec">Le cuentas tus cosas en pocas palabras. Si mencionas plata, una actividad o cómo te sientes, lo anota solo y te muestra una tarjetica para deshacer.</p>
+<div class="fila">
+
+<figure id="p13"><div class="tel">
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="quien"><span class="atras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18 9 12l6-6"/></svg></span><span class="ava">G</span><div><b>Gota</b><small>Tu compañero de Daily App</small></div></div>
+<div class="chat">
+<div class="bu ia">Hola, Daniel. ¿Cómo va el día?</div>
+<div class="bu yo">almorcé 20 mil y ya fui al gym</div>
+<div class="bu ia">¡Bien ahí! Ya lo anoté.</div>
+<div class="tarj"><span class="ok">✓</span>Anoté $20.000 en comida<u>Deshacer</u></div>
+<div class="tarj"><span class="ok">✓</span>Gimnasio hecho<u>Deshacer</u></div>
+<div class="bu yo">estoy medio cansado</div>
+<div class="bu ia">Normal después de entrenar. ¿Dormiste bien anoche?</div>
+</div>
+<div class="esp"></div>
+<div class="barra">Cuéntame en pocas palabras…<span class="env"></span></div>
+</div><figcaption><b>El chat.</b> Respuestas cortas y al grano. Lo que anota sale como tarjetica con «Deshacer».</figcaption></figure>
+</div>
+
+<div class="art"><h3>3 nombres para el compañero</h3>
+<div class="nom">
+<div><b>Gota</b><span>Tranquilo y cercano, como un amigo que te cuida. Va con la gota de la entrada: «una gota a la vez».</span></div>
+<div><b>Lumi</b><span>Alegre y animador. Te celebra lo pequeño y te empuja con cariño.</span></div>
+<div><b>Nilo</b><span>Sereno y directo, como un río. Pocas palabras, buenos consejos.</span></div>
+</div></div>
+
+<div class="art"><h3>Cómo se cuida a la persona</h3>
+<ul>
+<li>Es un compañero de bienestar, no un terapeuta: no diagnostica ni receta.</li>
+<li>Si alguien habla de hacerse daño, muestra líneas de ayuda de su país y lo anima a buscar a alguien de confianza.</li>
+<li>Todo lo que anota sale en una tarjetica con «Deshacer», así nada queda guardado sin que lo veas.</li>
+</ul></div>
+
+<div class="art"><h3>Cómo funciona por dentro</h3>
+<ul>
+<li>La llave de la API nunca está en el celular. Una función en el servidor (Supabase o Vercel) recibe el mensaje y llama a Claude.</li>
+<li>Claude tiene 3 herramientas: anotar gasto, anotar actividad y registrar emoción. Escriben en Supabase con las mismas reglas de seguridad de la app, solo en tus datos.</li>
+<li>Instrucciones fijas en caché para que cada mensaje sea barato, y respuestas cortas a propósito.</li>
+</ul></div>
+
+<div class="art"><h3>Costo estimado (precios de Anthropic de noviembre de 2026)</h3>
+<p>Supuesto: unos 3.000 tokens de entrada por mensaje (instrucciones, herramientas y lo último de la conversación) y unos 200 de salida.</p>
+<table><tr><th>Modelo</th><th>Por mensaje</th><th>20 mensajes al día, por usuario al mes</th></tr>
+<tr><td>Claude Haiku 5.5 ($0,10 / $0,50 por millón)</td><td>≈ US$0,0004</td><td>≈ US$0,24</td></tr>
+<tr><td>Claude Sonnet 5.5 ($2 / $10 por millón)</td><td>≈ US$0,008</td><td>≈ US$4,80</td></tr></table>
+<p>Con caché de las instrucciones el costo real baja. Es una estimación: el número exacto sale midiendo con conversaciones reales.</p></div>
+
+</div></body></html>
