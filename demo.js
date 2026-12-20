@@ -19,7 +19,7 @@
       { id: id('m'), fecha: dia(2), concepto: 'Mercado', tipo: 'Gasto', cat: 'Hogar', valor: 180000, at: Date.now() - 2 * 864e5 },
       { id: id('m'), fecha: mk + '-01', concepto: 'Sueldo', tipo: 'Ingreso', cat: 'Otros', valor: 3200000, at: Date.now() - 5 * 864e5 }];
     const habits = {}; habits[t] = { agua: 3, ini: 4 }; habits[dia(1)] = { agua: 8, entreno: true, ini: 3, fin: 4 }; habits[dia(2)] = { agua: 6, ini: 5, fin: 2 };
-    const app = { v: 2, name: 'Daniel', onboarded: true, helpSeen: true, ingresoMensual: 3200000, tasks: tareas, habits,
+    const app = { v: 2, theme: p.has('claro') ? 'niebla' : 'noche', name: 'Daniel', onboarded: true, helpSeen: true, ingresoMensual: 3200000, tasks: tareas, habits,
       spaces: [{ id: 'plata', tpl: 'plata', on: true }, { id: 'movimiento', tpl: 'movimiento', on: true }, { id: 'agenda', tpl: 'agenda', on: true }, { id: 'xemo', tpl: 'emociones', on: true }],
       fijos: [{ id: 'f1', nombre: 'Arriendo', valor: 900000, dia: 1, pagado: { [mk]: true }, cat: 'Hogar' }, { id: 'f2', nombre: 'Internet', valor: 89900, dia: 22, pagado: {}, cat: 'Servicios' }, { id: 'f3', nombre: 'Comida del perro', valor: 150000, dia: 28, pagado: {}, cat: 'Hogar' }],
       planAt: vacio ? {} : { [t]: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7).getTime() } };
