@@ -27,3 +27,12 @@
     localStorage.setItem('da-demo', marca); localStorage.removeItem('da-plan-pop');
   } catch (e) {}
 })();
+// Solo para revisar pantallas: ?w=390 simula el ancho de un iPhone; ?a=nombre abre esa hoja al cargar.
+(function () {
+  const p = new URLSearchParams(location.search), w = +p.get('w'), a = p.get('a'), v = p.get('v');
+  if (w) { const s = document.createElement('style'); s.textContent = 'html{background:#000}body{width:' + w + 'px;height:844px;margin:0 auto;transform:translateZ(0);overflow-y:auto;overflow-x:hidden;position:relative}'; document.head.appendChild(s); }
+  if (!a) return;
+  window.DA_SIN_POP = true; window.DA_SIN_BURBUJA = true;
+  const ir = () => { const e = document.getElementById('entrada'); if (e) e.click(); setTimeout(() => { try { A[a](v || undefined, v || undefined); } catch (er) { console.log('demo', er); } }, 700); };
+  addEventListener('load', () => setTimeout(ir, 400));
+})();
