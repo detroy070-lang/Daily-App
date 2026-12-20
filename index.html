@@ -546,6 +546,69 @@ h2{margin:22px 4px 10px}
 #entrada .e-frase{max-width:360px;font-size:clamp(27px,7.6vw,34px);line-height:1.28}
 #entrada .e-autor{position:relative;margin:-18px 0 0;font-size:15px;color:rgba(244,238,227,.72);letter-spacing:.2px;opacity:0;transition:opacity .6s .4s}
 #entrada.con-frase .e-autor,#entrada.quieto .e-autor{opacity:1}
+
+/* Planea tu día ordenado (20 dic, tarde): una tarjeta igual por actividad; la app no se mueve para los lados */
+html,body{overscroll-behavior-x:none}
+html,body,.sheet{touch-action:pan-y pinch-zoom}
+.sheet{overflow-x:hidden;overflow-y:auto}
+#main{overflow-x:clip}
+input,select,textarea{max-width:100%}
+.traer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.plan-form{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.act-f{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px 12px;padding:14px;border-radius:20px;background:var(--glass);border:1px solid var(--line)}
+.act-n{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;background:var(--field,rgba(255,255,255,.08));font-size:14px;font-weight:600;color:var(--mu);margin-top:7px}
+.act-q{width:100%;height:44px;padding:0 14px;border-radius:12px;border:1px solid transparent;background:var(--field,rgba(255,255,255,.07));color:var(--ink);font:inherit;font-size:16px}
+.act-q::placeholder{color:var(--mu)}
+.act-q:focus-visible{outline:none;border-color:var(--menta-t)}
+.act-2{grid-column:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.act-s{position:relative;display:block;height:48px;border-radius:12px;background:var(--field,rgba(255,255,255,.07))}
+.act-s>span{position:absolute;left:12px;top:5px;font-size:11px;color:var(--mu);pointer-events:none}
+.act-s select{-webkit-appearance:none;appearance:none;width:100%;height:100%;padding:16px 28px 0 12px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:15px}
+.act-s::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;margin-top:-5px;border-right:1.5px solid var(--mu);border-bottom:1.5px solid var(--mu);transform:rotate(45deg);pointer-events:none}
+.act-s:has(select:focus-visible){outline:2px solid var(--menta-t);outline-offset:1px}
+.act-i{grid-column:2;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;background:rgba(255,255,255,.05)}
+.act-r{position:relative;cursor:pointer}
+.act-r input{position:absolute;opacity:0;pointer-events:none}
+.act-r span{display:block;text-align:center;padding:8px 0;border-radius:9px;font-size:14px;color:var(--mu);transition:background-color .15s ease,color .15s ease}
+.act-r.si input:checked+span{background:rgba(var(--coral),.18);color:var(--coral-t);font-weight:600}
+.act-r.quiero input:checked+span{background:rgba(var(--menta),.16);color:var(--menta-t);font-weight:600}
+.act-r input:focus-visible+span{outline:2px solid var(--menta-t);outline-offset:1px}
+.act-mas{height:48px;border-radius:16px;border:1.5px dashed var(--line);background:transparent;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.act-mas:active,.act-ok:active{transform:scale(.98)}
+.act-mas:focus-visible{outline:2px solid var(--menta-t);outline-offset:2px}
+#planMsg{margin:0 2px;color:var(--coral-t)}
+#planMsg:empty{display:none}
+@media (prefers-reduced-motion:reduce){.act-r span{transition:none}}
+
+/* Planea tu día rápido (20 dic, 17 h): una línea para escribir + Enter; cuándo y cuánto dura con chips; todo quieto */
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)}}
+.pl-add{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px}
+#plNuevo{height:56px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:var(--field,rgba(255,255,255,.07));color:var(--ink);font:inherit;font-size:17px}
+#plNuevo::placeholder{color:var(--mu)}
+#plNuevo:focus-visible{outline:none;border-color:var(--menta-t)}
+.pl-mas{height:56px;border-radius:16px;border:0;background:var(--crema);color:#14161B;font-size:26px;line-height:1;cursor:pointer}
+.pl-mas:active{transform:scale(.96)}
+.pl-mas:focus-visible{outline:2px solid var(--menta-t);outline-offset:2px}
+.pl-vacio{margin:2px 4px;color:var(--mu);font-size:14px;line-height:1.5}
+.pl-lista{display:flex;flex-direction:column;gap:10px}
+.pl-r{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
+.pl-t{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:8px;align-items:center}
+.pl-tx{height:40px;padding:0 2px;border:0;border-bottom:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:17px;font-weight:600}
+.pl-tx:focus-visible{outline:none;border-bottom-color:var(--menta-t)}
+.pl-x{width:36px;height:36px;border-radius:18px;border:0;background:transparent;color:var(--mu);font-size:22px;line-height:1;cursor:pointer}
+.pl-x:focus-visible{outline:2px solid var(--menta-t)}
+.pl-c{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pl-chip{position:relative;display:inline-flex;cursor:pointer}
+.pl-chip input{position:absolute;opacity:0;pointer-events:none}
+.pl-chip span{display:inline-block;padding:7px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid transparent;font-size:14px;color:var(--mu);transition:background-color .15s ease,color .15s ease}
+.pl-chip input:checked+span{background:rgba(var(--menta),.16);border-color:rgba(var(--menta),.45);color:var(--ink)}
+.pl-chip.si input:checked+span{background:rgba(var(--coral),.18);border-color:rgba(var(--coral),.45);color:var(--coral-t);font-weight:600}
+.pl-chip input:focus-visible+span{outline:2px solid var(--menta-t);outline-offset:1px}
+.pl-hora select{-webkit-appearance:none;appearance:none;height:34px;padding:0 12px;border-radius:14px;border:1px solid transparent;background:rgba(255,255,255,.06);color:var(--mu);font:inherit;font-size:14px}
+.pl-hora.on select{background:rgba(var(--menta),.16);border-color:rgba(var(--menta),.45);color:var(--ink)}
+.pl-hora select:focus-visible{outline:2px solid var(--menta-t)}
+.pl-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+@media (prefers-reduced-motion:reduce){.pl-chip span{transition:none}}
 </style>
 </head>
 <body>

@@ -1523,6 +1523,12 @@ function diaCard() { const p = planOrden(), hechas = p.filter(x => x.hecho).leng
     p.slice(desde, desde + 4).map((x, i) => '<li class="' + (x.hecho ? 'ok' : desde + i === prox ? 'ahora' : '') + '"><label class="plan-r"><span class="plan-c">' + esc(x.hora ? horaTx(x.hora) : x.cuando || 'Hoy') + '</span><span class="plan-x' + (x.hecho ? ' done' : '') + '">' + esc(x.texto) + '</span><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + ' aria-label="Cumplí: ' + esc(x.texto) + '"></label></li>').join('') + '</ul>' +
     (p.length > 4 ? '<button class="btn tx sm" data-a="planSheet" style="margin-top:2px">Ver las ' + p.length + '</button>' : '') + '</div>'; }
 const PLAN = { tab: 'dia', n: 0 };
+const minDe = h => { const [a, b] = String(h).split(':').map(Number); return (a || 0) * 60 + (b || 0); };
+const hDe = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const HORAS_PLAN = [['', 'Sin hora']].concat(['En la mañana', 'Al mediodía', 'En la tarde', 'En la noche'].map(c => ['m:' + c, c]), Array.from({ length: 38 }, (_, k) => { const h = hDe(5 * 60 + k * 30); return [h, horaTx(h)]; }));
+const MOM_PLAN = [['m:En la mañana', 'Mañana'], ['m:En la tarde', 'Tarde'], ['m:En la noche', 'Noche']];
+const DURA_RAPIDA = [[30, '30 min'], [60, '1 h'], [120, '2 h']];
+const DURA_PLAN = [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hora'], [90, '1 h 30'], [120, '2 horas'], [180, '3 horas'], [240, '4 horas'], [480, 'Todo el día']];
 const semKey = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return 'S' + L.ymd(x); };
 const objKey = tab => { const d = today(); return tab === 'semana' ? semKey(d) : tab === 'mes' ? 'M' + T().slice(0, 7) : 'A' + d.getFullYear(); };
 const OBJ_TX = { semana: ['Esta semana', 'Lo que quieres lograr de lunes a domingo'], mes: ['Este mes', 'Tus objetivos de ' + L.MESES[new Date().getMonth()]], ano: ['Este año', 'Lo grande de ' + new Date().getFullYear()] };
@@ -1532,19 +1538,23 @@ function planSheet(keep) { const tab = PLAN.tab, t = T();
     openSheet(sheetHead('Planea tu ' + (tab === 'ano' ? 'año' : tab), OBJ_TX[tab][1]) + tabs + '<form data-form="objPlan" class="stack" style="margin-top:12px"><input type="hidden" name="tab" value="' + tab + '">' +
       Array.from({ length: Math.min(8, n) }, (_, i) => { const o = ob[i]; return '<div class="g card obj-f"><label class="chk"><input type="checkbox" name="ok' + i + '"' + (o && o.hecho ? ' checked' : '') + ' aria-label="Cumplido"></label><label class="f" style="flex:1">' + (i + 1) + '. Objetivo<input name="ob' + i + '" value="' + esc(o ? o.t : '') + '" maxlength="80" placeholder="' + ['Ir al gimnasio 4 veces', 'Ahorrar 200 mil', 'Leer un libro'][i % 3] + '"></label></div>'; }).join('') +
       '<p class="sub" style="margin:0 2px">Lo pones una vez y lo marcas cuando lo cumplas. No hay que anotarlo todos los días.</p><button class="btn pri">Guardar</button></form>'); return; }
-  const p = planOrden(), pend = S.app.tasks.filter(x => !x.hecho && x.top !== t && (!x.fecha || x.fecha <= t)).slice(0, 6);
-  const filas = keep || p.map(x => ({ tx: x.texto, cu: x.cuando || '', ho: x.hora || '', ha: x.hasta || '', ti: x.tipo || '', id: x.id }));
-  const n = Math.max(3, PLAN.n, filas.length + (keep ? 0 : 0)); PLAN.n = n;
-  const fila = (i, x) => '<div class="g card plan-f"><label class="f">' + (i + 1) + '. Qué vas a hacer<input name="tx' + i + '" value="' + esc(x ? x.tx : '') + '" placeholder="' + ['Lo que tienes que hacer sí o sí', 'Lo que quieres hacer', 'Algo pequeño para ti'][i % 3] + '" maxlength="80"></label>' + (x && x.id ? '<input type="hidden" name="id' + i + '" value="' + esc(x.id) + '">' : '') +
-    '<div class="fr3"><label class="f">Desde<input name="ho' + i + '" type="time" value="' + esc(x && x.ho || '') + '"></label><label class="f">Hasta<input name="ha' + i + '" type="time" value="' + esc(x && x.ha || '') + '"></label><label class="f">O cuándo<select name="cu' + i + '"><option value="">—</option>' + CUANDO.map(c => '<option' + (x && x.cu === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label></div>' +
-    '<div class="pills" role="radiogroup" aria-label="Importancia">' + [['si', 'Sí o sí'], ['quiero', 'Quiero']].map(([k, nn]) => '<label class="pill"><input type="radio" name="ti' + i + '" value="' + k + '"' + ((x && x.ti || (i === 0 ? 'si' : 'quiero')) === k ? ' checked' : '') + '>' + nn + '</label>').join('') + '</div></div>';
-  openSheet(sheetHead('Planea tu día', '¿Qué vas a hacer hoy y a qué hora?') + tabs +
-    (pend.length ? '<p class="sub" style="margin:12px 2px 6px">Toca un pendiente para traerlo:</p><div class="chips">' + pend.map(x => '<button class="chip" data-a="planTraer" data-id="' + esc(x.id) + '">' + esc(x.texto) + '</button>').join('') + '</div>' : '') +
-    '<form data-form="planDia" class="stack" style="margin-top:12px"><input type="hidden" name="n" value="' + n + '">' + Array.from({ length: n }, (_, i) => fila(i, filas[i])).join('') +
-    (n < 12 ? '<button type="button" class="btn gl" data-a="planMas">＋ Agregar actividad</button>' : '') +
-    '<button class="btn pri">Listo, este es mi día</button><button type="button" class="btn tx" data-a="planGuia">¿Cómo planear mi día?</button></form>'); }
-function leerFilas() { const f = $('#sheet form[data-form=planDia]'); if (!f) return null; const fd = new FormData(f), n = +fd.get('n') || 3, out = [];
-  for (let i = 0; i < n; i++) out.push({ tx: String(fd.get('tx' + i) || ''), cu: String(fd.get('cu' + i) || ''), ho: String(fd.get('ho' + i) || ''), ha: String(fd.get('ha' + i) || ''), ti: String(fd.get('ti' + i) || ''), id: String(fd.get('id' + i) || '') });
+  const p = planOrden(), pend = S.app.tasks.filter(x => !x.hecho && x.top !== t && (!x.fecha || x.fecha <= t)).slice(0, 4);
+  const filas = keep || p.map(x => ({ tx: x.texto, mo: x.cuando ? 'm:' + x.cuando : '', hx: x.hora || '', du: x.dura || (x.hora && x.hasta ? minDe(x.hasta) - minDe(x.hora) : 0), ti: x.tipo || 'quiero', id: x.id }));
+  PLAN.filas = filas;
+  const chip = (name, v, label, on, cls) => '<label class="pl-chip' + (cls ? ' ' + cls : '') + '"><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (on ? ' checked' : '') + '><span>' + label + '</span></label>';
+  const fila = (i, x) => '<div class="pl-r"><div class="pl-t"><input class="pl-tx" name="tx' + i + '" value="' + esc(x.tx) + '" maxlength="80" aria-label="Actividad ' + (i + 1) + '"><button type="button" class="pl-x" data-a="planQuitar" data-v="' + i + '" aria-label="Quitar ' + esc(x.tx) + '">×</button></div>' + (x.id ? '<input type="hidden" name="id' + i + '" value="' + esc(x.id) + '">' : '') +
+    '<div class="pl-c" role="radiogroup" aria-label="Cuándo">' + MOM_PLAN.map(([v, n]) => chip('mo' + i, v, n, !x.hx && x.mo === v)).join('') +
+    '<label class="pl-chip pl-hora' + (x.hx ? ' on' : '') + '"><select name="hx' + i + '" aria-label="Hora exacta"><option value="">Hora</option>' + HORAS_PLAN.filter(([v]) => /^\d/.test(v)).map(([v, n]) => '<option value="' + v + '"' + (v === x.hx ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label></div>' +
+    '<div class="pl-c">' + DURA_RAPIDA.map(([v, n]) => chip('du' + i, v, n, x.du === v)).join('') + '<span class="pl-sep" aria-hidden="true"></span>' + chip('ti' + i, 'si', 'Sí o sí', x.ti === 'si', 'si') + chip('ti' + i, 'quiero', 'Quiero', x.ti !== 'si', 'quiero') + '</div></div>';
+  openSheet(sheetHead('Planea tu día', L.longDate(today())) + tabs +
+    '<form data-form="planDia" class="plan-form"><div class="pl-add"><input id="plNuevo" maxlength="80" placeholder="¿Qué vas a hacer? Ej.: ir al gimnasio" enterkeyhint="enter" autocomplete="off" aria-label="¿Qué vas a hacer?"><button type="button" class="pl-mas" data-a="planAdd" aria-label="Agregar">＋</button></div>' +
+    (pend.length ? '<div class="traer"><span class="sub">De tus pendientes:</span>' + pend.map(x => '<button type="button" class="chip" data-a="planTraer" data-id="' + esc(x.id) + '">' + esc(x.texto) + '</button>').join('') + '</div>' : '') +
+    '<input type="hidden" name="n" value="' + filas.length + '">' +
+    (filas.length ? '<div class="pl-lista">' + filas.map((x, i) => fila(i, x)).join('') + '</div>' : '<p class="pl-vacio">Escribe lo primero que vas a hacer hoy y toca Enter. Después, si quieres, tocas cuándo y cuánto dura.</p>') +
+    '<p class="sub" id="planMsg" role="alert"></p><button class="btn pri act-ok">Listo, este es mi día</button><button type="button" class="btn tx" data-a="planGuia">¿Cómo planear mi día?</button></form>');
+  if (!filas.length || keep) setTimeout(() => { const q = $('#plNuevo'); if (q && !('ontouchstart' in window && !keep)) q.focus({ preventScroll: true }); }, 60); }
+function leerFilas() { const f = $('#sheet form[data-form=planDia]'); if (!f) return null; const fd = new FormData(f), n = +fd.get('n') || 0, out = [];
+  for (let i = 0; i < n; i++) { const tx = String(fd.get('tx' + i) || '').trim(); if (!tx) continue; out.push({ tx, mo: String(fd.get('mo' + i) || ''), hx: String(fd.get('hx' + i) || ''), du: +fd.get('du' + i) || 0, ti: String(fd.get('ti' + i) || 'quiero'), id: String(fd.get('id' + i) || '') }); }
   return out; }
 function planGuia() { openSheet(sheetHead('¿Cómo planear mi día?', '4 pasos, 2 minutos') + '<div class="stack" style="margin-top:14px">' +
   [['Lo que tienes que hacer sí o sí', 'Trabajo, citas, pagos. Anótalo primero.'], ['Lo que quieres hacer', 'Gimnasio, leer, ver a alguien.'], ['¿A qué hora y cuánto tiempo tienes?', 'Ponle hora a cada cosa. Deja 15 minutos entre una y otra.'], ['¿Y si sale algo imprevisto?', 'Mira qué es lo más importante. Mueve lo de «quiero», nunca lo de «sí o sí».']]
@@ -1657,11 +1667,16 @@ function avisosSheet() { const v = verse(), sl = [];
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#sheet .avisos-l [data-a=habTog], #sheet .avisos-l [data-a=addAgua]'); if (!b) return;
   setTimeout(() => { const t = $('#sheetTitle'); if (t && t.textContent === 'Avisos' && $('#shade').classList.contains('open')) { const sc = $('#sheet').scrollTop; avisosSheet(); $('#sheet').scrollTop = sc; } }, 40); });
 
+document.addEventListener('keydown', e => { if (e.target && e.target.id === 'plNuevo' && e.key === 'Enter') { e.preventDefault(); A.planAdd(); } });
+document.addEventListener('change', e => { const s = e.target; if (s && s.matches && s.matches('.pl-hora select')) { const r = s.closest('.pl-r'); s.parentNode.classList.toggle('on', !!s.value); if (s.value && r) r.querySelectorAll('input[name^=mo]').forEach(x => { x.checked = false; }); }
+  else if (s && s.matches && s.matches('.pl-r input[name^=mo]')) { const r = s.closest('.pl-r'), h = r && r.querySelector('.pl-hora select'); if (h) { h.value = ''; h.parentNode.classList.remove('on'); } } });
 const A = {
   openSettings: settingsSheet, closeSheet, openSug: sugSheet, review: reviewSheet, openMsg: msgSheet, onboard: () => { S.need = null; onboardSheet(); }, addSpaceSheet,
   pairSheet, feedbackSheet, passSheet, saldoSheet, ideasSheet, ideaSheet, planSheet: () => { PLAN.tab = 'dia'; PLAN.n = 0; planSheet(); }, planGuia, avatarSheet, avisosSheet,
   planTab: (id, v) => { const k = leerFilas(); PLAN.tab = v; planSheet(v === 'dia' ? k : null); },
-  planMas: () => { const k = leerFilas() || []; PLAN.n = Math.min(12, Math.max(PLAN.n, k.length) + 1); planSheet(k); const f = $('#sheet [name=tx' + (PLAN.n - 1) + ']'); if (f) f.focus(); },
+  planAdd: () => { const q = $('#plNuevo'), tx = q ? q.value.trim().slice(0, 80) : ''; if (!tx) { if (q) q.focus(); return; } const k = leerFilas() || []; if (k.length >= 12) return;
+    k.push({ tx, mo: '', hx: '', du: 0, ti: k.length ? 'quiero' : 'si', id: '' }); planSheet(k); },
+  planQuitar: (id, v) => { const k = leerFilas() || [], n = +v; const f = $('#sheet form[data-form=planDia]'), tx = f && f.querySelector('[name=tx' + n + ']'); const i = k.findIndex(x => tx && x.tx === tx.value.trim()); if (i >= 0) k.splice(i, 1); planSheet(k); },
   cara: (id, v) => { const cual = String(v).charAt(0), n = +String(v).slice(1); if (!CARAS[n - 1]) return;
     habSet(T(), h => { if (cual === 'f') { h.fin = n; } else { h.ini = n; h.animo = CARA_A_ANIMO[n]; } });
     if (cual === 'i') { const e = emoSp(); if (e) setDaily(e.id, blkOf(e, 'mood').id, T(), CARA_A_ANIMO[n]); }
@@ -1669,7 +1684,7 @@ const A = {
     if (cual === 'f' && n <= 2) notaSheet(); else toast(CARAS[n - 1][1] + ' Anotado'); },
   animoHoy: (id, v) => { if (!ANIMO[v]) return; const e = emoSp(); S.animoEdit = false; if (e) { setDaily(e.id, blkOf(e, 'mood').id, T(), v); render(); } else habSet(T(), h => { h.animo = v; }); logEv('Ánimo de hoy: ' + ANIMO[v][2]); toast(ANIMO[v][1] + ' Anotado: ' + ANIMO[v][2].toLowerCase()); },
   animoCambiar: () => { S.animoEdit = true; render(); },
-  planTraer: id => { setApp(a => { const k = a.tasks.find(z => z.id === id); if (k && a.tasks.filter(z => z.top === T()).length < 12) { k.top = T(); if (!k.fecha) k.fecha = T(); } }); PLAN.n = 0; planSheet(); },
+  planTraer: id => { const k = leerFilas() || [], x = S.app.tasks.find(z => z.id === id); if (x && k.length < 12 && !k.some(r => r.id === id)) k.push({ tx: x.texto, mo: x.cuando ? 'm:' + x.cuando : '', hx: x.hora || '', du: 0, ti: 'quiero', id: x.id }); planSheet(k); },
   retomarNo: () => { lsSet('da-ret-no', T()); render(); },
   retomarSi: () => { lsSet('da-ret-no', T()); if (!planDeHoy().length) { render(); PLAN.tab = 'dia'; planSheet(); } else { habSet(T(), h => { h.agua = (h.agua || 0) + 1; }); toast('Un vaso de agua: ya volviste'); } },
   payNow: (id, v) => payNow(v, id),
@@ -1856,13 +1871,17 @@ document.addEventListener('input', e => { const el = e.target.closest('[data-f]'
   if (el.dataset.f === 'q') { S.q = el.value; clearTimeout(F._qt); F._qt = setTimeout(qRefresh, 200); } });
 
 const FORMS = {
-  planDia: fd => { const t = T(), n = Math.min(12, +fd.get('n') || 3);
-    setApp(a => { for (let i = 0; i < n; i++) { const tx = String(fd.get('tx' + i) || '').trim().slice(0, 80), cu = String(fd.get('cu' + i) || ''), ho = String(fd.get('ho' + i) || ''), ha = String(fd.get('ha' + i) || ''), ti = String(fd.get('ti' + i) || ''), id = String(fd.get('id' + i) || '');
-        const was = id && a.tasks.find(z => z.id === id);
-        if (!tx) { if (was) was.top = ''; continue; }
-        if (was) Object.assign(was, { texto: tx, cuando: ho ? '' : cu, hora: ho, hasta: ha, tipo: ti, fecha: was.fecha || t }); else a.tasks.push({ id: uidGen('t'), texto: tx, fecha: t, hora: ho, hasta: ha, tipo: ti, hecho: false, top: t, cuando: ho ? '' : cu }); }
+  planDia: fd => { const t = T(), filas = leerFilas() || [], nuevo = ($('#plNuevo') || {}).value;
+    if (nuevo && nuevo.trim()) filas.push({ tx: nuevo.trim().slice(0, 80), mo: '', hx: '', du: 0, ti: filas.length ? 'quiero' : 'si', id: '' });
+    if (!filas.length && !planDeHoy().length) { const m = $('#planMsg'); if (m) m.textContent = 'Escribe al menos una cosa que vas a hacer hoy.'; const q = $('#plNuevo'); if (q) q.focus(); return; }
+    setApp(a => { const vivos = new Set();
+      for (const r of filas) { const cu = !r.hx && r.mo.startsWith('m:') ? r.mo.slice(2) : '', ho = r.hx, ha = ho && r.du ? hDe(Math.min(minDe(ho) + r.du, 23 * 60 + 59)) : '';
+        const was = r.id && a.tasks.find(z => z.id === r.id);
+        if (was) { Object.assign(was, { texto: r.tx, cuando: cu, hora: ho, hasta: ha, dura: r.du, tipo: r.ti, top: t, fecha: was.fecha || t }); vivos.add(was.id); }
+        else { const id = uidGen('t'); a.tasks.push({ id, texto: r.tx, fecha: t, hora: ho, hasta: ha, dura: r.du, tipo: r.ti, hecho: false, top: t, cuando: cu }); vivos.add(id); } }
+      for (const x of a.tasks) if (x.top === t && !vivos.has(x.id)) x.top = '';
       a.planAt = Object.assign({}, a.planAt); if (!a.planAt[t]) a.planAt[t] = Date.now(); const ks = Object.keys(a.planAt).sort(); while (ks.length > 90) delete a.planAt[ks.shift()]; });
-    PLAN.n = 0; logEv('Planeaste tu día'); closeSheet(); render(); toast('Tu día quedó planeado'); },
+    logEv('Planeaste tu día'); closeSheet(); render(); toast('Tu día quedó planeado'); },
   objPlan: fd => { const tab = String(fd.get('tab')), key = objKey(tab), out = [];
     for (let i = 0; i < 8; i++) { const tx = String(fd.get('ob' + i) || '').trim().slice(0, 80); if (tx) out.push({ t: tx, hecho: fd.get('ok' + i) === 'on' }); }
     setApp(a => { a.objetivos = Object.assign({}, a.objetivos, { [key]: out }); }); logEv('Planeaste ' + OBJ_TX[tab][0].toLowerCase()); toast('Guardado'); planSheet(); },
