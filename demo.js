@@ -5,7 +5,7 @@
     const p = new URLSearchParams(location.search), vacio = p.has('vacio'), d = new Date();
     const ymd = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
     const t = ymd(d), mk = t.slice(0, 7), dia = n => ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() - n));
-    const key = 'dua-v1', marca = 'demo2-' + t + (vacio ? '-v' : '') + (p.has('claro') ? '-c' : '');
+    const key = 'dua-v1', marca = 'demo3-' + t + (vacio ? '-v' : '') + (p.has('claro') ? '-c' : '');
     if (localStorage.getItem('da-demo') === marca) return;
     const id = s => s + Math.random().toString(36).slice(2, 8);
     const tareas = vacio ? [] : [
@@ -18,10 +18,15 @@
       { id: id('m'), fecha: dia(1), concepto: 'Gasolina', tipo: 'Gasto', cat: 'Transporte', valor: 25000, at: Date.now() - 864e5 },
       { id: id('m'), fecha: dia(2), concepto: 'Mercado', tipo: 'Gasto', cat: 'Hogar', valor: 180000, at: Date.now() - 2 * 864e5 },
       { id: id('m'), fecha: mk + '-01', concepto: 'Sueldo', tipo: 'Ingreso', cat: 'Otros', valor: 3200000, at: Date.now() - 5 * 864e5 }];
-    const habits = {}; habits[t] = { agua: 3, ini: 4 }; habits[dia(1)] = { agua: 8, entreno: true, ini: 3, fin: 4 }; habits[dia(2)] = { agua: 6, ini: 5, fin: 2 };
+    const habits = {}; habits[t] = { agua: 3, ini: 4, ahora: 4, caraAt: Date.now() - 4 * 36e5 }; habits[dia(1)] = { agua: 8, entreno: true, ini: 3, fin: 4 }; habits[dia(2)] = { agua: 6, ini: 5, fin: 2 };
     const app = { v: 2, theme: p.has('claro') ? 'niebla' : 'noche', name: 'Daniel', onboarded: true, helpSeen: true, ingresoMensual: 3200000, tasks: tareas, habits,
       spaces: [{ id: 'plata', tpl: 'plata', on: true }, { id: 'movimiento', tpl: 'movimiento', on: true }, { id: 'agenda', tpl: 'agenda', on: true }, { id: 'xemo', tpl: 'emociones', on: true }],
       fijos: [{ id: 'f1', nombre: 'Arriendo', valor: 900000, dia: 1, pagado: { [mk]: true }, cat: 'Hogar' }, { id: 'f2', nombre: 'Internet', valor: 89900, dia: 22, pagado: {}, cat: 'Servicios' }, { id: 'f3', nombre: 'Comida del perro', valor: 150000, dia: 28, pagado: {}, cat: 'Hogar' }],
+      gym: { dias: { 1: 'Pecho', 2: 'Espalda', 3: 'Pierna', 4: 'Superior', 5: 'Inferior', 6: 'Descanso', 0: 'Descanso' }, hx: '06:00', aviso: 'mensaje', res: {},
+        hoy: { fecha: t, r: 'Pecho', hx: String(d.getHours()).padStart(2, '0') + (d.getMinutes() >= 30 ? ':30' : ':00') } },
+      gota: vacio ? [] : [{ de: 'g', tx: 'Hola, Daniel. ¿Cómo va el día?' }, { de: 'yo', tx: 'almorcé 20 mil y ya fui al gym' },
+        { de: 'g', tx: '¡Bien ahí! Ya lo anoté.', cards: [{ tx: 'Anoté −$20.000 · Comida', u: 'demo' }, { tx: 'Anoté Entreno hecho' }] },
+        { de: 'yo', tx: 'hoy estoy un poco cansado' }, { de: 'g', tx: 'Normal después de un día así. ¿Dormiste bien anoche?', cards: [{ tx: 'Anoté cómo te sientes: 🙂' }] }],
       planAt: vacio ? {} : { [t]: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7).getTime() } };
     localStorage.setItem(key, JSON.stringify({ app, movs, recs: [], shared: [], log: [], rems: [] }));
     localStorage.setItem('da-demo', marca); localStorage.removeItem('da-plan-pop');

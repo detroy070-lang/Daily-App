@@ -19,7 +19,7 @@ const { open, sleep } = require('./harness.js');
   out.panelesCreados = !!hEmo && !!hSal && !!href('Plata');
 
   // 2. Emociones: un toque guarda el ánimo de hoy
-  out.avisoAnimo = /¿Cómo empiezas el día\?/.test(A.txt('#main .animo-l'));
+  out.avisoAnimo = !!$('#main .cara6[data-a=caraAbrir]');
   await A.go(hEmo); await sleep(30);
   out.sieteEmojis = $$('#main .emo').length === 7;
   A.click($('#main .emo[data-v=feliz]')); await sleep(40);

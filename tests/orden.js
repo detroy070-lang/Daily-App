@@ -9,8 +9,8 @@ const { open, sleep } = require('./harness.js');
   if ($('[data-a=closeSheet]')) { A.click($('[data-a=closeSheet]')); await sleep(20); }
   await A.go('#'); await sleep(300); if ($('#entrada')) { $('#entrada').click(); await sleep(600); }
   await sleep(1300);
-  out.planeaTuDiaSolo = /Planea tu día/.test(A.txt('#sheet')) && $('#shade').classList.contains('open');
-  A.click($('[data-a=closeSheet]')); await sleep(20); await A.go('plata'); await A.go('#'); await sleep(1200);
+  out.planeaTuDiaSolo = /Planea tu día/.test(A.txt('#sheet')) && /¿Qué tan importante es\?/.test(A.txt('#sheet')) && $('#shade').classList.contains('open');
+  A.click($('#sheet [data-a=wzAtras]')); await sleep(20); await A.go('plata'); await A.go('#'); await sleep(1200);
   out.soloUnaVezAlDia = !$('#shade').classList.contains('open');
   out.holaLaura = /, Laura$/.test(A.txt('#main .hola h1').trim());
   A.w.DA_BURBUJA(); await sleep(60);

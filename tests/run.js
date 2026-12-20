@@ -43,7 +43,9 @@ const results = [
   run('orden.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'orden: planea tu día sale solo una vez, saludo con nombre y burbujita que se va sola' }; }),
   run('gota.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
-    return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'orden: tu día por horas, guía, objetivos, 5 caritas, plata en orden, muñeco y saludo sin correo bien' }; }),
+    return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'orden: tu día paso a paso, guía, objetivos, carita a la derecha, plata en orden, muñeco y saludo sin correo bien' }; }),
+  run('ronda6.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
+    return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'ronda 6: gimnasio por días con aviso tipo chat, plata paso a paso y Gota (anota, deshace, ayuda) bien' }; }),
   run('paneles.js', o => { const d = JSON.parse(o); const bad = Object.keys(d).filter(k => k !== 'errors' && d[k] !== true);
     return { ok: !bad.length && !d.errors.length, msg: bad.length ? 'fallan: ' + bad.join(', ') : d.errors.length ? 'errores JS: ' + d.errors[0] : 'paneles: estrellas, emociones, pastillas, rutina y voz bien' }; }),
 ];

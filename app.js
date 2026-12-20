@@ -363,19 +363,19 @@ function hoyCard() { const v = animoHoy(), h = hab(T()), meta = S.app.aguaMeta |
 function planCard() { const p = planDeHoy(), hechas = p.filter(x => x.hecho).length;
   if (!p.length) return '<button class="g card plan-vacio" data-a="planSheet"><span class="mini ambar">' + ic('sun') + '</span><span class="fila-col"><b>Planea tu día</b><span class="sub">3 cosas, cada una con su cuándo</span></span><span class="sub" aria-hidden="true" style="font-size:20px">›</span></button>';
   return '<div class="g card plan"><div class="sec"><span class="sec-t">Tus ' + p.length + ' de hoy</span><span class="sec-v">' + hechas + ' de ' + p.length + '</span><button class="btn tx sm" data-a="planSheet">Editar</button></div>' +
-    p.map(x => '<label class="plan-r"><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + '><span class="plan-x' + (x.hecho ? ' done' : '') + '">' + esc(x.texto) + '</span><span class="plan-c">' + esc(x.hora ? horaTx(x.hora) : x.cuando || '') + '</span></label>').join('') + '</div>'; }
+    p.map(x => '<label class="plan-r"><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + '><span class="plan-x' + (x.hecho ? ' done' : '') + '"><i class="pd-' + (PRIO[x.tipo] ? x.tipo : 'quiero') + '"></i>' + esc(x.texto) + '</span><span class="plan-c">' + esc(x.hora ? horaTx(x.hora) : x.cuando || '') + '</span></label>').join('') + '</div>'; }
 function retomarCard() { const t = T(), d = today(), ay = L.ymd(L.addDays(d, -1)); if (lsGet('da-ret-no') === t) return '';
   const hA = hab(ay), algo = HABITOS.some(([q]) => q === 'agua' ? (hA.agua || 0) > 0 : hA[q]) || S.movs.some(m => m.fecha === ay) || S.app.tasks.some(x => x.top === ay && x.hecho);
   const usaba = Object.keys(S.app.habits).length > 2 || S.movs.length > 5;
   const nuevo = d.getDay() === 1 ? 'Es lunes' : d.getDate() === 1 ? 'Empieza ' + L.MESES[d.getMonth()] : '';
   if (!(nuevo && !planDeHoy().length) && (algo || !usaba)) return '';
-  const tx = nuevo && !planDeHoy().length ? nuevo + ': buen día para empezar de nuevo' : 'Ayer no anotaste nada. Tranquilo, hoy vuelves';
+  const tx = nuevo && !planDeHoy().length ? nuevo + ': buen día para empezar de nuevo' : 'Ayer no anotaste nada. No pasa nada, hoy vuelves';
   return '<div class="g card retomar"><span class="mini ambar">' + ic('spark') + '</span><span class="fila-col"><b>' + esc(tx) + '</b><span class="sub">Empieza por lo más pequeño: un vaso de agua cuenta.</span></span><button class="btn gl sm" data-a="retomarSi">Vuelvo</button><button class="x-mini" data-a="retomarNo" aria-label="Ocultar por hoy">×</button></div>'; }
-function vHome() { planPop();
+function vHome() { planPop(); if (lsGet('da-gym-av') !== T()) { lsSet('da-gym-av', T()); setTimeout(gymAvisoHoy, 0); }
   const d = today(), sps = spaces().filter(x => x.on !== false).slice(0, HOME_SP);
   const fr = window.DA_FRASES && DA_FRASES.length ? DA_FRASES[dayIdx() % DA_FRASES.length] : '';
   return '<div class="top"><button class="ib g" data-a="openSettings" aria-label="Menú y ajustes">' + ic('menu') + '</button><span style="display:flex;align-items:center;gap:10px">' + rachaChip() + (() => { const n = avisosN(); return '<button class="ib g campana" data-a="avisosSheet" aria-label="Avisos' + (n ? ', ' + n + ' nuevos' : '') + '">' + ic('bell') + (n ? '<span class="dot"></span>' : '') + '</button>'; })() + (() => { const j = juego(); return '<button class="av est-' + j.estado + '" data-a="avatarSheet" aria-label="Tu muñeco: ' + j.nombre + ', ' + j.monedas + ' monedas"><span>' + esc((myFirst() || 'D').charAt(0).toUpperCase()) + '</span><i aria-hidden="true"></i></button>'; })() + '</span></div>' +
-  '<div class="hola">' + estrellas(5) + '<h1>' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1><p>Un día a la vez · ' + esc(L.longDate(d)) + '</p></div>' + noticeBar() + pkOffer() + (sps.length ? '<div class="grid2 vasos2" data-lp="home" role="group" aria-label="Tus espacios. Déjalo apretado para cambiarlos.">' + sps.slice(0, 4).map(tileOf).join('') + '</div>' : '') + animoLinea() + retomarCard() + diaCard() +
+  '<div class="hola salw">' + estrellas(5) + '<div class="salw-t"><h1>' + esc(greet() + (myFirst() ? ', ' + myFirst() : '')) + '</h1><p>Un día a la vez · ' + esc(L.longDate(d)) + '</p></div>' + caraBtn() + '</div>' + noticeBar() + pkOffer() + (sps.length ? '<div class="grid2 vasos2" data-lp="home" role="group" aria-label="Tus espacios. Déjalo apretado para cambiarlos.">' + sps.slice(0, 4).map(tileOf).join('') + '</div>' : '') + retomarCard() + gymCard() + diaCard() + '<a class="g card gota-row" href="#gota"><span class="ava6" aria-hidden="true">G</span><span class="fila-col"><b>Habla con Gota</b><span class="sub">Cuéntame en pocas palabras</span></span><span aria-hidden="true">›</span></a>' +
   (sps.length ? '' : '<div class="empty" style="margin-top:14px">Aún no tienes espacios. <button class="btn tx sm" data-a="onboard">Armar mis espacios</button></div>') +
   (S.app.home.atajos === false ? '<div style="display:flex;justify-content:center;margin-top:12px"><button class="btn tx sm" data-a="homeSheet">Personalizar inicio</button></div>' : '<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn gl sm" data-a="homeSheet">' + ic('gear') + 'Personalizar</button>' + (spaces().length < MAX_SP ? '<button class="btn gl sm" data-a="addSpaceSheet">' + ic('plus') + 'Espacio</button>' : '') + '</div>') +
   (S.movs.length + S.app.tasks.length + S.recs.length === 0 ? '<p class="note" style="text-align:center;margin-top:16px">Escribe o dicta abajo. Ej.: «gasté 12 mil en empanadas», «recuérdame pagar internet el 10», «comprar leche».</p>' : '');
@@ -554,7 +554,8 @@ function vMov() {
   const days = []; for (let i = 6; i >= 0; i--) days.push(L.ymd(L.addDays(d, -i)));
   const st = L.streak(S.app.habits, d, x => x.entreno || (x.pasos || 0) >= pm), stA = L.streak(S.app.habits, d, x => (x.agua || 0) >= am);
   const km = days.reduce((a, k) => a + (hab(k).km || 0), 0), ent = days.filter(k => hab(k).entreno).length;
-  return header('Movimiento', 'Meta · ' + METAS_MOV[meta], 'coral') +
+  const gymH = S.app.gym ? gymCard(true) || '<div class="g card gym-c"><span class="sub">Gimnasio</span><p class="gym-tx">Hoy es día de descanso.</p></div>' : '<div class="g card gym-c"><span class="sub">Gimnasio</span><p class="gym-tx">Planea tu semana de entreno: qué te toca cada día y a qué hora.</p></div>';
+  return header('Movimiento', 'Meta · ' + METAS_MOV[meta], 'coral') + gymH + '<button class="btn gl" style="width:100%;margin-top:10px" data-a="gymAbrir">' + (S.app.gym ? 'Cambiar mi semana de entreno' : 'Planear mi semana de entreno') + '</button>' +
   '<div class="metas5" role="group" aria-label="Meta de movimiento">' + Object.entries(METAS_MOV).map(([k, v]) => '<button data-a="setMovMeta" data-v="' + k + '" aria-label="' + v + '" aria-pressed="' + (k === meta) + '">' + ({ fuerza: 'Fuerza', correr: 'Correr', caminar: 'Caminar', deporte: 'Deporte', suave: 'Suave' }[k] || v) + '</button>').join('') + '</div>' +
   '<div class="g card coral tint" style="margin-top:12px"><div class="top"><div><div class="lbl">Hoy</div><div class="num">' + (h.entreno ? 'Entreno hecho' : 'Entreno pendiente') + '</div></div><button class="btn pri c sm" data-a="toggleEntreno" aria-pressed="' + !!h.entreno + '">' + (h.entreno ? 'Desmarcar' : 'Marcar hecho') + '</button></div>' +
   '<div class="fr" style="margin-top:12px"><label class="f">Minutos<input data-f="habNum" data-k="min" inputmode="numeric" value="' + esc(h.min || '') + '" placeholder="45"></label>' + (meta === 'correr' || meta === 'caminar' ? '<label class="f">Km<input data-f="habNum" data-k="km" inputmode="decimal" value="' + esc(h.km || '') + '" placeholder="5"></label>' : '<label class="f">Nota<input data-f="habTxt" data-k="nota" value="' + esc(h.nota || '') + '" placeholder="Pierna, 5 ejercicios"></label>') + '</div></div>' +
@@ -947,8 +948,8 @@ function render(opts) {
   if (!(opts && opts.force) && typingIn(main)) { RENDER_LATER = true; return; }
   RENDER_LATER = false; applyLook(); const r0 = route(), r = PL_RUTA[r0] ? (PL.tab = PL_RUTA[r0], 'plata') : r0; const y = window.scrollY; const prev = main.dataset.v;
   const sp = r.startsWith('sp-') ? findSp(r.slice(3)) : null;
-  main.innerHTML = r === 'plata' ? vPlata() : r === 'movimiento' ? vMov() : r === 'agenda' ? vAgenda() : r === 'nosotros' ? vNos() : r === 'datos' ? vDatos() : r === 'recordatorios' ? vRem() : r === 'ayuda' ? vAyuda() : r.startsWith('sp-') ? vSpace(sp) : vHome();
-  main.dataset.v = r; if (prev === r) window.scrollTo(0, y); else window.scrollTo(0, 0); despuesDeDibujar();
+  main.innerHTML = r === 'plata' ? vPlata() : r === 'movimiento' ? vMov() : r === 'agenda' ? vAgenda() : r === 'nosotros' ? vNos() : r === 'datos' ? vDatos() : r === 'recordatorios' ? vRem() : r === 'ayuda' ? vAyuda() : r === 'gota' ? vGota() : r.startsWith('sp-') ? vSpace(sp) : vHome();
+  main.dataset.v = r; document.body.classList.toggle('en-gota', r === 'gota'); if (r !== '' && r !== 'home') caraCerrar(); if (prev === r && r !== 'gota') window.scrollTo(0, y); else window.scrollTo(0, 0); despuesDeDibujar(); if (r === 'gota') gotaBajar();
 }
 // Búsqueda en Mis datos: solo se cambian los resultados; la caja donde escribe no se toca.
 function qRefresh() { const box = $('#qRes'); if (!box || route() !== 'datos') { render(); return; } const t = document.createElement('template'); t.innerHTML = vDatos(); const n = t.content.querySelector('#qRes'); if (n) box.innerHTML = n.innerHTML; }
@@ -1135,8 +1136,8 @@ async function savePend() {
   }
   saveApp(); closeSheet(); render(); $('#capIn').value = '';
   const n = made.movs.length + made.tasks.length + made.shared.length + made.habits.length + made.recs.length + made.app.length + (made.rems || []).length + (made.saldoSet ? 1 : 0);
-  if (!n) { toast(notes.length ? 'No se guardó: ' + notes[0] + '.' : 'No había nada para guardar.'); return; }
-  savedPop(made, notes, () => {
+  if (!n) { if (S.pendSilencio) S.pendSilencio = { made: null }; else toast(notes.length ? 'No se guardó: ' + notes[0] + '.' : 'No había nada para guardar.'); return; }
+  const deshacer = () => {
     for (const r of made.rems || []) { S.rems = S.rems.filter(z => z.id !== r.id); del('rem', r.id); }
     for (const [arr, id] of made.app) S.app[arr] = S.app[arr].filter(z => z.id !== id);
     if ('saldo' in made) S.app.saldo = made.saldo;
@@ -1147,7 +1148,8 @@ async function savePend() {
     for (const g of made.shared) { S.shared = S.shared.filter(z => z.id !== g.id); del('shared', g.id); }
     for (const [d, prev] of made.habits) S.app.habits[d] = prev;
     for (const r of made.recs) { if (r.prev) { const i = S.recs.findIndex(z => z.id === r.prev.id); if (i >= 0) { S.recs[i] = r.prev; put('recs', r.prev); } } else if (r.id) { S.recs = S.recs.filter(z => z.id !== r.id); del('recs', r.id); } else { const [a, b, d, pv] = r.daily; setDaily(a, b, d, pv); } }
-    logEv('Cancelaste el último registro'); saveApp(); render(); });
+    logEv('Cancelaste el último registro'); saveApp(); render(); };
+  if (S.pendSilencio) S.pendSilencio = { made, lines: savedLines(made), undo: deshacer }; else savedPop(made, notes, deshacer);
   if (made.movs.length) sendToSheet(made.movs);
 }
 function savedLines(made) { const out = [], fd = f => !f || f === T() ? 'hoy' : f === L.ymd(L.addDays(today(), 1)) ? 'mañana' : f === L.ymd(L.addDays(today(), -1)) ? 'ayer' : L.shortDate(f);
@@ -1519,7 +1521,7 @@ function diaCard() { const p = planOrden(), hechas = p.filter(x => x.hecho).leng
   if (!p.length) return '<div class="g card dia-c"><div class="sec"><span class="sec-t">Tu día</span><span class="sub">Aún sin plan</span></div><button class="btn pri sm" data-a="planSheet" style="width:100%;margin-top:8px">Planear mi día</button></div>';
   const prox = p.findIndex(x => !x.hecho && ordenDia(x) >= ahora); const desde = Math.max(0, Math.min(p.length - 4, (prox < 0 ? p.length : prox) - 1));
   return '<div class="g card dia-c plan"><div class="sec"><span class="sec-t">Tu día</span><span class="sec-v">' + hechas + ' de ' + p.length + '</span><button class="btn tx sm" data-a="planSheet">Editar</button></div><ul class="linea">' +
-    p.slice(desde, desde + 4).map((x, i) => '<li class="' + (x.hecho ? 'ok' : desde + i === prox ? 'ahora' : '') + '"><label class="plan-r"><span class="plan-c">' + esc(x.hora ? horaTx(x.hora) : x.cuando || 'Hoy') + '</span><span class="plan-x' + (x.hecho ? ' done' : '') + '">' + esc(x.texto) + '</span><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + ' aria-label="Cumplí: ' + esc(x.texto) + '"></label></li>').join('') + '</ul>' +
+    p.slice(desde, desde + 4).map((x, i) => '<li class="' + (x.hecho ? 'ok' : desde + i === prox ? 'ahora' : '') + '"><label class="plan-r"><span class="plan-c">' + esc(x.hora ? horaTx(x.hora) : x.cuando || 'Hoy') + '</span><span class="plan-x' + (x.hecho ? ' done' : '') + '"><i class="pd-' + (PRIO[x.tipo] ? x.tipo : 'quiero') + '"></i>' + esc(x.texto) + '</span><input type="checkbox" data-f="taskDone" data-id="' + esc(x.id) + '"' + (x.hecho ? ' checked' : '') + ' aria-label="Cumplí: ' + esc(x.texto) + '"></label></li>').join('') + '</ul>' +
     (p.length > 4 ? '<button class="btn tx sm" data-a="planSheet" style="margin-top:2px">Ver las ' + p.length + '</button>' : '') + '</div>'; }
 const PLAN = { tab: 'dia', n: 0 };
 const minDe = h => { const [a, b] = String(h).split(':').map(Number); return (a || 0) * 60 + (b || 0); };
@@ -1537,21 +1539,8 @@ function planSheet(keep) { const tab = PLAN.tab, t = T();
     openSheet(sheetHead('Planea tu ' + (tab === 'ano' ? 'año' : tab), OBJ_TX[tab][1]) + tabs + '<form data-form="objPlan" class="stack" style="margin-top:12px"><input type="hidden" name="tab" value="' + tab + '">' +
       Array.from({ length: Math.min(8, n) }, (_, i) => { const o = ob[i]; return '<div class="g card obj-f"><label class="chk"><input type="checkbox" name="ok' + i + '"' + (o && o.hecho ? ' checked' : '') + ' aria-label="Cumplido"></label><label class="f" style="flex:1">' + (i + 1) + '. Objetivo<input name="ob' + i + '" value="' + esc(o ? o.t : '') + '" maxlength="80" placeholder="' + ['Ir al gimnasio 4 veces', 'Ahorrar 200 mil', 'Leer un libro'][i % 3] + '"></label></div>'; }).join('') +
       '<p class="sub" style="margin:0 2px">Lo pones una vez y lo marcas cuando lo cumplas. No hay que anotarlo todos los días.</p><button class="btn pri">Guardar</button></form>'); return; }
-  const p = planOrden(), pend = S.app.tasks.filter(x => !x.hecho && x.top !== t && (!x.fecha || x.fecha <= t)).slice(0, 4);
-  const filas = keep || p.map(x => ({ tx: x.texto, mo: x.cuando ? 'm:' + x.cuando : '', hx: x.hora || '', du: x.dura || (x.hora && x.hasta ? minDe(x.hasta) - minDe(x.hora) : 0), ti: x.tipo || 'quiero', id: x.id }));
-  PLAN.filas = filas;
-  const chip = (name, v, label, on, cls) => '<label class="pl-chip' + (cls ? ' ' + cls : '') + '"><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (on ? ' checked' : '') + '><span>' + label + '</span></label>';
-  const fila = (i, x) => '<div class="pl-r"><div class="pl-t"><input class="pl-tx" name="tx' + i + '" value="' + esc(x.tx) + '" maxlength="80" aria-label="Actividad ' + (i + 1) + '"><button type="button" class="pl-x" data-a="planQuitar" data-v="' + i + '" aria-label="Quitar ' + esc(x.tx) + '">×</button></div>' + (x.id ? '<input type="hidden" name="id' + i + '" value="' + esc(x.id) + '">' : '') +
-    '<div class="pl-c" role="radiogroup" aria-label="Cuándo">' + MOM_PLAN.map(([v, n]) => chip('mo' + i, v, n, !x.hx && x.mo === v)).join('') +
-    '<label class="pl-chip pl-hora' + (x.hx ? ' on' : '') + '"><select name="hx' + i + '" aria-label="Hora exacta"><option value="">Hora</option>' + HORAS_PLAN.filter(([v]) => /^\d/.test(v)).map(([v, n]) => '<option value="' + v + '"' + (v === x.hx ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label></div>' +
-    '<div class="pl-c">' + DURA_RAPIDA.map(([v, n]) => chip('du' + i, v, n, x.du === v)).join('') + '<span class="pl-sep" aria-hidden="true"></span>' + chip('ti' + i, 'si', 'Sí o sí', x.ti === 'si', 'si') + chip('ti' + i, 'quiero', 'Quiero', x.ti !== 'si', 'quiero') + '</div></div>';
-  openSheet(sheetHead('Planea tu día', L.longDate(today())) + tabs +
-    '<form data-form="planDia" class="plan-form"><div class="pl-add"><input id="plNuevo" maxlength="80" placeholder="¿Qué vas a hacer? Ej.: ir al gimnasio" enterkeyhint="enter" autocomplete="off" aria-label="¿Qué vas a hacer?"><button type="button" class="pl-mas" data-a="planAdd" aria-label="Agregar">＋</button></div>' +
-    (pend.length ? '<div class="traer"><span class="sub">De tus pendientes:</span>' + pend.map(x => '<button type="button" class="chip" data-a="planTraer" data-id="' + esc(x.id) + '">' + esc(x.texto) + '</button>').join('') + '</div>' : '') +
-    '<input type="hidden" name="n" value="' + filas.length + '">' +
-    (filas.length ? '<div class="pl-lista">' + filas.map((x, i) => fila(i, x)).join('') + '</div>' : '<p class="pl-vacio">Escribe lo primero que vas a hacer hoy y toca Enter. Después, si quieres, tocas cuándo y cuánto dura.</p>') +
-    '<p class="sub" id="planMsg" role="alert"></p><button class="btn pri act-ok">Listo, este es mi día</button><button type="button" class="btn tx" data-a="planGuia">¿Cómo planear mi día?</button></form>');
-  if (!filas.length || keep) setTimeout(() => { const q = $('#plNuevo'); if (q && !('ontouchstart' in window && !keep)) q.focus({ preventScroll: true }); }, 60); }
+  if (!planOrden().length) { wzNuevo(); return; }
+  openSheet(sheetHead('Planea tu día', L.longDate(today()) + ' · ' + planOrden().length + (planOrden().length === 1 ? ' cosa' : ' cosas')) + tabs + planLista()); }
 function leerFilas() { const f = $('#sheet form[data-form=planDia]'); if (!f) return null; const fd = new FormData(f), n = +fd.get('n') || 0, out = [];
   for (let i = 0; i < n; i++) { const tx = String(fd.get('tx' + i) || '').trim(); if (!tx) continue; out.push({ tx, mo: String(fd.get('mo' + i) || ''), hx: String(fd.get('hx' + i) || ''), du: +fd.get('du' + i) || 0, ti: String(fd.get('ti' + i) || 'quiero'), id: String(fd.get('id' + i) || '') }); }
   return out; }
@@ -1673,6 +1662,185 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 document.addEventListener('keydown', e => { if (e.target && e.target.id === 'plNuevo' && e.key === 'Enter') { e.preventDefault(); A.planAdd(); } });
 document.addEventListener('change', e => { const s = e.target; if (s && s.matches && s.matches('.pl-hora select')) { const r = s.closest('.pl-r'); s.parentNode.classList.toggle('on', !!s.value); if (s.value && r) r.querySelectorAll('input[name^=mo]').forEach(x => { x.checked = false; }); }
   else if (s && s.matches && s.matches('.pl-r input[name^=mo]')) { const r = s.closest('.pl-r'), h = r && r.querySelector('.pl-hora select'); if (h) { h.value = ''; h.parentNode.classList.remove('on'); } } });
+/* ===================== Ronda 6: paso a paso, gimnasio, carita y Gota ===================== */
+const qsa = s => Array.from(document.querySelectorAll(s));
+// Planea tu día en 4 pasos: prioridad → qué → hora → aviso. Un paso por pantalla, título grande y una línea de ayuda.
+const PRIO = { si: ['Sí o sí', 'Tiene que pasar hoy', 'rojo'], hay: ['Hay que', 'Importante, pero se puede mover', 'ama'], quiero: ['Quiero', 'Si me alcanza el tiempo', 'ver'] };
+const SVG6 = {
+  atras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  alarma: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2 7M19 4l3 3"/></svg>',
+  mensaje: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
+  enviar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0B0C10" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' };
+const AVISOS6 = { alarma: ['Alarma', 'Suena 10 minutos antes'], mensaje: ['Mensaje', 'Te escribo como en un chat'], cal: ['Calendario', 'Lo pongo en tu calendario'], no: ['No hace falta', 'Solo queda en tu día'] };
+const WZ = { paso: 1, tipo: '', tx: '', hx: '', aviso: 'mensaje', id: '' };
+const wzNav = (paso, total, accion) => '<div class="wz-nav"><button type="button" class="wz-atras" data-a="' + accion + '" aria-label="' + (paso === 1 ? 'Cerrar' : 'Atrás') + '">' + (paso === 1 ? SVG6.x : SVG6.atras) + '</button><div class="wz-prog" role="progressbar" aria-label="Paso ' + paso + ' de ' + total + '" aria-valuemin="1" aria-valuemax="' + total + '" aria-valuenow="' + paso + '">' + Array.from({ length: total }, (_, i) => '<i' + (i < paso ? ' class="on"' : '') + '></i>').join('') + '</div></div><div class="wz-paso">' + ({ wzAtras: 'Planea tu día · ', pwAtras: (PW.tipo || 'Plata') + ' · ', gymAtras: 'Gimnasio · ' }[accion] || '') + 'Paso ' + paso + ' de ' + total + '</div>';
+const wzTit = (t, ayuda) => '<h3 id="sheetTitle" class="wz-tit">' + esc(t) + '</h3>' + (ayuda ? '<p class="wz-ayuda">' + esc(ayuda) + '</p>' : '');
+const wzChip = (tipo, tx) => '<span class="wz-chip">' + (tipo ? '<i class="pd-' + tipo + '"></i>' : '') + esc(tx) + '</span>';
+function wzAbrir(html) { openSheet('<div class="wz">' + html + '</div>'); $('#sheet').scrollTop = 0; }
+function sugHora() { const d = today(), m = d.getHours() * 60 + d.getMinutes(), r = Math.min(23 * 60 + 30, Math.ceil((m + 1) / 30) * 30); return hDe(r); }
+function wzPaso() { const p = WZ.paso, pr = PRIO[WZ.tipo] || PRIO.quiero;
+  if (p === 1) return wzAbrir(wzNav(1, 4, 'wzAtras') + wzTit('¿Qué tan importante es?', 'Elige uno. Después me dices qué es.') + '<div class="wz-prio">' + Object.entries(PRIO).map(([k, [n, s, c]]) => '<button type="button" class="wz-pr ' + c + '" data-a="wzPrio" data-v="' + k + '" aria-pressed="' + (WZ.tipo === k) + '"><i></i><b>' + n + '</b><span>' + s + '</span></button>').join('') + '</div>');
+  if (p === 2) { const sug = [...new Set(S.app.tasks.slice().reverse().map(x => String(x.texto || '').trim()))].filter(x => x && x.length <= 26 && L.norm(x) !== L.norm(WZ.tx)).slice(0, 4);
+    wzAbrir(wzNav(2, 4, 'wzAtras') + wzChip(WZ.tipo, pr[0]) + wzTit('¿Qué vas a hacer?', 'Una frase corta basta.') + '<form data-form="wzTx" class="wz-f"><input id="wzTx" name="tx" class="wz-campo" maxlength="80" value="' + esc(WZ.tx) + '" placeholder="Ej.: ir al gimnasio" enterkeyhint="next" autocomplete="off" aria-label="¿Qué vas a hacer?">' +
+      (sug.length ? '<div class="wz-sug">' + sug.map(s => '<button type="button" data-a="wzSug" data-v="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>' : '') + '<p class="sub wz-msg" id="wzMsg" role="alert"></p><span class="wz-esp"></span><button class="btn pri wz-sig">Siguiente</button></form>');
+    setTimeout(() => { const i = $('#wzTx'); if (i) i.focus({ preventScroll: true }); }, 60); return; }
+  if (p === 3) { wzAbrir(wzNav(3, 4, 'wzAtras') + wzChip(WZ.tipo, WZ.tx) + wzTit('¿A qué hora?', 'Desliza o toca la hora.') + ruedaHora(WZ.hx || sugHora()) + '<span class="wz-esp"></span><button type="button" class="btn tx" data-a="wzHora" data-v="">No tiene hora fija</button><button type="button" class="btn pri wz-sig" data-a="wzHora" data-v="rueda">Siguiente</button>'); ruedaIni(); return; }
+  const ops = WZ.hx ? ['alarma', 'mensaje', 'cal', 'no'] : ['cal', 'no'];
+  if (!ops.includes(WZ.aviso)) WZ.aviso = WZ.hx ? 'mensaje' : 'no';
+  wzAbrir(wzNav(4, 4, 'wzAtras') + wzChip(WZ.tipo, WZ.tx + (WZ.hx ? ' · ' + horaTx(WZ.hx) : '')) + wzTit('¿Te aviso?', WZ.hx ? 'Te aviso 10 minutos antes.' : 'Sin hora, queda en tu día para cuando puedas.') +
+    '<div class="wz-op" role="radiogroup" aria-label="Cómo te aviso">' + ops.map(k => '<button type="button" role="radio" class="wz-o" data-a="wzAviso" data-v="' + k + '" aria-checked="' + (WZ.aviso === k) + '"><span class="wz-ic">' + SVG6[k] + '</span><b>' + AVISOS6[k][0] + '</b><span>' + (k === 'cal' && !WZ.hx ? 'Todo el día en tu calendario' : AVISOS6[k][1]) + '</span></button>').join('') + '</div>' +
+    '<span class="wz-esp"></span><button type="button" class="btn pri wz-sig" data-a="wzFin">' + (WZ.id ? 'Guardar cambios' : 'Listo, agregar') + '</button>'); }
+// Rueda de hora: 3 columnas que se deslizan (hora, minutos, a. m./p. m.); tocar un número también lo elige.
+const RD = 44;
+function ruedaHora(hx) { const [H, M] = String(hx || '07:00').split(':').map(Number), h12 = ((H + 11) % 12) + 1, ap = H >= 12 ? 1 : 0, mi = M >= 30 ? 1 : 0;
+  const col = (k, arr, sel, lab) => '<div class="rd-col" data-k="' + k + '" data-sel="' + sel + '" role="listbox" aria-label="' + lab + '"><div class="rd-pad"></div>' + arr.map((x, i) => '<button type="button" class="rd-it" role="option" data-i="' + i + '" aria-selected="' + (i === sel) + '">' + x + '</button>').join('') + '<div class="rd-pad"></div></div>';
+  return '<div class="rueda">' + col('h', Array.from({ length: 12 }, (_, i) => i + 1), h12 - 1, 'Hora') + col('m', ['00', '30'], mi, 'Minutos') + col('a', ['a. m.', 'p. m.'], ap, 'Mañana o tarde') + '</div><input type="hidden" id="wzH" value="' + hDe((H % 24) * 60 + (mi ? 30 : 0)) + '">'; }
+function ruedaLeer(root) { const sel = k => +((root.querySelector('.rd-col[data-k=' + k + ']') || {}).dataset || {}).sel || 0;
+  const h12 = sel('h') + 1, H = (h12 % 12) + (sel('a') ? 12 : 0); const v = hDe(H * 60 + sel('m') * 30); const i = root.querySelector('#wzH'); if (i) i.value = v; return v; }
+function ruedaPoner(col, i, suave) { const n = col.querySelectorAll('.rd-it').length; i = Math.max(0, Math.min(n - 1, i)); col.dataset.sel = i; col.querySelectorAll('.rd-it').forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
+  try { col.scrollTo({ top: i * RD, behavior: suave ? 'smooth' : 'auto' }); } catch (e) { col.scrollTop = i * RD; } ruedaLeer(col.closest('.wz') || document); }
+function ruedaIni() { setTimeout(() => qsa('#sheet .rd-col').forEach(c => ruedaPoner(c, +c.dataset.sel || 0)), 30); }
+let RD_T = 0;
+document.addEventListener('scroll', e => { const c = e.target; if (!c || !c.classList || !c.classList.contains('rd-col')) return; clearTimeout(RD_T);
+  RD_T = setTimeout(() => { const i = Math.round(c.scrollTop / RD); if (i !== +c.dataset.sel) { c.dataset.sel = i; c.querySelectorAll('.rd-it').forEach((b, k) => b.setAttribute('aria-selected', String(k === i))); ruedaLeer(c.closest('.wz') || document); } }, 90); }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.rd-it'); if (!b) return; ruedaPoner(b.closest('.rd-col'), +b.dataset.i, true); });
+function wzNuevo() { Object.assign(WZ, { paso: 1, tipo: '', tx: '', hx: '', aviso: 'mensaje', id: '' }); wzPaso(); }
+function wzGuardar() { const t = T(), tx = WZ.tx.trim(); if (!tx) { WZ.paso = 2; wzPaso(); return; }
+  let tk = null; setApp(a => { const was = WZ.id && a.tasks.find(z => z.id === WZ.id);
+    if (was) { Object.assign(was, { texto: tx, hora: WZ.hx, hasta: '', tipo: WZ.tipo || 'quiero', aviso: WZ.aviso, top: t, fecha: was.fecha || t, cuando: '' }); tk = was; }
+    else { tk = { id: uidGen('t'), texto: tx, fecha: t, hora: WZ.hx, hasta: '', dura: 0, tipo: WZ.tipo || 'quiero', aviso: WZ.aviso, hecho: false, top: t, cuando: '' }; a.tasks.push(tk); } });
+  const msg = avisoDe(tk); logEv((WZ.id ? 'Cambiaste ' : 'Agregaste a tu día: ') + tx); WZ.id = ''; PLAN.tab = 'dia'; planSheet(); toast(msg || 'Agregado a tu día'); }
+// Aviso: mensaje y alarma llegan como recordatorio 10 min antes; calendario descarga el evento para tu calendario.
+function avisoDe(tk) { if (!tk) return ''; S.rems = (S.rems || []).filter(r => { if (r.task === tk.id && !r.hecho) { del('rem', r.id); return false; } return true; });
+  if (tk.aviso === 'cal') { icsDe(tk); return 'Abre el archivo para ponerlo en tu calendario'; }
+  if (!tk.hora || !['mensaje', 'alarma'].includes(tk.aviso)) return '';
+  const [h, m] = tk.hora.split(':').map(Number), d = L.fromYmd(tk.fecha || T()); d.setHours(h, m - 10, 0, 0);
+  if (d.getTime() <= Date.now()) return 'Agregado. Ya es casi la hora, no alcanzo a avisarte';
+  const r = addRem((tk.aviso === 'alarma' ? '⏰ ' : '') + tk.texto + ' a las ' + horaTx(tk.hora), d.getTime()); r.task = tk.id; if (tk.aviso === 'alarma') r.sonar = true; put('rem', r);
+  return 'Te aviso a las ' + horaTx(hDe(h * 60 + m - 10)); }
+function icsDe(tk) { try { const f = (tk.fecha || T()).replace(/-/g, ''), hh = (tk.hora || '').replace(':', '');
+    const fin = tk.hora ? hDe(minDe(tk.hora) + (tk.dura || 60)).replace(':', '') : '';
+    const ev = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Daily App//ES', 'BEGIN:VEVENT', 'UID:' + tk.id + '@dailyapp', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+      tk.hora ? 'DTSTART:' + f + 'T' + hh + '00' : 'DTSTART;VALUE=DATE:' + f, tk.hora ? 'DTEND:' + f + 'T' + fin + '00' : '', 'SUMMARY:' + String(tk.texto).replace(/[\r\n,;]/g, ' '),
+      tk.hora ? 'BEGIN:VALARM\r\nTRIGGER:-PT10M\r\nACTION:DISPLAY\r\nDESCRIPTION:' + String(tk.texto).replace(/[\r\n,;]/g, ' ') + '\r\nEND:VALARM' : '', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    const u = URL.createObjectURL(new Blob([ev], { type: 'text/calendar' })), a = document.createElement('a'); a.href = u; a.download = 'daily-' + L.norm(tk.texto).replace(/[^a-z0-9]+/g, '-').slice(0, 30) + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); } catch (e) {} }
+// Tu día (lo que planeaste) como lista; cada fila abre los mismos pasos para cambiarla.
+function planLista() { const t = T(), p = planOrden(), pend = S.app.tasks.filter(x => !x.hecho && x.top !== t && (!x.fecha || x.fecha <= t)).slice(0, 4);
+  return '<div class="pl6">' + p.map(x => { const ti = PRIO[x.tipo] ? x.tipo : 'quiero', av = x.aviso && x.aviso !== 'no' && AVISOS6[x.aviso] ? ' · ' + AVISOS6[x.aviso][0].toLowerCase() : '';
+    return '<div class="pl6-r"><button type="button" class="pl6-b" data-a="wzEditar" data-id="' + esc(x.id) + '"><i class="pd-' + ti + '"></i><span><b class="' + (x.hecho ? 'done' : '') + '">' + esc(x.texto) + '</b><small>' + esc(PRIO[ti][0] + av) + '</small></span><em>' + esc(x.hora ? horaTx(x.hora) : x.cuando || 'Sin hora') + '</em></button><button type="button" class="pl-x" data-a="planQuitar6" data-id="' + esc(x.id) + '" aria-label="Quitar ' + esc(x.texto) + '">×</button></div>'; }).join('') + '</div>' +
+    (pend.length ? '<div class="traer"><span class="sub">De tus pendientes:</span>' + pend.map(x => '<button type="button" class="chip" data-a="planTraer" data-id="' + esc(x.id) + '">' + esc(x.texto) + '</button>').join('') + '</div>' : '') +
+    '<div class="stack" style="margin-top:14px"><button type="button" class="btn gl" data-a="wzNuevo">＋ Agregar otra cosa</button><button type="button" class="btn pri" data-a="planListo">Listo, este es mi día</button><button type="button" class="btn tx" data-a="planGuia">¿Cómo planear mi día?</button></div>'; }
+
+// Plata paso a paso: ¿cuánto? → ¿en qué? → ¿cuándo?
+const PW = { paso: 1, tipo: 'Gasto', valor: 0, concepto: '', cat: 'Otros', fecha: '' };
+const PW_TX = { Gasto: ['¿Cuánto gastaste?', '¿En qué fue?'], Ingreso: ['¿Cuánto te entró?', '¿De dónde vino?'], Ahorro: ['¿Cuánto ahorraste?', '¿Para qué es?'] };
+function pwAbrir(tipo) { Object.assign(PW, { paso: 1, tipo, valor: 0, concepto: tipo === 'Ahorro' ? 'Ahorro' : '', cat: tipo === 'Ingreso' ? CATS_ING[0] : tipo === 'Ahorro' ? 'Ahorro' : 'Otros', fecha: T() }); pwPaso(); }
+function pwPaso() { const p = PW.paso, tx = PW_TX[PW.tipo] || PW_TX.Gasto, chip = PW.valor ? wzChip('', PW.tipo + ' · ' + L.money(PW.valor) + (p === 3 && PW.concepto ? ' · ' + PW.concepto : '')) : '';
+  if (p === 1) { wzAbrir(wzNav(1, 3, 'pwAtras') + wzTit(tx[0], 'Escribe solo el número.') + '<form data-form="pwValor" class="wz-f"><div class="wz-plata"><span aria-hidden="true">$</span><input id="pwV" name="v" class="wz-campo" inputmode="numeric" autocomplete="off" value="' + (PW.valor ? esc(String(PW.valor)) : '') + '" placeholder="20.000" aria-label="' + esc(tx[0]) + '"></div><p class="sub wz-msg" id="wzMsg" role="alert"></p><span class="wz-esp"></span><button class="btn pri wz-sig">Siguiente</button></form>');
+    setTimeout(() => { const i = $('#pwV'); if (i) i.focus({ preventScroll: true }); }, 60); return; }
+  if (p === 2) { const cats = PW.tipo === 'Ingreso' ? CATS_ING : PW.tipo === 'Ahorro' ? [] : CATS;
+    wzAbrir(wzNav(2, 3, 'pwAtras') + chip + wzTit(tx[1], cats.length ? 'Una palabra y su grupo.' : 'Opcional.') + '<form data-form="pwQue" class="wz-f"><input id="pwC" name="c" class="wz-campo" maxlength="60" value="' + esc(PW.concepto) + '" placeholder="' + (PW.tipo === 'Ingreso' ? 'Ej.: sueldo' : PW.tipo === 'Ahorro' ? 'Ej.: viaje' : 'Ej.: almuerzo') + '" autocomplete="off" aria-label="' + esc(tx[1]) + '">' +
+      (cats.length ? '<div class="wz-cats' + (cats.length === 3 ? ' tres' : '') + '" role="radiogroup" aria-label="Grupo">' + cats.map(c => '<label class="wz-cat"><input type="radio" name="cat" value="' + esc(c) + '"' + (PW.cat === c ? ' checked' : '') + '><span>' + esc(c) + '</span></label>').join('') + '</div>' : '') + '<span class="wz-esp"></span><button class="btn pri wz-sig">Siguiente</button></form>'); return; }
+  const ay = L.ymd(L.addDays(today(), -1));
+  wzAbrir(wzNav(3, 3, 'pwAtras') + chip + wzTit('¿Cuándo fue?', '') + '<div class="wz-cats tres" role="radiogroup" aria-label="Cuándo">' + [[T(), 'Hoy'], [ay, 'Ayer']].map(([v, n]) => '<button type="button" role="radio" class="wz-cat b" data-a="pwFecha" data-v="' + v + '" aria-checked="' + (PW.fecha === v) + '"><span>' + n + '</span></button>').join('') +
+    '<label class="wz-cat b otra"><span class="sr">Otro día</span><input type="date" id="pwF" max="' + T() + '" value="' + (PW.fecha !== T() && PW.fecha !== ay ? esc(PW.fecha) : '') + '" aria-label="Otro día"></label></div><span class="wz-esp"></span><button type="button" class="btn pri wz-sig" data-a="pwFin">Guardar</button>'); }
+
+// Gimnasio: aquí no hay prioridad, el entreno se hace. ¿Día o semana? → ¿qué te toca? → ¿a qué hora? → ¿cómo te aviso?
+const RUT6 = ['Pecho', 'Espalda', 'Pierna', 'Superior', 'Inferior', 'Descanso'];
+const DIAS6 = [[1, 'Lunes'], [2, 'Martes'], [3, 'Miércoles'], [4, 'Jueves'], [5, 'Viernes'], [6, 'Sábado'], [0, 'Domingo']];
+const GW = { paso: 1, modo: 'semana', dias: {}, sel: 1, hoyR: '', hx: '06:00', aviso: 'mensaje' };
+function gymAbrir() { const g = S.app.gym || {}; Object.assign(GW, { paso: 1, modo: 'semana', dias: Object.assign({ 1: 'Pecho', 2: 'Espalda', 3: 'Pierna', 4: 'Superior', 5: 'Inferior', 6: 'Descanso', 0: 'Descanso' }, g.dias || {}), sel: 1, hoyR: '', hx: g.hx || '06:00', aviso: g.aviso || 'mensaje' }); gymPaso(); }
+function gymPaso() { const p = GW.paso;
+  if (p === 1) return wzAbrir(wzNav(1, 4, 'gymAtras') + wzTit('¿Planeas el día o la semana?', 'Con la semana lista, cada día solo confirmas.') + '<div class="wz-prio"><button type="button" class="wz-pr cor" data-a="gymModo" data-v="semana"><i></i><b>La semana</b><span class="tag6">Recomendado</span></button><button type="button" class="wz-pr gris" data-a="gymModo" data-v="hoy"><i></i><b>Solo hoy</b><span>Para un día suelto</span></button></div>');
+  if (p === 2) { if (GW.modo === 'hoy') return wzAbrir(wzNav(2, 4, 'gymAtras') + wzTit('¿Qué te toca hoy?', 'Toca uno.') + '<div class="wz-cats tres g6">' + RUT6.filter(r => r !== 'Descanso').map(r => '<button type="button" class="wz-cat b" data-a="gymRut" data-v="' + r + '" aria-pressed="' + (GW.hoyR === r) + '"><span>' + r + '</span></button>').join('') + '</div><span class="wz-esp"></span><button type="button" class="btn pri wz-sig" data-a="gymSig">Siguiente</button>');
+    return wzAbrir(wzNav(2, 4, 'gymAtras') + wzTit('¿Qué te toca cada día?', 'Toca un día y elige abajo.') + '<div class="gym-dias">' + DIAS6.map(([k, n]) => '<button type="button" class="gym-d" data-a="gymDia" data-v="' + k + '" aria-pressed="' + (GW.sel === k) + '"><b>' + n + '</b><span>' + esc(GW.dias[k] || 'Descanso') + '</span></button>').join('') + '</div>' +
+      '<div class="wz-cats tres g6" role="group" aria-label="Rutina del ' + esc(DIAS6.find(d => d[0] === GW.sel)[1]) + '">' + RUT6.map(r => '<button type="button" class="wz-cat b" data-a="gymRut" data-v="' + r + '" aria-pressed="' + (GW.dias[GW.sel] === r) + '"><span>' + r + '</span></button>').join('') + '</div><span class="wz-esp"></span><button type="button" class="btn pri wz-sig" data-a="gymSig">Siguiente</button>'); }
+  if (p === 3) { wzAbrir(wzNav(3, 4, 'gymAtras') + wzChip('', GW.modo === 'hoy' ? 'Hoy · ' + GW.hoyR : gymDiasN(GW.dias) + ' días de entreno') + wzTit('¿A qué hora entrenas?', GW.modo === 'hoy' ? '' : 'La misma hora todos los días.') + ruedaHora(GW.hx) + '<span class="wz-esp"></span><button type="button" class="btn pri wz-sig" data-a="gymHora">Siguiente</button>'); ruedaIni(); return; }
+  wzAbrir(wzNav(4, 4, 'gymAtras') + wzChip('', (GW.modo === 'hoy' ? GW.hoyR : gymDiasN(GW.dias) + ' días') + ' · ' + horaTx(GW.hx)) + wzTit('¿Cómo te aviso?', 'A la hora te escribo y respondes con un toque.') +
+    '<div class="wz-op" role="radiogroup" aria-label="Cómo te aviso">' + ['mensaje', 'alarma', 'no'].map(k => '<button type="button" role="radio" class="wz-o" data-a="gymAviso" data-v="' + k + '" aria-checked="' + (GW.aviso === k) + '"><span class="wz-ic">' + SVG6[k] + '</span><b>' + AVISOS6[k][0] + '</b><span>' + (k === 'mensaje' ? 'Con botones para responder' : k === 'alarma' ? 'Suena a la hora' : 'Lo veo en la app') + '</span></button>').join('') + '</div><span class="wz-esp"></span><button type="button" class="btn pri wz-sig" data-a="gymFin">' + (GW.modo === 'hoy' ? 'Guardar' : 'Guardar mi semana') + '</button>'); }
+const gymDiasN = dias => Object.values(dias || {}).filter(r => r && r !== 'Descanso').length;
+function gymHoy() { const g = S.app.gym; if (!g) return null; const t = T();
+  if (g.hoy && g.hoy.fecha === t) return { r: g.hoy.r, hx: g.hoy.hx || g.hx };
+  const r = (g.dias || {})[today().getDay()]; return r && r !== 'Descanso' ? { r, hx: g.hx } : null; }
+const gymRes = () => ((S.app.gym || {}).res || {})[T()];
+function gymSemana() { const g = S.app.gym || {}, d = today(), lun = L.addDays(d, -((d.getDay() + 6) % 7)); let plan = 0, hechos = 0;
+  for (let i = 0; i < 7; i++) { const x = L.addDays(lun, i), k = L.ymd(x), r = g.hoy && g.hoy.fecha === k ? g.hoy.r : (g.dias || {})[x.getDay()], h = S.app.habits[k] || {}; if (r && r !== 'Descanso') plan++; if (h.entreno) hechos++; }
+  return { plan, hechos: Math.min(hechos, Math.max(plan, hechos)) }; }
+function gymAvisoHoy() { const g = S.app.gym, gh = gymHoy(); if (!g || !gh || g.aviso === 'no' || gymRes()) return;
+  const t = T(); if ((S.rems || []).some(r => r.gym === t && !r.hecho)) return; const [h, m] = gh.hx.split(':').map(Number), d = today(); d.setHours(h, m, 0, 0); if (d.getTime() <= Date.now()) return;
+  const r = addRem((g.aviso === 'alarma' ? '⏰ ' : '') + 'Hoy te toca ' + gh.r.toLowerCase() + ' a las ' + horaTx(gh.hx), d.getTime()); r.gym = t; if (g.aviso === 'alarma') r.sonar = true; put('rem', r); }
+// La tarjeta tipo chat: «Daniel, son las 6:00. Hoy te toca pecho. ¿Cómo vas?» con 3 botones.
+function gymCard(siempre) { const gh = gymHoy(); if (!gh) return ''; const res = gymRes(), ahora = Date.now(), [h, m] = gh.hx.split(':').map(Number), d = today(); d.setHours(h, m, 0, 0);
+  const apl = res && typeof res === 'object' && res.apl; if (!siempre && (res && !apl || ahora < d.getTime() - 30 * 6e4 || apl && ahora < apl)) return '';
+  const nm = myFirst(), ya = ahora >= d.getTime(), sem = gymSemana();
+  if (res === 'si') return '<div class="g card gym-c ok"><span class="sub">Gimnasio · hoy</span><p class="gym-tx">¡Eso! Cumpliste con ' + esc(gh.r.toLowerCase()) + '. Van ' + sem.hechos + ' de ' + sem.plan + ' entrenos esta semana.</p></div>';
+  if (res === 'no') return '<div class="g card gym-c"><span class="sub">Gimnasio · hoy</span><p class="gym-tx">Hoy no se pudo. Mañana seguimos.</p><button class="btn tx sm" data-a="gymDeshacer">Cambiar</button></div>';
+  return '<div class="g card gym-c"><span class="sub">Gimnasio · ' + esc(horaTx(gh.hx)) + '</span><p class="gym-tx">' + (ya || apl ? esc((nm ? nm + ', son' : 'Son') + ' las ' + horaTx(hm2(new Date(apl || d.getTime())))).replace(/\.$/, '') + '. Hoy te toca ' + esc(gh.r.toLowerCase()) + '. ¿Cómo vas?' : 'Hoy te toca ' + esc(gh.r.toLowerCase()) + ' a las ' + esc(horaTx(gh.hx)) + '.') + '</p>' +
+    '<div class="gym-acc"><button class="btn pri sm" data-a="gymSi">Ya estoy allá</button><button class="btn gl sm" data-a="gymAplazo">Lo aplazo 30 min</button><button class="btn gl sm" data-a="gymNo">Hoy no</button></div></div>'; }
+function gymMarcar(v) { const t = T(); setApp(a => { a.gym = Object.assign({}, a.gym); a.gym.res = Object.assign({}, a.gym.res, { [t]: v }); const ks = Object.keys(a.gym.res).sort(); while (ks.length > 60) delete a.gym.res[ks.shift()]; });
+  if (v === 'si') { habSet(t, h => { h.entreno = true; }); } S.rems = (S.rems || []).filter(r => { if (r.gym === t && !r.hecho) { del('rem', r.id); return false; } return true; }); }
+
+// Carita: un circulito a la derecha del saludo. Al tocarlo sale una barra vertical de caritas; la elegida brilla durante el día.
+const caraHoy = () => { const h = hab(T()); return h.ahora || (today().getHours() >= 18 && h.fin) || h.ini || 0; };
+function caraBtn() { const h = hab(T()), v = caraHoy(); if (!v) return '<button class="cara6" data-a="caraAbrir" aria-label="¿Cómo te sientes? Toca para elegir"><span aria-hidden="true">🙂</span><i aria-hidden="true">?</i></button>';
+  const desde = h.caraAt || Date.now(), b = Math.min(1, Math.max(0, (Date.now() - desde) / (10 * 36e5))) * .7 + .3;
+  return '<button class="cara6 on" style="--b:' + b.toFixed(2) + '" data-a="caraAbrir" aria-label="Te sientes ' + esc(CARAS[v - 1][2].toLowerCase()) + '. Toca para cambiar"><span aria-hidden="true">' + CARAS[v - 1][1] + '</span></button>'; }
+function caraAbrir() { caraCerrar(); const v = caraHoy() || 3, orden = [5, 4, 3, 2, 1], b = $('.cara6'), r = b ? b.getBoundingClientRect() : { top: 80, right: innerWidth - 16, bottom: 120 };
+  const el = document.createElement('div'); el.id = 'caraCapa'; el.className = 'cara-capa';
+  el.innerHTML = '<div class="cara-fondo" data-a="caraCerrar"></div><div class="cara-bar" role="dialog" aria-label="¿Cómo te sientes?" style="top:' + Math.max(8, Math.round(r.top - 2 * 60)) + 'px;right:' + Math.max(8, Math.round(innerWidth - r.right - 10)) + 'px"><div class="cara-col" data-sel="' + orden.indexOf(v) + '"><div class="cara-pad"></div>' + orden.map(n => '<button class="cara-it" data-a="caraSel" data-v="' + n + '" aria-label="' + CARAS[n - 1][2] + '" aria-pressed="' + (n === v) + '">' + CARAS[n - 1][1] + '</button>').join('') + '<div class="cara-pad"></div></div><small>¿Cómo te sientes?</small></div>';
+  document.body.appendChild(el); const c = el.querySelector('.cara-col'); c.scrollTop = orden.indexOf(v) * 60; setTimeout(() => { c.scrollTop = orden.indexOf(v) * 60; const s = el.querySelector('[aria-pressed=true]'); if (s) s.focus({ preventScroll: true }); }, 20); }
+function caraCerrar() { const el = $('#caraCapa'); if (el) el.remove(); const p = $('#caraPreg'); if (p) p.remove(); }
+function caraSel(n) { if (!CARAS[n - 1]) return; const tarde = today().getHours() >= 18, h0 = hab(T());
+  habSet(T(), h => { h.ahora = n; h.caraAt = Date.now(); if (!h.ini && !tarde) { h.ini = n; h.animo = CARA_A_ANIMO[n]; } if (tarde) h.fin = n; });
+  if (!h0.ini && !tarde) { const e = emoSp(); if (e) setDaily(e.id, blkOf(e, 'mood').id, T(), CARA_A_ANIMO[n]); }
+  caraCerrar(); logEv('Cómo te sientes: ' + CARAS[n - 1][2]); render(); if (tarde && n <= 2) notaSheet(); else toast(CARAS[n - 1][1] + ' Anotado'); }
+// De vez en cuando (máx. 2 al día, 3 h después) pregunta si sigues igual. Se va sola si no respondes.
+function caraPregTick() { if (window.DA_SIN_BURBUJA || !S.app || route() !== '' && route() !== 'home') return; const h = hab(T()), t = T(), n = +(lsGet('da-cara-n-' + t) || 0), ult = +(lsGet('da-cara-ult') || 0);
+  if (!h.ahora || n >= 2 || Date.now() - (h.caraAt || 0) < 3 * 36e5 || Date.now() - ult < 3 * 36e5 || $('#shade').classList.contains('open') || $('#caraPreg') || $('#caraCapa') || document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  caraPregar(); lsSet('da-cara-n-' + t, String(n + 1)); lsSet('da-cara-ult', String(Date.now())); }
+function caraPregar() { const b = $('.cara6'); if (!b) return; const r = b.getBoundingClientRect(), el = document.createElement('div'); el.id = 'caraPreg'; el.className = 'cara-preg'; el.style.top = Math.round(r.bottom + 10) + 'px'; el.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
+  el.innerHTML = '<p>¿Sigues así o cambió algo?</p><div class="gym-acc"><button class="btn gl sm" data-a="caraPreg" data-v="1">Mejor</button><button class="btn gl sm" data-a="caraPreg" data-v="0">Igual</button><button class="btn gl sm" data-a="caraPreg" data-v="-1">Peor</button></div>';
+  document.body.appendChild(el); setTimeout(() => { if (el.parentNode) el.remove(); }, 15e3); }
+setInterval(caraPregTick, 60e3);
+window.DA_CARA_PREG = () => caraPregar();
+
+// Gota: tu compañero en el chat. Por ahora responde con frases de ejemplo y anota lo que dices (plata, entreno, agua, cómo te sientes).
+const GOTA_UNDO = {};
+const CRISIS = /(suicid|matarme|quitarme la vida|no quiero vivir|hacerme dano|cortarme|me quiero morir|quiero morirme|acabar con todo|no vale la pena vivir)/;
+const SENTIR = [[/(feliz|contento|contenta|muy bien|genial|super bien|excelente)/, 5], [/(\bbien\b|tranquil|relajad)/, 4], [/(normal|mas o menos|regular|meh)/, 3], [/(cansad|agotad|sin energia|con sueno)/, 3], [/(triste|mal\b|aburrid|sol[oa]\b|desanimad)/, 2], [/(estresad|ansios|preocupad|abrumad|bravo|enojad|rabia)/, 2]];
+const GOTA_OK = ['¡Bien ahí! Ya lo anoté.', 'Listo, anotado.', 'Hecho. Quedó guardado.'];
+const gotaHola = () => 'Hola' + (myFirst() ? ', ' + myFirst() : '') + '. ¿Cómo va el día?';
+function vGota() { const ms = (S.app.gota || []).slice(-40), lista = ms.length ? ms : [{ de: 'g', tx: gotaHola() }];
+  return '<div class="top"><a class="ib g" href="#" aria-label="Volver al inicio">' + ic('back') + '</a><span class="gota-q"><span class="ava6" aria-hidden="true">G</span><span><b>Gota</b><small>Tu compañero · modo prueba, aún sin IA</small></span></span><span style="width:44px"></span></div>' +
+    '<div class="gota-chat" id="gotaChat" aria-live="polite">' + lista.map(m => '<div class="bu6 ' + (m.de === 'yo' ? 'yo' : 'ia') + '">' + esc(m.tx) + '</div>' + (m.ayuda ? '<div class="g card gota-ayuda"><b>Si estás en peligro ahora</b><span class="sub">Llama al 123 (emergencias en Colombia). En Bogotá también está la Línea 106. Busca hoy a alguien de confianza y cuéntale.</span><a class="btn pri sm" href="tel:123">Llamar al 123</a></div>' : '') + (m.cards || []).map(c => '<div class="tarj6"><span class="ok">✓</span><span>' + esc(c.tx) + '</span>' + (c.u && GOTA_UNDO[c.u] ? '<button class="btn tx sm" data-a="gotaDeshacer" data-v="' + esc(c.u) + '">Deshacer</button>' : c.deshecho ? '<span class="sub">deshecho</span>' : '') + '</div>').join('')).join('') + '</div>' +
+    '<div class="cap gota-cap"><form data-form="gotaMsg" class="g gota-f" autocomplete="off"><label class="sr" for="gotaIn">Escríbele a Gota</label><input id="gotaIn" name="m" maxlength="400" placeholder="Cuéntame en pocas palabras…" enterkeyhint="send" autocapitalize="sentences"><button class="btn pri send" aria-label="Enviar">' + SVG6.enviar + '</button></form></div>'; }
+function gotaPartes(tx) { const util = it => it && (it.kind === 'mov' && +it.valor > 0 || it.kind === 'habit' || it.kind === 'saldo');
+  let todo = []; try { todo = L.parse(tx, today()).filter(util); } catch (e) {}
+  const trozos = tx.split(/\s*(?:,|;|\.\s|\sy\s|\stambién\s)\s*/i).map(s => s.trim()).filter(s => s.length > 1);
+  if (trozos.length > 1) { let partes = []; for (const s of trozos) { try { partes = partes.concat(L.parse(s, today()).filter(util)); } catch (e) {} } if (partes.length > todo.length) todo = partes; }
+  return todo; }
+async function gotaResponde(tx) { const n = L.norm(tx), out = { de: 'g', tx: '', cards: [] };
+  if (CRISIS.test(n)) { out.tx = 'Gracias por contármelo. Tu vida importa y mereces ayuda ahora mismo. No tienes que pasar por esto sin compañía.'; out.ayuda = true; return out; }
+  const items = gotaPartes(tx); let anoto = false;
+  if (items.length) { S.pend = items; S.pendSilencio = true; await savePend(); const r = S.pendSilencio; S.pendSilencio = null;
+    if (r && r.made) { anoto = true; const u = 'u' + Date.now().toString(36); GOTA_UNDO[u] = r.undo; r.lines.forEach((l, i) => out.cards.push({ tx: 'Anoté ' + l.t.replace(/^[^\wÁÉÍÓÚáéíóúñ$+−-]+\s*/, '') + (l.s && !/^Actualizado/.test(l.s) ? ' · ' + l.s : ''), u: i === 0 ? u : '' })); } }
+  let sent = 0; for (const [re, v] of SENTIR) if (re.test(n)) { sent = v; break; }
+  if (sent && /(me siento|estoy|ando|sigo|me encuentro|hoy)/.test(n)) { const tarde = today().getHours() >= 18; habSet(T(), h => { h.ahora = sent; h.caraAt = Date.now(); if (!h.ini && !tarde) { h.ini = sent; h.animo = CARA_A_ANIMO[sent]; } if (tarde) h.fin = sent; }); out.cards.push({ tx: 'Anoté cómo te sientes: ' + CARAS[sent - 1][1] }); }
+  const partes = [];
+  if (anoto) partes.push(GOTA_OK[(S.app.gota || []).length % GOTA_OK.length]);
+  if (sent) partes.push(/cansad|agotad|sueno/.test(n) ? (anoto ? 'Descansa un rato.' : 'Normal después de un día así.') + ' ¿Dormiste bien anoche?' : sent <= 2 ? (/(estresad|ansios|preocupad|abrumad)/.test(n) ? 'Respira un momento. ¿Qué es lo que más te pesa hoy?' : 'Lo siento. ¿Quieres contarme qué pasó?') : sent >= 4 ? '¡Qué bueno! ¿Qué te tiene así?' : '¿Algo que te ayude a que mejore?');
+  if (!partes.length) { if (/(cuanto me queda|cuanta plata|cuanto tengo|cuanto puedo gastar)/.test(n)) { const o = plataOrden(L.budget(S.app, S.movs, today())); partes.push(o.entro || o.queda ? 'Te quedan ' + L.money(o.queda) + ' este mes. Puedes gastar ' + L.money(o.porDia) + ' al día.' : 'Aún no sé cuánto te entró este mes. Dime «me pagaron» y el valor.'); }
+    else if (/(que tengo hoy|mi dia|que me toca|mi plan)/.test(n)) { const p = planOrden().filter(x => !x.hecho); partes.push(p.length ? 'Hoy: ' + p.slice(0, 4).map(x => x.texto + (x.hora ? ' ' + horaTx(x.hora) : '')).join(', ') + '.' : 'Hoy no tienes nada planeado. ¿Planeamos tu día?'); }
+    else if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|que mas|q mas)\b/.test(n)) partes.push('Hola' + (myFirst() ? ', ' + myFirst() : '') + '. ¿Cómo vas?');
+    else if (/(gracias|grax|te quiero|eres lo maximo)/.test(n)) partes.push('Con gusto. Aquí estoy.');
+    else if (/(consejo|que hago|ayudame|no se que hacer)/.test(n)) partes.push('Empieza por lo más pequeño de tu día. Una cosa a la vez.');
+    else partes.push('Te leo. Si quieres que anote algo, dímelo con el valor o la hora.'); }
+  out.tx = partes.join(' '); return out; }
+function gotaBajar() { setTimeout(() => { const c = $('#gotaChat'); if (c) { const u = c.lastElementChild; if (u && u.scrollIntoView) u.scrollIntoView({ block: 'end' }); } }, 30); }
+
 const A = {
   openSettings: settingsSheet, closeSheet, openSug: sugSheet, review: reviewSheet, openMsg: msgSheet, onboard: () => { S.need = null; onboardSheet(); }, addSpaceSheet,
   pairSheet, feedbackSheet, passSheet, saldoSheet, ideasSheet, ideaSheet, planSheet: () => { PLAN.tab = 'dia'; PLAN.n = 0; planSheet(); }, planGuia, avatarSheet, avisosSheet,
@@ -1687,7 +1855,38 @@ const A = {
     if (cual === 'f' && n <= 2) notaSheet(); else toast(CARAS[n - 1][1] + ' Anotado'); },
   animoHoy: (id, v) => { if (!ANIMO[v]) return; const e = emoSp(); S.animoEdit = false; if (e) { setDaily(e.id, blkOf(e, 'mood').id, T(), v); render(); } else habSet(T(), h => { h.animo = v; }); logEv('Ánimo de hoy: ' + ANIMO[v][2]); toast(ANIMO[v][1] + ' Anotado: ' + ANIMO[v][2].toLowerCase()); },
   animoCambiar: () => { S.animoEdit = true; render(); },
-  planTraer: id => { const k = leerFilas() || [], x = S.app.tasks.find(z => z.id === id); if (x && k.length < 12 && !k.some(r => r.id === id)) k.push({ tx: x.texto, mo: x.cuando ? 'm:' + x.cuando : '', hx: x.hora || '', du: 0, ti: 'quiero', id: x.id }); planSheet(k); },
+  planTraer: id => { const t = T(); setApp(a => { const x = a.tasks.find(z => z.id === id); if (x) { x.top = t; if (!x.tipo) x.tipo = 'quiero'; } }); planSheet(); },
+  wzAtras: () => { if (WZ.paso <= 1) { if (planOrden().length) planSheet(); else closeSheet(); return; } WZ.paso--; wzPaso(); },
+  wzPrio: (id, v) => { if (!PRIO[v]) return; WZ.tipo = v; WZ.paso = 2; wzPaso(); },
+  wzSug: (id, v) => { WZ.tx = String(v || '').slice(0, 80); WZ.paso = 3; wzPaso(); },
+  wzHora: (id, v) => { WZ.hx = v === 'rueda' ? (($('#wzH') || {}).value || '') : ''; WZ.paso = 4; wzPaso(); },
+  wzAviso: (id, v) => { if (!AVISOS6[v]) return; WZ.aviso = v; qsa('#sheet .wz-o').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); },
+  wzFin: () => wzGuardar(),
+  wzNuevo: () => wzNuevo(),
+  wzEditar: id => { const x = S.app.tasks.find(z => z.id === id); if (!x) return; Object.assign(WZ, { paso: 1, tipo: PRIO[x.tipo] ? x.tipo : 'quiero', tx: x.texto, hx: x.hora || '', aviso: x.aviso || (x.hora ? 'mensaje' : 'no'), id: x.id }); wzPaso(); },
+  planQuitar6: id => { setApp(a => { const x = a.tasks.find(z => z.id === id); if (x) x.top = ''; }); S.rems = (S.rems || []).filter(r => { if (r.task === id && !r.hecho) { del('rem', r.id); return false; } return true; }); planSheet(); },
+  planListo: () => { const t = T(); setApp(a => { a.planAt = Object.assign({}, a.planAt); if (!a.planAt[t]) a.planAt[t] = Date.now(); const ks = Object.keys(a.planAt).sort(); while (ks.length > 90) delete a.planAt[ks.shift()]; }); logEv('Planeaste tu día'); closeSheet(); render(); toast('Tu día quedó planeado'); },
+  pwAtras: () => { if (PW.paso <= 1) { closeSheet(); return; } PW.paso--; pwPaso(); },
+  pwFecha: (id, v) => { PW.fecha = v; const f = $('#pwF'); if (f) f.value = ''; qsa('#sheet [data-a=pwFecha]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); },
+  pwFin: () => { const f = $('#pwF'); if (f && f.value) PW.fecha = f.value; S.pend = [{ kind: 'mov', tipo: PW.tipo, valor: PW.valor, concepto: PW.concepto || (PW.tipo === 'Gasto' ? PW.cat : PW.tipo), cat: PW.cat, medio: '', fecha: PW.fecha || T() }]; savePend(); },
+  gymAbrir: () => gymAbrir(),
+  gymAtras: () => { if (GW.paso <= 1) { closeSheet(); return; } GW.paso = GW.paso === 3 && GW.modo === 'hoy' ? 2 : GW.paso - 1; gymPaso(); },
+  gymModo: (id, v) => { GW.modo = v === 'hoy' ? 'hoy' : 'semana'; GW.paso = 2; gymPaso(); },
+  gymDia: (id, v) => { GW.sel = +v; gymPaso(); },
+  gymRut: (id, v) => { if (!RUT6.includes(v)) return; if (GW.modo === 'hoy') GW.hoyR = v; else { GW.dias[GW.sel] = v; const i = DIAS6.findIndex(d => d[0] === GW.sel); if (i < 6) GW.sel = DIAS6[i + 1][0]; } gymPaso(); },
+  gymSig: () => { if (GW.modo === 'hoy' && !GW.hoyR) { toast('Toca qué te toca hoy'); return; } if (GW.modo === 'semana' && !gymDiasN(GW.dias)) { toast('Elige al menos un día de entreno'); return; } GW.paso = 3; gymPaso(); },
+  gymHora: () => { GW.hx = (($('#wzH') || {}).value) || GW.hx; GW.paso = 4; gymPaso(); },
+  gymAviso: (id, v) => { if (!['mensaje', 'alarma', 'no'].includes(v)) return; GW.aviso = v; qsa('#sheet .wz-o').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); },
+  gymFin: () => { const t = T(); setApp(a => { const g = Object.assign({}, a.gym); if (GW.modo === 'hoy') g.hoy = { fecha: t, r: GW.hoyR, hx: GW.hx }; else { g.dias = Object.assign({}, GW.dias); g.hx = GW.hx; g.hoy = null; } if (!g.hx) g.hx = GW.hx; g.aviso = GW.aviso; a.gym = g; });
+    S.rems = (S.rems || []).filter(r => { if (r.gym === t && !r.hecho) { del('rem', r.id); return false; } return true; }); gymAvisoHoy(); logEv(GW.modo === 'hoy' ? 'Planeaste el gimnasio de hoy' : 'Planeaste tu semana de entreno'); closeSheet(); render(); toast(GW.modo === 'hoy' ? 'Listo, hoy te toca ' + GW.hoyR.toLowerCase() : 'Tu semana de entreno quedó lista'); },
+  gymSi: () => { gymMarcar('si'); const w = gymSemana(); logEv('Fuiste al gimnasio'); render(); toast('¡Eso! Van ' + w.hechos + ' de ' + w.plan + ' entrenos esta semana'); },
+  gymNo: () => { gymMarcar('no'); render(); toast('Hoy no. Mañana seguimos'); },
+  gymAplazo: () => { const t = T(), at = Date.now() + 30 * 6e4; setApp(a => { a.gym = Object.assign({}, a.gym); a.gym.res = Object.assign({}, a.gym.res, { [t]: { apl: at } }); }); const gh = gymHoy();
+    if (gh && (S.app.gym.aviso || 'mensaje') !== 'no') { const r = addRem('Hoy te toca ' + gh.r.toLowerCase() + ' (lo aplazaste)', at); r.gym = t; put('rem', r); } render(); toast('Te escribo de nuevo a las ' + horaTx(hm2(new Date(at)))); },
+  gymDeshacer: () => { const t = T(); setApp(a => { if (a.gym && a.gym.res) { a.gym = Object.assign({}, a.gym); a.gym.res = Object.assign({}, a.gym.res); delete a.gym.res[t]; } }); render(); },
+  caraAbrir: () => caraAbrir(), caraCerrar: () => caraCerrar(), caraSel: (id, v) => caraSel(+v),
+  caraPreg: (id, v) => { const n = caraHoy() || 3, d = +v; caraCerrar(); if (d) caraSel(Math.max(1, Math.min(5, n + d))); else { habSet(T(), h => { h.caraAt = Date.now(); }); toast('Bien, sigues igual'); } },
+  gotaDeshacer: (id, v) => { const f = GOTA_UNDO[v]; if (!f) return; delete GOTA_UNDO[v]; f(); setApp(a => { (a.gota || []).forEach(m => (m.cards || []).forEach(c => { if (c.u === v) { c.u = ''; c.deshecho = true; } })); }); toast('Deshecho'); gotaBajar(); },
   retomarNo: () => { lsSet('da-ret-no', T()); render(); },
   retomarSi: () => { lsSet('da-ret-no', T()); if (!planDeHoy().length) { render(); PLAN.tab = 'dia'; planSheet(); } else { habSet(T(), h => { h.agua = (h.agua || 0) + 1; }); toast('Un vaso de agua: ya volviste'); } },
   payNow: (id, v) => payNow(v, id),
@@ -1698,7 +1897,7 @@ const A = {
   remClearDone: () => { const gone = S.rems.filter(r => r.hecho); S.rems = S.rems.filter(r => !r.hecho); for (const r of gone) del('rem', r.id); render(); toast(gone.length + (gone.length === 1 ? ' recordatorio borrado' : ' recordatorios borrados'), 'Deshacer', () => { for (const r of gone) { S.rems.push(r); put('rem', r); } render(); }); },
   pushOn: () => enablePush(), pushTest: () => pushTest(),
   savedUndo: () => { const u = S.savedUndo; savedHide(); if (u) { u(); toast('Cancelado. No se guardó nada.'); } }, savedClose: () => savedHide(),
-  plRapido: (id, v) => { const t = T(), k = v || 'gasto';
+  plRapido: (id, v) => { const t = T(), k = v || 'gasto'; if (k === 'gasto' || k === 'ingreso' || k === 'ahorro') { pwAbrir(k === 'ingreso' ? 'Ingreso' : k === 'ahorro' ? 'Ahorro' : 'Gasto'); return; }
     const x = k === 'ingreso' ? { kind: 'mov', tipo: 'Ingreso', valor: '', concepto: '', cat: CATS_ING[0], medio: '', fecha: t } : k === 'ahorro' ? { kind: 'mov', tipo: 'Ahorro', valor: '', concepto: 'Ahorro', cat: 'Ahorro', medio: '', fecha: t }
       : k === 'deuda' ? { kind: 'deuda', dir: 'debo', quien: '', valor: '', fecha: '', cuota: '' } : k === 'pago' ? { kind: 'pago', nombre: '', valor: '', fecha: t, cat: 'Otros' } : { kind: 'mov', tipo: 'Gasto', valor: '', concepto: '', cat: 'Otros', medio: '', fecha: t };
     S.pend = [x]; confirmSheet(); setTimeout(() => { const i = $('#sheet [data-k=valor]'); if (i) i.focus(); }, 60); },
@@ -1885,6 +2084,12 @@ const FORMS = {
       for (const x of a.tasks) if (x.top === t && !vivos.has(x.id)) x.top = '';
       a.planAt = Object.assign({}, a.planAt); if (!a.planAt[t]) a.planAt[t] = Date.now(); const ks = Object.keys(a.planAt).sort(); while (ks.length > 90) delete a.planAt[ks.shift()]; });
     logEv('Planeaste tu día'); closeSheet(); render(); toast('Tu día quedó planeado'); },
+  wzTx: fd => { const tx = String(fd.get('tx') || '').trim().slice(0, 80); if (!tx) { const m = $('#wzMsg'); if (m) m.textContent = 'Escribe qué vas a hacer.'; return; } WZ.tx = tx; WZ.paso = 3; wzPaso(); },
+  pwValor: fd => { const v = num(fd.get('v')); if (!v || v <= 0) { const m = $('#wzMsg'); if (m) m.textContent = 'Escribe cuánto fue, por ejemplo 20000.'; return; } PW.valor = v; PW.paso = 2; pwPaso(); },
+  pwQue: fd => { PW.concepto = String(fd.get('c') || '').trim().slice(0, 60); const c = String(fd.get('cat') || ''); if (c) PW.cat = c; PW.paso = 3; pwPaso(); },
+  gotaMsg: async fd => { const tx = String(fd.get('m') || '').trim().slice(0, 400); if (!tx) return; const i = $('#gotaIn'); if (i) i.value = '';
+    S.app.gota = (S.app.gota || []).concat([{ de: 'yo', tx, at: Date.now() }]); render(); const r = await gotaResponde(tx); r.at = Date.now();
+    setApp(a => { a.gota = (a.gota || []).concat([r]).slice(-80); }); gotaBajar(); setTimeout(() => { const j = $('#gotaIn'); if (j && !('ontouchstart' in window)) j.focus({ preventScroll: true }); }, 60); },
   objPlan: fd => { const tab = String(fd.get('tab')), key = objKey(tab), out = [];
     for (let i = 0; i < 8; i++) { const tx = String(fd.get('ob' + i) || '').trim().slice(0, 80); if (tx) out.push({ t: tx, hecho: fd.get('ok' + i) === 'on' }); }
     setApp(a => { a.objetivos = Object.assign({}, a.objetivos, { [key]: out }); }); logEv('Planeaste ' + OBJ_TX[tab][0].toLowerCase()); toast('Guardado'); planSheet(); },
