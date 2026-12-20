@@ -404,7 +404,7 @@ function cuadro(k, tipo) {
   if (!sl.length) sl.push('<div class="sl"><span class="wt"><span class="wic menta">' + ic('check') + '</span>Todo al día</span><p class="sl-t">Hoy vas muy bien. Sigue así.</p></div>');
   return '<div class="g wid car" data-car="' + k + '">' + editC(k) + '<div class="car-in" role="region" aria-roledescription="carrusel" aria-label="' + (tipo === 'avisos' ? 'Avisos de hoy' : tipo === 'agenda' ? 'Recordatorios y agenda' : 'Metas y recordatorios') + '. Desliza para ver más.">' + sl.join('') + '</div>' +
     (sl.length > 1 ? '<div class="car-dots" aria-hidden="true">' + sl.map((_, i) => '<i' + (i === (CAR[k] || 0) % sl.length ? ' class="on"' : '') + '></i>').join('') + '</div>' : '') + '</div>'; }
-function slidesMetas() { const h = hab(T()), meta = S.app.aguaMeta || 8, out = [];
+function slidesMetas(sinAvisos) { const h = hab(T()), meta = S.app.aguaMeta || 8, out = [];
   const on = q => q === 'agua' ? (h.agua || 0) >= meta : !!h[q]; const hechos = HABITOS.filter(([q]) => on(q)).length;
   const chip = ([q, n]) => q === 'agua' ? '<button class="chip tg" data-a="addAgua" aria-pressed="' + on(q) + '" aria-label="Sumar un vaso de agua, llevas ' + (h.agua || 0) + ' de ' + meta + '"><i></i>Agua <small>' + (h.agua || 0) + '/' + meta + '</small></button>' : '<button class="chip tg" data-a="habTog" data-v="' + q + '" aria-pressed="' + on(q) + '"><i></i>' + n + '</button>';
   out.push('<div class="sl" role="group" aria-label="Hábitos de hoy"><span class="wt"><span class="wic menta">' + ic('check') + '</span>Tus metas hoy</span><p class="sl-n">' + hechos + ' de ' + HABITOS.length + '</p><div class="chips">' + HABITOS.map(chip).join('') + '</div></div>');
@@ -412,7 +412,7 @@ function slidesMetas() { const h = hab(T()), meta = S.app.aguaMeta || 8, out = [
   if (S.app.home.rec !== false && open.length) out.push('<div class="sl"><span class="wt"><span class="wic ' + (due.length ? 'coral' : 'ambar') + '">' + ic('bell') + '</span>Recordatorios · ' + open.length + (open.length === 1 ? ' pendiente' : ' pendientes') + '</span><p class="sl-t">' + esc(due.length ? (due.length === 1 ? due[0].texto + ' · ya es hora' : due.length + ' ya son hora') : nx.texto + ' · ' + relTxt(nx.at)) + '</p><a class="btn gl sm" href="#recordatorios">Ver</a></div>');
   if (S.app.home.hoy !== false) { const sug = allSuggestions();
     sug.forEach((x, i) => out.push('<div class="sl"><span class="wt"><span class="wic ' + x.c + '">' + ic('chev') + '</span>Hoy' + (i === 0 && sug.length > 1 ? ' · ' + sug.length + ' cosas' : '') + '</span><p class="sl-t">' + esc(x.tx) + '</p><span class="sl-b">' + (x.act ? '<button class="btn gl sm" data-a="' + x.act + '"' + (x.v ? ' data-v="' + esc(x.v) + '"' : '') + (x.id ? ' data-id="' + esc(x.id) + '"' : '') + '>' + esc(x.btn || 'Hacer') + '</button>' : '') + (i === 0 ? '<button class="btn tx sm" data-a="openSug">Ver todo</button>' : '') + '</span></div>')); }
-  avisos().slice(0, 3).forEach(a => out.push(slideAviso(a)));
+  if (!sinAvisos) avisos().slice(0, 3).forEach(a => out.push(slideAviso(a)));
   const nv = ideasNuevas(); if (nv.length) out.push('<div class="sl"><span class="wt"><span class="wic lila">' + ic('spark') + '</span>' + esc(ideaFila(nv[0])) + '</span><p class="sl-t">' + esc(ideaTit(nv[0])) + '</p><button class="btn gl sm" data-a="ideasSheet">Ver</button></div>');
   if (!S.app.helpSeen) out.push('<div class="sl"><span class="wt"><span class="wic lila">' + ic('help') + '</span>¿Primera vez?</span><p class="sl-t">Aprende a usar Daily App en 2 minutos</p><a class="btn gl sm" href="#ayuda">Ver la guía</a></div>');
   const C = S.mode === 'db' ? coupleNow() : null, slB = (a, c, i, t, tx, b) => '<div class="sl"><span class="wt"><span class="wic ' + c + '">' + ic(i) + '</span>' + t + '</span><p class="sl-t">' + tx + '</p><button class="btn gl sm" data-a="' + a + '">' + b + '</button></div>';
@@ -1661,7 +1661,11 @@ window.DA_BURBUJA = () => { BURB.inicio = 0; burbujaTick(); };
 function avisosN() { const now = Date.now(); return avisos().length + (S.rems || []).filter(r => !r.hecho && r.at <= now).length; }
 function avisosSheet() { const v = verse(), sl = [];
   if (S.app.msg.on !== false) sl.push('<button class="sl" data-a="openMsg"><span class="wt"><span class="wic ambar">' + ic('sun') + '</span>' + (S.app.versoFijo ? 'Tu versículo' : 'Proverbio del día') + '</span><p class="sl-t">' + esc(v[0]) + '</p><span class="sub">' + esc(v[1]) + '</span></button>');
-  const all = sl.concat(slidesAgenda(), avisos().map(slideAviso), slidesMetas());
+  // Sin repetidos: los hábitos (agua, moverse, leer) van una sola vez, en «Tus metas hoy».
+  const metas = slidesMetas(true), habG = metas.filter(x => x.indexOf('aria-label="Hábitos de hoy"') > -1);
+  const resto = slidesAgenda().filter(x => x.indexOf('Toca para ver tu agenda') < 0).concat(avisos().map(slideAviso), metas.filter(x => habG.indexOf(x) < 0))
+    .filter(x => !/data-a="(addAgua|habTog)"/.test(x)), visto = new Set();
+  const all = sl.concat(habG, resto.filter(x => { const k = x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); if (visto.has(k)) return false; visto.add(k); return true; }));
   openSheet(sheetHead('Avisos', 'Lo de hoy, para cuando quieras verlo') + '<div class="avisos-l stack" style="margin-top:14px">' + all.join('') + '</div>'); }
 
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#sheet .avisos-l [data-a=habTog], #sheet .avisos-l [data-a=addAgua]'); if (!b) return;
