@@ -1,7 +1,7 @@
 // Daily App · /api/voz — transcribe una nota de voz (audio → texto) sin exponer ninguna clave en el navegador.
 //   GET  /api/voz  → { enabled } (si el servidor tiene un proveedor configurado)
 //   POST /api/voz  → cuerpo = audio (audio/mp4, audio/webm, audio/ogg, audio/wav, audio/mpeg); cabecera «Authorization: Bearer <sesión de Supabase>»
-// Variables de entorno (Vercel): OPENAI_API_KEY (obligatoria para activar), VOZ_PROVIDER (por defecto «openai»), VOZ_MODEL (por defecto «gpt-4o-mini-transcribe»), VOZ_MAX_DIA (por defecto 60).
+// Variables de entorno (Vercel): GROQ_API_KEY (plan gratis, sin tarjeta) u OPENAI_API_KEY (de pago) para activar; VOZ_PROVIDER («groq» u «openai»; si no se pone, se usa el que tenga clave, groq primero); VOZ_MODEL (opcional); VOZ_MAX_DIA (por defecto 60).
 // Privacidad: el audio solo pasa por memoria; no se guarda ni se escribe en los registros (ni audio ni texto).
 const SB_URL = "https://ozxjcgqubbszfnehduik.supabase.co";
 const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im96eGpjZ3F1YmJzemZuZWhkdWlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDU3NjgsImV4cCI6MjExMTcyMTc2OH0.rkMqAPi0kJ0AISL_ugwmvAr2bPGpbojXdCcJYQ";
@@ -25,18 +25,27 @@ async function usuario(token) {
   const r = await estado.fetch(SB_URL + "/auth/v1/user", { headers: { apikey: SB_ANON, Authorization: "Bearer " + token } });
   if (!r.ok) return null; const u = await r.json(); return u && u.id ? u.id : null;
 }
-async function openai(buf, tipo, key) {
+const PROV = {
+  groq: { url: "https://api.groq.com/openai/v1/audio/transcriptions", model: "whisper-large-v3-turbo", env: "GROQ_API_KEY" },
+  openai: { url: "https://api.openai.com/v1/audio/transcriptions", model: "gpt-4o-mini-transcribe", env: "OPENAI_API_KEY" }
+};
+function elegir() {
+  const forz = (process.env.VOZ_PROVIDER || "").toLowerCase();
+  const orden = forz && PROV[forz] ? [forz] : ["groq", "openai"];
+  for (const n of orden) { const k = process.env[PROV[n].env] || ""; if (k) return { n, key: k, ...PROV[n] }; }
+  return null;
+}
+async function transcribir(buf, tipo, p) {
   const fd = new FormData();
   fd.append("file", new Blob([buf], { type: tipo }), "voz." + (TIPOS[tipo] || "m4a"));
-  fd.append("model", process.env.VOZ_MODEL || "gpt-4o-mini-transcribe"); fd.append("language", "es"); fd.append("prompt", PISTA); fd.append("temperature", "0");
-  const r = await estado.fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + key }, body: fd });
+  fd.append("model", process.env.VOZ_MODEL || p.model); fd.append("language", "es"); fd.append("prompt", PISTA); fd.append("temperature", "0");
+  const r = await estado.fetch(p.url, { method: "POST", headers: { Authorization: "Bearer " + p.key }, body: fd });
   if (!r.ok) throw new Error("proveedor " + r.status); // sin cuerpo: puede traer datos del usuario
   const j = await r.json(); return String(j.text || "").trim();
 }
 export default async function handler(req, res) {
   try {
-    const prov = (process.env.VOZ_PROVIDER || "openai").toLowerCase(), key = process.env.OPENAI_API_KEY || "";
-    const activo = prov === "openai" && !!key;
+    const prov = elegir(), activo = !!prov;
     if (req.method === "GET") return out(res, 200, { enabled: activo });
     if (req.method !== "POST") return out(res, 405, { error: "metodo" });
     if (!activo) return out(res, 501, { error: "sin_proveedor" });
@@ -51,7 +60,7 @@ export default async function handler(req, res) {
     if (!buf || buf.length > MAX_BYTES) return out(res, 413, { error: "grande" });
     if (buf.length < 1500) return out(res, 422, { error: "vacio" }); // casi sin audio: no se paga la transcripción
     if (limite(uid)) return out(res, 429, { error: "limite" });
-    const text = await openai(buf, tipo, key);
+    const text = await transcribir(buf, tipo, prov);
     return out(res, 200, { text });
   } catch (e) { console.error("voz", e && e.message ? String(e.message).slice(0, 80) : "error"); return out(res, 502, { error: "proveedor" }); }
 }
